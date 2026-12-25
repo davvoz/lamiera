@@ -73,6 +73,7 @@ export class Atmosphere {
     uniforms.uTint.value.copy(this.mix('tint', a, b, t));
     uniforms.uSaturation.value = lerp(a.saturation, b.saturation, t) * (1 - overcast * 0.18);
     shared.uWet.value += ((state === 'rain' ? 1 : 0) - shared.uWet.value) * (1 - Math.exp(-dt * 0.12));
+    shared.uRim.value = lerp(0.6, 0.13, world.clock.daylight);
     shared.uWind.value = world.weather.wind;
   }
 

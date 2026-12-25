@@ -17,7 +17,7 @@ L'utente parla italiano: rispondi in italiano.
 ## Stato al 24 dicembre 2026
 
 - Prototipo approvato dall'utente ("va alla grande"), comandi rifatti compresi. Si parte da questa base, non si rifà.
-- Il repository git esiste (ramo `main`), ma **non ha ancora commit**. Il primo commit è stato proposto e l'utente non ha ancora risposto: chiedi conferma prima di farlo.
+- Il repository git ha i primi commit, fatti dall'utente (ramo `main`). Non fare commit senza che lo chieda.
 - Rotazione aggiunta: mappa con Z/X (tocco = 45°, tenuto = continuo) o rotella premuta (`app/ViewTurn.ts`); tutto ciò che è posato dal menu della struttura o con R (`Building.turn`).
 - Orde annunciate aggiunte: piano deciso all'alba (`systems/hordePlan.ts`, `config/hordes.ts`), pannello con frecce (`ui/screens/HordePanel.ts`), sabotatore (`systems/SabotageField.ts`), gonfio, colosso. Il campo `horde` del salvataggio è facoltativo: le partite vecchie si caricano senza cambiare `SAVE.version`.
 - Il mattino dopo aggiunto: conto della notte (`systems/NightLog.ts`), mucchi dei caduti (`scavenge.ts`, nodi `spoils` e `trove`), resoconto (`ui/screens/NightReportScreen.ts`), riparazione generale con T (`systems/Maintenance.ts`). Il campo `night` del salvataggio è facoltativo come `horde`. Le rovine sono escluse dalla riparazione generale perché nascono già rotte.
@@ -29,7 +29,10 @@ L'utente parla italiano: rispondi in italiano.
 - Anche le azioni sugli oggetti vanno col mouse: voci cliccabili (`Hud.drawPrompt`) o clic sull'oggetto (`GameController.useTouched`), solo se `handsOn` (nessuno zombie entro `CLICK_DANGER`; con un'arma a distanza, nessuna minaccia vicina). `intent.keepTarget` tiene fermo l'oggetto mentre il mouse raggiunge le voci. Un clic su ciò che si può perquisire lo perquisisce prima di romperlo.
 - Ordini col mouse aggiunti: `systems/Orders.ts` (cammina, usa, abbatti, attacca) scrive le stesse intenzioni dei tasti in `player.intent`; la strada la trova `systems/route.ts` (A* sulle caselle, porte comprese); `app/PointerOrders.ts` traduce il clic. Tasti e colpi a mano annullano l'ordine. La mira col destro tenuto non c'è più. In costruzione il destro cammina e non annulla: si annulla col pulsante, Q o Esc.
 - Muri in rovina: si smontano con un clic anche fuori dalla costruzione (`salvagePrompt` in `systems/Interaction.ts`), perché l'utente non riusciva a ricavare macerie. `Prompt.problem` spiega perché un'azione è spenta. Nel menu della struttura il motivo in rosso dice a quale voce si riferisce.
-- Ultime verifiche passate: 102 test, lint, build, partite automatiche in tutti gli scenari. Sul PC dell'utente, a 1600×900, 60 fotogrammi al secondo anche con 81 zombie in campo.
+- Personaggi rifatti il 25 dicembre 2026, su richiesta dell'utente («più professionali, realistici, strafighi»). Non sono più pezzi rigidi: in `view/figures/` ogni corpo è scolpito con volumi fusi (`sdf.ts`, `Clay.ts`), trasformato in triangoli (`surfaceNets.ts`), legato a 19 ossa (`Sculptor.ts`, `rig.ts`) e deformato sulla scheda video (`FigureMaterial.ts`; `FigureCrowd.ts` disegna tutti gli individui di un modello insieme). La scultura gira in Web Worker (`Workshop.ts`): i 14 corpi sono pronti circa 2,5 secondi dopo l'avvio e fino ad allora `FigureLibrary.pick` può dare nulla.
+- Movimento: `gaits.ts` (andature), `Skeleton.ts` (passo con appoggio a terra), `arms.ts` (colpi, mira con le mani portate sull'arma), `falls.ts` (tre modi di cadere), `tasks.ts` (seduto, a letto, schivata, lavoro).
+- Costo misurato sulla RTX 3060 con 84 personaggi: 2 ms a fotogramma (prima 0,5). Le ombre usano una sagoma semplificata (`SHADOW_MESH`).
+- Ultime verifiche passate: 117 test, lint, build, partite automatiche in tutti gli scenari. Sul PC dell'utente, a 1600×900, 60 fotogrammi al secondo anche con 81 zombie in campo.
 
 ### Mai verificato
 - Audio all'ascolto.
@@ -62,6 +65,7 @@ npm run dev                                                # in un altro termina
 node tools/playtest.mjs giorno costruzione svago mouse ordini comandi vigilia mattino mappa fabbrica cassa tutto   # tastiera e mouse simulati, in parallelo
 node tools/playtest.mjs orda                               # da solo: misura i fotogrammi
 npm run shots                                              # poi guarda le immagini in shots/
+node tools/figures.mjs shots hero walkers giants           # personaggi da vicino, fronte e retro; senza nomi li fa tutti
 ```
 
 - Per ogni regola nuova aggiungi un test in `tests/domain.test.ts`; per ogni comando nuovo, un passo in `tools/playtest.mjs`.
@@ -76,6 +80,8 @@ npm run shots                                              # poi guarda le immag
 - Se tutti i test falliscono con `Cannot read properties of undefined (reading 'config')`, il terminale è aperto su `c:\` minuscolo: Vitest si carica due volte. Rientra con `cd C:\progetti\lamiera` (maiuscolo) da PowerShell e rilancia. Da Git Bash succede sempre.
 - In `ModelBuilder.at` le rotazioni sono in ordine `YXZ`: con l'ordine predefinito alberi ed erba crescono da un lato solo.
 - Il passo della simulazione varia per riempire esattamente il fotogramma: nelle regole usa sempre `dt`, mai "per fotogramma".
+- Nei corpi scolpiti `relief` su una stoffa sottile la assottiglia e la buca: le onde di una falda vanno nella sua forma (`drape` in `flare`). Una stoffa più sottile di una cella della maglia sparisce.
+- Un corpo nuovo cambia il numero atteso da `FIGURE_COUNT` in `tools/lib.mjs`.
 - In costruzione la visuale non deve muoversi da sola, e un trascinamento parte da dove è stato premuto il mouse (`pressX/pressY`), altrimenti si perde il primo muro.
 - Un clic colpisce solo se è iniziato sul mondo (`worldPress` in `GameController`), non su un pulsante.
 - Durante l'orda i pulsanti in basso a destra spariscono apposta: mirando lì si aprivano i menu.

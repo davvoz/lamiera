@@ -1,7 +1,6 @@
 import type * as THREE from 'three';
 import type { Gear } from '../../domain/model/Gear';
 import { ModelBuilder } from '../core/ModelBuilder';
-import { CHARACTER_MODELS } from './characterModels';
 import { handleLength, ITEM_MODELS, PART_MODELS, RANGED_MODELS } from './itemModels';
 import { DETAIL_MODELS, NODE_MODELS } from './nodeModels';
 import { DECOR_MODELS, DEFENSE_MODELS, FLOOR_MODELS, LEISURE_MODELS, LIVING_MODELS, POWER_MODELS, ROOF_MODELS, WORK_MODELS } from './structureModels';
@@ -16,7 +15,6 @@ const LOADERS: Readonly<Record<string, { grounded: boolean; draw: Loader }>> = {
   s: { grounded: true, draw: (m, name) => STRUCTURES[name](m) },
   n: { grounded: true, draw: (m, name, variant) => NODE_MODELS[name].draw(m, variant) },
   i: { grounded: true, draw: (m, name) => ITEM_MODELS[name](m) },
-  c: { grounded: false, draw: (m, name) => CHARACTER_MODELS[name](m) },
   d: { grounded: true, draw: (m, name) => DETAIL_MODELS[name](m) },
   p: { grounded: false, draw: (m, name) => (PART_MODELS[name] ?? RANGED_MODELS[name])(m) },
   g: { grounded: false, draw: (m, name) => drawGear(m, name) },

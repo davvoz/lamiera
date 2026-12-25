@@ -1,10 +1,6 @@
 import * as THREE from 'three';
 import { shared } from './uniforms';
 
-/** Superfici riconosciute dallo shader. */
-export const KIND = { plain: 0, metal: 1, wood: 2, stone: 3, cloth: 4, foliage: 5, glass: 6, skin: 7 } as const;
-export type Kind = (typeof KIND)[keyof typeof KIND];
-
 const VERTEX_HEAD = /* glsl */ `
 attribute vec4 aMat;
 attribute vec4 iState;
@@ -46,6 +42,17 @@ float surfRough;
 float surfMetal;
 float surfHeight;
 float ditherAt(vec2 p) { return fract(52.9829189 * fract(dot(floor(p), vec2(0.06711056, 0.00583715)))); }
+
+// Pelle morta: chiazze livide, vene scure, piaghe umide.
+vec3 flesh(vec3 paint, float wear, vec4 wide, vec4 fine) {
+  float vein = 1.0 - smoothstep(0.0, 0.5, texture2D(uGrunge, vGrain * 0.85 + 0.21).b);
+  float sore = smoothstep(0.6, 0.76, wide.r * 0.55 + fine.g * 0.45) * wear;
+  vec3 livid = mix(paint * vec3(0.72, 0.66, 0.78), paint * vec3(1.16, 1.1, 0.92), smoothstep(0.3, 0.7, wide.g));
+  livid = mix(livid, paint * vec3(0.42, 0.4, 0.5), vein * 0.55 * wear);
+  surfRough = mix(vMat.w, 0.36, sore);
+  surfHeight = fine.g * 0.55 - sore * 0.5 + vein * 0.25;
+  return mix(livid * (0.78 + 0.36 * fine.g), vec3(0.16, 0.022, 0.018), sore * 0.85);
+}
 
 vec3 weather(vec3 paint, float kind, float wear) {
   vec4 wide = texture2D(uGrunge, vGrain * 0.31);
@@ -89,9 +96,12 @@ vec3 weather(vec3 paint, float kind, float wear) {
     surfHeight = 0.0;
     return mix(paint, vec3(0.2, 0.17, 0.13), wear * smoothstep(0.45, 0.75, wide.r));
   }
-  float sore = smoothstep(0.58, 0.75, wide.r * 0.5 + fine.g * 0.5) * wear;
-  surfHeight = fine.g * 0.7;
-  return mix(paint * (0.75 + 0.4 * fine.g), vec3(0.17, 0.035, 0.03), sore * 0.8);
+  if (kind < 7.5) return flesh(paint, wear, wide, fine);
+  float crease = 1.0 - smoothstep(0.0, 0.4, texture2D(uGrunge, vGrain * 0.9).b);
+  float rubbed = smoothstep(0.5, 0.8, wide.g) * wear;
+  surfRough = mix(vMat.w, 0.85, rubbed);
+  surfHeight = fine.g * 0.45 - crease * 0.7;
+  return mix(paint, paint * 1.9 + 0.012, rubbed * 0.55) * (0.72 + 0.4 * fine.g) * (1.0 - 0.45 * crease);
 }
 
 vec3 bump(vec3 n, vec3 eye, float amount) {

@@ -22,6 +22,8 @@ const IMPACTS: Record<ImpactKind, { chips: Spray; light?: Spray }> = {
 
 /** Oltre questa distanza le scintille di una riparazione generale non si vedrebbero. */
 const WELD_SIGHT = 18;
+/** Altezza della canna quando il sopravvissuto imbraccia un'arma. */
+const HERO_AIM = 1.38;
 
 /** Traduce gli eventi del mondo in particelle, lampi, macchie e scosse. */
 export class Effects {
@@ -53,7 +55,7 @@ export class Effects {
       this.camera.shake(0.12);
     });
     events.on('zombieDied', ({ zombie }) => { this.decals.stain(zombie.x, zombie.y, 1.2 + Math.random() * 0.6); this.matter.emit(zombie.x, 0.9, zombie.y, { count: 16, color: 0x3c0c08, size: 0.14, life: 0.7, speed: 2.4, up: 2.6, gravity: 9 }); });
-    events.on('shot', ({ x, y, angle, core }) => this.muzzle(x, y, angle, core));
+    events.on('shot', ({ x, y, angle, core, turret }) => this.muzzle(x, turret ? 1.1 : HERO_AIM, y, angle, core));
     events.on('explosion', ({ x, y, gore }) => { if (gore) this.splatter(x, y); else this.explode(x, y); });
     events.on('footstep', ({ x, y }) => this.matter.emit(x, 0.06, y, { count: 3, color: 0x7d654a, size: 0.26, life: 0.7, speed: 0.3, up: 0.3, grow: 0.3, alpha: 0.22 }));
     events.on('dodge', () => this.matter.emit(world.player.x, 0.1, world.player.y, { count: 12, color: 0x7d654a, size: 0.4, life: 0.8, speed: 1, up: 0.5, grow: 0.5, alpha: 0.3 }));
@@ -82,13 +84,13 @@ export class Effects {
     this.matter.emit(s.x, 0.25, s.y, { count, color: 0x9a8468, size: 0.55, life: 1, speed: 1.4, up: 0.7, spread: s.rect.w, grow: 0.7, alpha: 0.38 });
   }
 
-  private muzzle(x: number, y: number, angle: number, core: string): void {
+  private muzzle(x: number, height: number, y: number, angle: number, core: string): void {
     if (core === 'crossbow') return;
     const heavy = core === 'scattergun';
     const color = core === 'coilgun' ? 0x6fdcff : 0xffb050;
-    this.lamps.burst(x, 1.2, y, heavy ? 26 : 12, color);
-    this.light.emit(x, 1.1, y, { count: heavy ? 22 : 6, color, size: heavy ? 0.24 : 0.14, life: 0.11, speed: heavy ? 8 : 4, angle, cone: heavy ? 0.7 : 0.3 });
-    this.matter.emit(x, 1.1, y, { count: heavy ? 8 : 2, color: 0x8a8580, size: 0.3, life: 0.8, speed: 1.4, up: 0.5, angle, cone: 0.8, grow: 0.5, alpha: 0.25 });
+    this.lamps.burst(x, height + 0.1, y, heavy ? 26 : 12, color);
+    this.light.emit(x, height, y, { count: heavy ? 22 : 6, color, size: heavy ? 0.24 : 0.14, life: 0.11, speed: heavy ? 8 : 4, angle, cone: heavy ? 0.7 : 0.3 });
+    this.matter.emit(x, height, y, { count: heavy ? 8 : 2, color: 0x8a8580, size: 0.3, life: 0.8, speed: 1.4, up: 0.5, angle, cone: 0.8, grow: 0.5, alpha: 0.25 });
     this.camera.shake(heavy ? 0.4 : 0.07);
   }
 

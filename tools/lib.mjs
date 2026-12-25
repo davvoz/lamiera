@@ -1,6 +1,8 @@
 import { chromium } from 'playwright-core';
 
 export const URL = process.env.GAME_URL ?? 'http://localhost:5180/';
+/** Corpi in `ALL_FIGURES` (view/figures/catalogue.ts). */
+const FIGURE_COUNT = 14;
 export const launch = () => chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist', '--mute-audio'] });
 
 /** Apre il gioco e riporta gli errori della pagina. */
@@ -13,5 +15,7 @@ export async function openGame(browser, name, size = { width: 1600, height: 900 
   page.on('pageerror', (e) => note(`pageerror ${e.stack}`));
   await page.goto(URL);
   await page.waitForFunction(() => window.lamiera, null, { timeout: 30000 });
+  // I personaggi si scolpiscono in sottofondo: senza aspettarli le prime immagini li perderebbero.
+  await page.waitForFunction((count) => window.lamiera.view.characters.figures.ready.size >= count, FIGURE_COUNT, { timeout: 40000 });
   return page;
 }

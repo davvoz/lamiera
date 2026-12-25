@@ -64,6 +64,7 @@ src/domain/    regole pure, senza grafica: girano e si testano da sole
   systems/     orologio, meteo, energia, percorsi, combattimento, orde, costruzione, svago…
   World.ts     aggregato: avanza a piccoli passi (al massimo circa 1/60 s) ed emette eventi
 src/view/      scena 3D: legge il mondo e reagisce agli eventi
+  figures/     personaggi scolpiti dal codice: creta, scheletro, andature, vestiti, folla
 src/ui/        interfaccia su canvas, schermate e minigiochi
 src/audio/     effetti e radio sintetizzati
 src/infra/     salvataggi dietro l'interfaccia SaveRepository
@@ -78,7 +79,8 @@ src/app/       Input, modalità costruzione, GameController che collega tutto
 | una capacità nuova | una classe `Behavior`, il suo tipo in `config/types.ts`, la registrazione in `behaviors/registry.ts` |
 | un oggetto o una ricetta | `config/items.ts`, i testi, un modello in `view/assets/itemModels.ts` |
 | un pezzo d'arma | `config/gear.ts`, i testi, un modello del pezzo: le combinazioni nascono da sole |
-| uno zombie | `config/zombies.ts` (`spoils` per un mucchio speciale), la sua comparsa in `HORDES.mix`, i testi, eventuali pezzi propri in `OWN_PARTS` (`CharacterView`) |
+| uno zombie | `config/zombies.ts` (`spoils` per un mucchio speciale), la sua comparsa in `HORDES.mix`, i testi, il suo corpo in `view/figures/` registrato in `catalogue.ts`, la sua andatura in `wardrobe.ts` |
+| una variante di un morto | una funzione di scultura nel suo file di `view/figures/` (per i vaganti `walkers.ts`): basta aggiungerla all'elenco in fondo |
 | un simbolo per i segnaposto | `config/markers.ts`, i testi, il suo aspetto in `MARKER_LOOK` (`ui/map/mapView.ts`) |
 | un carattere d'orda | una voce in `config/hordes.ts` e i testi |
 | un edificio da esplorare | una mappa ASCII in `config/prefabs.ts` |

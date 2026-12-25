@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Rng } from '../../domain/core/Rng';
-import { KIND, type Kind } from './rustMaterial';
+import { KIND, type Kind } from './kinds';
 
 export interface Surface { readonly kind: Kind; readonly color: number; readonly wear: number; readonly glow: number; readonly rough: number }
 export interface Placement { rx?: number; ry?: number; rz?: number; /** Irregolarità dei vertici. */ bend?: number; bevel?: number; open?: boolean; seg?: number; arc?: number }
@@ -19,6 +19,7 @@ export const leaf = surface(KIND.foliage, 0.3, 0.9);
 export const glass = surface(KIND.glass, 0.5, 0.12);
 export const plain = surface(KIND.plain, 0.3, 0.7);
 export const skin = surface(KIND.skin, 0.6, 0.75);
+export const leather = surface(KIND.leather, 0.6, 0.55);
 export const glow = (color: number, power = 3): Surface => ({ kind: KIND.plain, color, wear: 0, glow: power, rough: 0.5 });
 
 /** Parallelepipedo con spigoli smussati; gli smussi prendono una tinta più chiara, come vernice consumata. */
