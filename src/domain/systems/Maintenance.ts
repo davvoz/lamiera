@@ -4,6 +4,7 @@ import type { Structure } from '../model/Structure';
 import type { World } from '../World';
 
 export type MendProblem = 'hammer' | 'horde' | 'intact' | 'cost';
+export interface MendRefusal { readonly problem: MendProblem }
 /** Cosa si rimette a posto, quanto costa e quanto resta rotto. */
 export interface MendPlan { readonly targets: Structure[]; readonly cost: Cost; readonly left: number }
 
@@ -45,12 +46,12 @@ export class Maintenance {
   }
 
   /** Ripara quanto i materiali permettono. */
-  mendAll(): MendPlan | MendProblem {
+  mendAll(): MendPlan | MendRefusal {
     const problem = this.problem();
-    if (problem) return problem;
+    if (problem) return { problem };
     const stock = this.world.crafting.stock();
     const plan = this.plan((cost) => stock.affords(cost));
-    if (plan.targets.length === 0 || !stock.spend(plan.cost)) return 'cost';
+    if (plan.targets.length === 0 || !stock.spend(plan.cost)) return { problem: 'cost' };
     plan.targets.forEach((s) => { s.hp = s.def.hp; });
     this.world.events.emit('mended', plan);
     return plan;

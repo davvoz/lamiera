@@ -52,7 +52,7 @@ export class Combat {
     const victims = world.zombiesNear(player, stats.reach + 1).filter((z) => inArc(z, stats.reach + z.def.radius + 0.25));
     world.noise.emit(player, stats.noise);
     if (victims.length > 0) {
-      victims.sort((a, b) => dist(a, player) - dist(b, player)).slice(0, 3).forEach((z, i) => this.hurtZombie(z, {
+      victims.toSorted((a, b) => dist(a, player) - dist(b, player)).slice(0, 3).forEach((z, i) => this.hurtZombie(z, {
         damage: stats.damage * player.tier.damage * (i === 0 ? 1 : 0.6),
         angle: Math.atan2(z.y - player.y, z.x - player.x), knockback: stats.knockback, burn: stats.burn, shock: stats.shock,
       }));

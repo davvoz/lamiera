@@ -6,6 +6,10 @@ import { KIND, type Kind } from './rustMaterial';
 export interface Surface { readonly kind: Kind; readonly color: number; readonly wear: number; readonly glow: number; readonly rough: number }
 export interface Placement { rx?: number; ry?: number; rz?: number; /** Irregolarità dei vertici. */ bend?: number; bevel?: number; open?: boolean; seg?: number; arc?: number }
 
+/** Tre misure: una posizione, o le dimensioni di un pezzo. */
+export type Triple = readonly [number, number, number];
+export interface Turn { rx?: number; ry?: number; rz?: number; scale?: number }
+
 const surface = (kind: Kind, wear: number, rough: number, glow = 0) => (color: number, w = wear, r = rough): Surface => ({ kind, color, wear: w, glow, rough: r });
 export const metal = surface(KIND.metal, 0.55, 0.5);
 export const wood = surface(KIND.wood, 0.5, 0.88);
@@ -89,65 +93,72 @@ export class ModelBuilder {
   /** `grounded`: scurisce verso terra. Falso per ciò che si tiene in mano o si muove. */
   constructor(seed = 1, private readonly grounded = true) { this.rng = new Rng(seed * 7919); }
 
+  /** Il sistema di riferimento in cui si sta disegnando. */
+  private get frame(): THREE.Matrix4 { return this.stack.at(-1) as THREE.Matrix4; }
+
   rand(min: number, max: number): number { return this.rng.range(min, max); }
 
-  /** Disegna dentro un sistema di riferimento spostato e ruotato. */
-  /** Prima inclina (rx), poi orienta attorno alla verticale (ry): così una raggiera si apre in tutte le direzioni. */
-  at(x: number, y: number, z: number, draw: () => void, rx = 0, ry = 0, rz = 0, scale = 1): this {
-    const local = new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ')), new THREE.Vector3(scale, scale, scale));
-    this.stack.push(this.stack[this.stack.length - 1].clone().multiply(local));
+  /**
+   * Disegna dentro un sistema di riferimento spostato e ruotato.
+   * Prima inclina (rx), poi orienta attorno alla verticale (ry): così una raggiera si apre in tutte le direzioni.
+   */
+  at(position: Triple, draw: () => void, { rx = 0, ry = 0, rz = 0, scale = 1 }: Turn = {}): this {
+    const local = new THREE.Matrix4().compose(new THREE.Vector3(...position), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ')), new THREE.Vector3(scale, scale, scale));
+    this.stack.push(this.frame.clone().multiply(local));
     draw();
     this.stack.pop();
     return this;
   }
 
-  box(w: number, h: number, d: number, x: number, y: number, z: number, s: Surface, p: Placement = {}): this {
+  /** Misure: larghezza, altezza, profondità. */
+  box([w, h, d]: Triple, [x, y, z]: Triple, s: Surface, p: Placement = {}): this {
     const { geometry, edge } = chamferBox(w, h, d, p.bevel ?? 0.022);
-    return this.add(geometry, x, y + h / 2, z, s, p, edge);
+    return this.add(geometry, [x, y + h / 2, z], s, p, edge);
   }
-  cyl(top: number, bottom: number, h: number, x: number, y: number, z: number, s: Surface, p: Placement = {}): this {
-    return this.add(new THREE.CylinderGeometry(top, bottom, h, p.seg ?? 12, 1, p.open ?? false, 0, p.arc ?? Math.PI * 2), x, y + h / 2, z, s, p);
+  /** Misure: raggio in alto, raggio in basso, altezza. */
+  cyl([top, bottom, h]: Triple, [x, y, z]: Triple, s: Surface, p: Placement = {}): this {
+    return this.add(new THREE.CylinderGeometry(top, bottom, h, p.seg ?? 12, 1, p.open ?? false, 0, p.arc ?? Math.PI * 2), [x, y + h / 2, z], s, p);
   }
-  ball(r: number, x: number, y: number, z: number, s: Surface, p: Placement & { sy?: number; sz?: number } = {}): this {
+  ball(r: number, position: Triple, s: Surface, p: Placement & { sy?: number; sz?: number } = {}): this {
     const geometry = new THREE.SphereGeometry(r, p.seg ?? 12, Math.ceil((p.seg ?? 12) * 0.7));
     geometry.scale(1, p.sy ?? 1, p.sz ?? 1);
     geometry.computeVertexNormals();
-    return this.add(geometry, x, y, z, s, p);
+    return this.add(geometry, position, s, p);
   }
-  rock(r: number, x: number, y: number, z: number, s: Surface, p: Placement & { sy?: number } = {}): this {
+  rock(r: number, position: Triple, s: Surface, p: Placement & { sy?: number } = {}): this {
     const geometry = new THREE.IcosahedronGeometry(r, 0);
     geometry.scale(1, p.sy ?? 0.75, 1);
-    return this.add(geometry, x, y, z, s, { bend: r * 0.35, ry: this.rand(0, 6), ...p });
+    return this.add(geometry, position, s, { bend: r * 0.35, ry: this.rand(0, 6), ...p });
   }
-  ring(r: number, tube: number, x: number, y: number, z: number, s: Surface, p: Placement = {}): this {
-    return this.add(new THREE.TorusGeometry(r, tube, 8, p.seg ?? 18, p.arc ?? Math.PI * 2), x, y, z, s, p);
+  ring(r: number, tube: number, position: Triple, s: Surface, p: Placement = {}): this {
+    return this.add(new THREE.TorusGeometry(r, tube, 8, p.seg ?? 18, p.arc ?? Math.PI * 2), position, s, p);
   }
   tube(points: [number, number, number][], r: number, s: Surface, seg = 14): this {
     const curve = new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p)));
-    return this.add(new THREE.TubeGeometry(curve, seg, r, 6), 0, 0, 0, s, {});
+    return this.add(new THREE.TubeGeometry(curve, seg, r, 6), [0, 0, 0], s, {});
   }
   /** Lamiera ondulata verticale, larga `w` e alta `h`. */
-  corrugated(w: number, h: number, x: number, y: number, z: number, s: Surface, p: Placement = {}): this {
+  corrugated(w: number, h: number, [x, y, z]: Triple, s: Surface, p: Placement = {}): this {
     const waves = Math.max(8, Math.round(w * 40));
     const geometry = new THREE.BoxGeometry(w, h, 0.012, waves, 1, 1);
     const position = geometry.getAttribute('position');
     for (let i = 0; i < position.count; i++) position.setZ(i, position.getZ(i) + Math.sin(position.getX(i) * 52) * 0.02);
     geometry.computeVertexNormals();
-    return this.add(geometry, x, y + h / 2, z, s, p);
+    return this.add(geometry, [x, y + h / 2, z], s, p);
   }
   /** Lama o sagoma piatta estrusa da un contorno 2D. */
-  shape(outline: [number, number][], depth: number, x: number, y: number, z: number, s: Surface, p: Placement = {}): this {
+  shape(outline: [number, number][], depth: number, position: Triple, s: Surface, p: Placement = {}): this {
     const geometry = new THREE.ExtrudeGeometry(new THREE.Shape(outline.map(([a, b]) => new THREE.Vector2(a, b))), { depth, bevelEnabled: false });
     geometry.translate(0, 0, -depth / 2);
-    return this.add(geometry, x, y, z, s, p);
+    return this.add(geometry, position, s, p);
   }
 
-  private add(source: THREE.BufferGeometry, x: number, y: number, z: number, s: Surface, p: Placement, edge?: Float32Array): this {
+  private add(source: THREE.BufferGeometry, position: Triple, s: Surface, p: Placement, edge?: Float32Array): this {
     const geometry = source.index ? source.toNonIndexed() : source;
     if (p.bend) this.bend(geometry, p.bend);
     grainUv(geometry);
-    const local = new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(p.rx ?? 0, p.ry ?? 0, p.rz ?? 0)), new THREE.Vector3(1, 1, 1));
-    geometry.applyMatrix4(local.premultiply(this.stack[this.stack.length - 1]));
+    const local = new THREE.Matrix4().compose(new THREE.Vector3(...position), new THREE.Quaternion().setFromEuler(new THREE.Euler(p.rx ?? 0, p.ry ?? 0, p.rz ?? 0)), new THREE.Vector3(1, 1, 1));
+    geometry.applyMatrix4(local.premultiply(this.frame));
     this.paint(geometry, s, edge);
     this.parts.push(geometry);
     return this;

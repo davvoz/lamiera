@@ -45,5 +45,5 @@ function freeTile(world: World, p: Point): Point | null {
   for (let y = cy - r; y <= cy + r; y++) {
     for (let x = cx - r; x <= cx + r; x++) if (inside(x) && inside(y) && !world.nodeGrid.get(x, y) && !world.body.get(x, y)) tiles.push({ x, y });
   }
-  return tiles.sort((a, b) => dist(a, { x: cx, y: cy }) - dist(b, { x: cx, y: cy }))[0] ?? null;
+  return tiles.toSorted((a, b) => dist(a, { x: cx, y: cy }) - dist(b, { x: cx, y: cy }))[0] ?? null;
 }

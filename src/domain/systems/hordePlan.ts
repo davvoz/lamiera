@@ -38,7 +38,7 @@ export function planHorde({ day, size, previous, open }: HordeRequest, rng: Rng)
   const def = HORDE_KINDS[kind];
   const foes = enlist(def, day, size, rng);
   const waves = Array.from({ length: HORDES.pulses }, (_, wave) => foes.filter((_foe, i) => i % HORDES.pulses === wave));
-  if (def.boss) waves[waves.length - 1].push(def.boss);
+  if (def.boss) waves.at(-1)?.push(def.boss);
   return { day, kind, sides: chooseSides(def, open, rng), size: waves.flat().length, waves, known: false };
 }
 

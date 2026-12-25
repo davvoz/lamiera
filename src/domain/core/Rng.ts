@@ -27,6 +27,6 @@ export class Rng {
       roll -= weight(item);
       if (roll <= 0) return item;
     }
-    return list[list.length - 1];
+    return list.at(-1) as T;
   }
 }

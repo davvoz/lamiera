@@ -24,11 +24,11 @@ export const SOUNDS: Readonly<Record<string, readonly Tone[]>> = {
   blip: [{ wave: 'square', from: 660, to: 990, length: 0.08, gain: 0.08 }],
   dry: [{ wave: 'square', from: 1500, to: 900, length: 0.03, gain: 0.12 }],
   door: [{ wave: 'sawtooth', from: 180, to: 250, length: 0.26, gain: 0.05, attack: 0.05 }, { wave: 'noise', from: 0, length: 0.1, gain: 0.24, filter: 'lowpass', cutoff: 640, delay: 0.2 }],
-  groan: [{ wave: 'sawtooth', from: 92, to: 62, length: 1.0, gain: 0.2, attack: 0.25, filter: 'bandpass', cutoff: 520, q: 3 }, { wave: 'sawtooth', from: 97, to: 71, length: 0.9, gain: 0.15, attack: 0.3, filter: 'bandpass', cutoff: 840, q: 4 }],
+  groan: [{ wave: 'sawtooth', from: 92, to: 62, length: 1, gain: 0.2, attack: 0.25, filter: 'bandpass', cutoff: 520, q: 3 }, { wave: 'sawtooth', from: 97, to: 71, length: 0.9, gain: 0.15, attack: 0.3, filter: 'bandpass', cutoff: 840, q: 4 }],
   snarl: [{ wave: 'sawtooth', from: 150, to: 80, length: 0.36, gain: 0.26, attack: 0.05, filter: 'bandpass', cutoff: 720, q: 2.4 }, { wave: 'noise', from: 0, length: 0.3, gain: 0.16, filter: 'bandpass', cutoff: 1200 }],
   scream: [{ wave: 'sawtooth', from: 620, to: 1240, length: 1.3, gain: 0.3, attack: 0.12, filter: 'bandpass', cutoff: 1700, q: 1.6 }, { wave: 'square', from: 655, to: 1150, length: 1.2, gain: 0.12, attack: 0.1 }],
   hurt: [{ wave: 'sine', from: 180, to: 60, length: 0.2, gain: 0.7 }, { wave: 'noise', from: 0, length: 0.12, gain: 0.5, filter: 'lowpass', cutoff: 900 }],
-  siren: [{ wave: 'sawtooth', from: 220, to: 470, length: 2.1, gain: 0.22, attack: 0.6, filter: 'lowpass', cutoff: 1300 }, { wave: 'sawtooth', from: 470, to: 200, length: 2.4, gain: 0.22, attack: 0.1, delay: 2.0, filter: 'lowpass', cutoff: 1300 }],
+  siren: [{ wave: 'sawtooth', from: 220, to: 470, length: 2.1, gain: 0.22, attack: 0.6, filter: 'lowpass', cutoff: 1300 }, { wave: 'sawtooth', from: 470, to: 200, length: 2.4, gain: 0.22, attack: 0.1, delay: 2, filter: 'lowpass', cutoff: 1300 }],
   eat: [{ wave: 'noise', from: 0, length: 0.07, gain: 0.25, filter: 'bandpass', cutoff: 1300 }, { wave: 'noise', from: 0, length: 0.07, gain: 0.25, filter: 'bandpass', cutoff: 1100, delay: 0.14 }],
 };
 export type LoopId = 'wind' | 'rain' | 'engine' | 'fire' | 'dread';

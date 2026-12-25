@@ -1,12 +1,13 @@
 import js from '@eslint/js';
 import sonarjs from 'eslint-plugin-sonarjs';
+import { defineConfig } from 'eslint/config';
 import tseslint from 'typescript-eslint';
 
 /** Dominio e configurazione non conoscono grafica, interfaccia, audio o salvataggi. */
 const OUTER_LAYERS = ['**/view/**', '**/ui/**', '**/app/**', '**/infra/**', '**/audio/**', '**/i18n/**', 'three', 'three/*'];
 
-export default tseslint.config(
-  { ignores: ['dist', 'node_modules', 'tools'] },
+export default defineConfig(
+  { ignores: ['dist', 'node_modules', 'tools', '.github'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   sonarjs.configs.recommended,

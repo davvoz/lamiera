@@ -29,7 +29,7 @@ export function nextOrientation(world: World, s: Structure): Orientation {
   const alone = neighbours(world, s).length === 0;
   if (s.def.panel) {
     // Il verso conta solo per le porte: decide da che parte stanno i cardini.
-    const turns = s.find(DoorBehavior) ? 4 : 2;
+    const turns = s.has(DoorBehavior) ? 4 : 2;
     return { rot: (panelTurn(world, s) + 1) % turns, turned: !alone };
   }
   if (alone) return { rot: (s.rot + 1) % 2, turned: false };

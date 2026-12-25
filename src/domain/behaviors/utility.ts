@@ -22,7 +22,7 @@ export class StorageBehavior extends Behavior<StorageConfig> {
   /** Restituisce un attrezzo al giocatore; falso se ne ha già il massimo. */
   handBack(world: World, gear: Gear): boolean {
     const index = this.gears.indexOf(gear);
-    if (index < 0 || world.crafting.gearRoom <= 0) return false;
+    if (index === -1 || world.crafting.gearRoom <= 0) return false;
     this.gears.splice(index, 1);
     world.player.receive(gear);
     return true;

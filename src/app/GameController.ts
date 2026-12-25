@@ -154,7 +154,7 @@ export class GameController implements GameContext {
   }
   mendAll(): void {
     const result = this.world.maintenance.mendAll();
-    if (typeof result === 'string') { this.say(text.mend[result], result === 'intact' ? 'info' : 'warn'); return; }
+    if ('problem' in result) { this.say(text.mend[result.problem], result.problem === 'intact' ? 'info' : 'warn'); return; }
     const { targets, left } = result;
     this.say(fill(left > 0 ? text.message.mendedSome : text.message.mended, { n: targets.length, left }), left > 0 ? 'warn' : 'good');
   }

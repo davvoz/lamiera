@@ -17,7 +17,7 @@ export interface BatchOptions { castShadow?: boolean; receiveShadow?: boolean }
 /** Istanze riscritte a ogni fotogramma: `begin`, tanti `push`, `end`. */
 export class InstanceBatch {
   readonly mesh: THREE.InstancedMesh;
-  private state: THREE.InstancedBufferAttribute;
+  private readonly state: THREE.InstancedBufferAttribute;
   private count = 0;
   private static readonly WHITE = new THREE.Color(1, 1, 1);
 
@@ -64,8 +64,7 @@ export class BatchSet {
 
   begin(): void { this.batches.forEach(({ batch }) => batch.begin()); }
   push(id: string, matrix: THREE.Matrix4, color?: THREE.Color, glow = 0, damage = 0, flash = 0): void {
-    let entry = this.batches.get(id);
-    if (!entry) { entry = this.create(id, 48); }
+    let entry = this.batches.get(id) ?? this.create(id, 48);
     if (entry.batch.full) entry = this.enlarge(id, entry);
     entry.batch.push(matrix, color, glow, damage, flash);
   }

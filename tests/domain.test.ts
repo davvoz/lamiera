@@ -24,6 +24,12 @@ function empty(): World {
   return world;
 }
 const run = (world: World, seconds: number): void => { for (let t = 0; t < seconds; t += DT) world.step(DT); };
+const byName = (a: string, b: string): number => a.localeCompare(b);
+/** Il salvataggio come torna dal disco: testo e poi di nuovo oggetto. */
+function stored(world: World): ReturnType<typeof serialize> {
+  const written = JSON.stringify(serialize(world));
+  return JSON.parse(written);
+}
 const hammer = (): Gear => new Gear('melee', ['hammer', 'stick', 'none']);
 const spawn = (world: World, x: number, y: number, kind = 'walker', horde = true): Zombie => { const z = new Zombie(world.nextId(), kind, x, y, horde, 0.5); world.zombies.push(z); return z; };
 function ring(world: World, wall: string, r = 2): void {
@@ -285,7 +291,7 @@ describe('attrezzi nelle casse', () => {
     const { world, storage } = withCrate(machete(7));
     storage.inventory.add('wood', 4);
     storage.stow(world, world.player.gears[0]);
-    const data = JSON.parse(JSON.stringify(serialize(world)));
+    const data = stored(world);
     const loaded = deserialize(data).body.get(50, 48)?.find(StorageBehavior);
     expect([loaded?.inventory.count('wood'), loaded?.gears.map((g) => g.toJSON())]).toEqual([4, [['melee', ['machete', 'stick', 'none'], 7]]]);
     data.structures[0][7] = [{ wood: 9 }];
@@ -408,7 +414,7 @@ describe('orde annunciate', () => {
     of('swift').forEach((p) => expect(headcount(p).map(([id]) => id)).toEqual(['runner']));
     of('pincer').forEach((p) => expect(Math.abs(SIDES.indexOf(p.sides[0]) - SIDES.indexOf(p.sides[1]))).toBe(4));
     of('colossus').forEach((p) => expect(p.waves[2].filter((id) => id === 'colossus')).toHaveLength(1));
-    of('normal').forEach((p) => expect(headcount(p).map(([id]) => id).sort()).toEqual(HORDES.mix.map(([id]) => id).sort()));
+    of('normal').forEach((p) => expect(headcount(p).map(([id]) => id).sort(byName)).toEqual(HORDES.mix.map(([id]) => id).sort(byName)));
     all.forEach((p) => expect(p.size).toBe(p.waves.flat().length));
   });
   it('si annuncia all’alba, e arriva da dove aveva detto', () => {
@@ -470,7 +476,7 @@ describe('orde annunciate', () => {
     const world = eve('pincer');
     world.clock.hours = 11 * 24 + 21.99;
     run(world, 1);
-    const data = JSON.parse(JSON.stringify(serialize(world)));
+    const data = stored(world);
     const loaded = deserialize(data);
     expect(loaded.horde.active).toBe(true);
     expect(loaded.horde.plan).toEqual(world.horde.plan);
@@ -602,7 +608,7 @@ describe('il mattino dopo', () => {
   it('un salvataggio a metà notte ricorda il conto; quelli vecchi si caricano', () => {
     const { world, foes } = night(['walker', 'brute']);
     slay(world, foes[0], 'turret');
-    const data = JSON.parse(JSON.stringify(serialize(world)));
+    const data = stored(world);
     const loaded = deserialize(data);
     loaded.zombies.forEach((z) => slay(loaded, z));
     run(loaded, 0.1);
@@ -624,10 +630,10 @@ describe('riparare tutto', () => {
     const world = battered();
     world.player.bag.add('wood', 50);
     world.horde.active = true;
-    expect(world.maintenance.mendAll()).toBe('horde');
+    expect(world.maintenance.mendAll()).toEqual({ problem: 'horde' });
     world.horde.active = false;
     world.player.gears.length = 0;
-    expect(world.maintenance.mendAll()).toBe('hammer');
+    expect(world.maintenance.mendAll()).toEqual({ problem: 'hammer' });
   });
   it('un conto solo, arrotondato alla fine; anche lontano dal giocatore', () => {
     const world = battered();
@@ -638,13 +644,13 @@ describe('riparare tutto', () => {
     expect(world.maintenance.mendAll()).toMatchObject({ left: 0 });
     expect(world.player.bag.count('wood')).toBe(42);
     expect([...world.structures.values()].every((s) => s.hp === s.def.hp)).toBe(true);
-    expect(world.maintenance.mendAll()).toBe('intact');
+    expect(world.maintenance.mendAll()).toEqual({ problem: 'intact' });
   });
   it('se i materiali non bastano comincia dai muri e dice quanto resta', () => {
     const world = battered();
     const table = world.addStructure('table', 48, 44, 0);
     table.hp = 1;
-    expect(world.maintenance.mendAll()).toBe('cost');
+    expect(world.maintenance.mendAll()).toEqual({ problem: 'cost' });
     world.player.bag.add('wood', 3);
     // Ogni muro costa 0,7: con 3 assi se ne riparano quattro.
     expect(world.maintenance.mendAll()).toMatchObject({ cost: { wood: 3 }, left: 7 });
@@ -657,7 +663,7 @@ describe('riparare tutto', () => {
     world.player.bag.add('rubble', 20);
     const ruin = world.addStructure('brickwall', 51, 48, 0, true);
     ruin.hp = 10;
-    expect(world.maintenance.mendAll()).toBe('intact');
+    expect(world.maintenance.mendAll()).toEqual({ problem: 'intact' });
     expect(world.building.repair(ruin)).toBe(true);
   });
 });
@@ -745,8 +751,8 @@ describe('mondo e salvataggio', () => {
     world.player.gears.push(hammer());
     world.addStructure('crate', 45, 56, 1).find(StorageBehavior)?.inventory.add('circuit', 5);
     run(world, 5);
-    const data = JSON.parse(JSON.stringify(serialize(world)));
-    expect(JSON.parse(JSON.stringify(serialize(deserialize(data))))).toEqual({ ...data, seed: expect.any(Number) });
+    const data = stored(world);
+    expect(stored(deserialize(data))).toEqual({ ...data, seed: expect.any(Number) });
   });
 });
 

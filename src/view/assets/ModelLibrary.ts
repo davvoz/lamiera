@@ -26,7 +26,7 @@ function drawGear(m: ModelBuilder, name: string): void {
   const [blueprint, head, body, mod] = name.split('+');
   if (blueprint === 'ranged') { [head, body, mod].forEach((id) => RANGED_MODELS[id](m)); return; }
   PART_MODELS[body](m);
-  m.at(0, handleLength(body), 0, () => { PART_MODELS[head](m); if (mod !== 'tape') PART_MODELS[mod](m); });
+  m.at([0, handleLength(body), 0], () => { PART_MODELS[head](m); if (mod !== 'tape') PART_MODELS[mod](m); });
   if (mod === 'tape') PART_MODELS.tape(m);
 }
 
@@ -45,7 +45,7 @@ export class ModelLibrary {
     if (!geometry) {
       const [kind, rest] = [id.slice(0, 1), id.slice(2)];
       const [name, variant = '0'] = rest.split('#');
-      const seed = [...name].reduce((sum, c) => sum * 31 + c.charCodeAt(0), 7) % 9973;
+      const seed = [...name].reduce((sum, c) => sum * 31 + (c.codePointAt(0) ?? 0), 7) % 9973;
       const builder = new ModelBuilder(seed + Number(variant) * 101, LOADERS[kind].grounded);
       LOADERS[kind].draw(builder, name, Number(variant));
       geometry = builder.build();

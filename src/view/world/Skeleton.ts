@@ -51,8 +51,8 @@ export class Skeleton {
     b.hips.rotation.set(0, sway * 0.12 * amount, p.crooked * 0.1);
     b.thighL.rotation.set(-sway * 0.72 * amount, 0, 0.03);
     b.thighR.rotation.set(sway * 0.72 * amount, 0, -0.03);
-    b.shinL.rotation.x = Math.max(0, Math.cos(walk)) * 1.0 * amount + 0.04;
-    b.shinR.rotation.x = Math.max(0, -Math.cos(walk)) * 1.0 * amount + 0.04;
+    b.shinL.rotation.x = Math.max(0, Math.cos(walk)) * 1 * amount + 0.04;
+    b.shinR.rotation.x = Math.max(0, -Math.cos(walk)) * 1 * amount + 0.04;
     const breath = Math.sin(p.time * 2.1) * 0.018;
     b.torso.rotation.set(p.lean + breath + amount * 0.07, -sway * 0.14 * amount, -p.crooked * 0.14);
     b.head.rotation.set(-p.lean * 0.6, 0, p.crooked * 0.38);
@@ -110,7 +110,7 @@ export class Skeleton {
     if (p.mode === 'dodge') { torso.rotation.x = 0.75; hips.position.y = 0.6; thighL.rotation.x = -1.1; thighR.rotation.x = 0.5; return; }
     if (p.mode === 'work') {
       const beat = Math.sin(p.time * 11);
-      armL.rotation.set(-1.0 + beat * 0.16, -0.2, 0); armR.rotation.set(-1.0 - beat * 0.16, 0.2, 0);
+      armL.rotation.set(-1 + beat * 0.16, -0.2, 0); armR.rotation.set(-1 - beat * 0.16, 0.2, 0);
       foreL.rotation.x = -0.7; foreR.rotation.x = -0.7;
       torso.rotation.x = 0.35;
       return;

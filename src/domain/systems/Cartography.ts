@@ -20,7 +20,7 @@ export class Cartography {
   /** Il segnaposto più vicino a un punto della mappa, se è abbastanza vicino. */
   at(p: Point): Marker | null {
     const near = this.pins.filter((m) => dist(m, p) <= MAPPING.reach);
-    return near.sort((a, b) => dist(a, p) - dist(b, p))[0] ?? null;
+    return near.toSorted((a, b) => dist(a, p) - dist(b, p))[0] ?? null;
   }
 
   /** Pianta un segnaposto; su uno che c'è già ne cambia gratis il simbolo. */

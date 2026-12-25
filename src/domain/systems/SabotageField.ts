@@ -31,6 +31,6 @@ export class SabotageField {
 
   private attracts(s: Structure): boolean {
     const generator = s.find(GeneratorBehavior);
-    return generator ? generator.running : s.active && s.find(LightBehavior) !== undefined;
+    return generator ? generator.running : s.active && s.has(LightBehavior);
   }
 }

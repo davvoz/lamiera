@@ -64,9 +64,9 @@ export class SoundDirector {
     audio.setLoop('wind', (0.35 + world.weather.wind * 0.8) * (world.survival.shelter.enclosed ? 0.4 : 1));
     audio.setLoop('rain', world.weather.state === 'rain' ? 1 : 0);
     audio.setLoop('engine', on * loudest((s) => s.find(GeneratorBehavior)?.config.source === 'fuel' && s.find(GeneratorBehavior)?.running === true));
-    audio.setLoop('fire', on * loudest((s) => s.find(BurnerBehavior) !== undefined && s.active));
+    audio.setLoop('fire', on * loudest((s) => s.has(BurnerBehavior) && s.active));
     audio.setLoop('dread', world.horde.active ? on : 0);
-    this.radio.update(on * loudest((s) => s.defId === 'radio' && s.active && s.find(AuraBehavior) !== undefined));
+    this.radio.update(on * loudest((s) => s.defId === 'radio' && s.active && s.has(AuraBehavior)));
     this.strummer.update(world.player.task?.id === 'guitar', dt);
     this.groan -= dt * (world.zombies.length > 12 ? 3 : 1);
     if (this.groan > 0 || quiet) return;

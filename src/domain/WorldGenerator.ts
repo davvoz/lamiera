@@ -70,8 +70,8 @@ export class WorldGenerator {
 
   /** Rotazione che appoggia un mobile al muro più vicino: 0 = muro a nord. */
   private againstWall(rows: readonly string[], x: number, y: number): number {
-    const sides = [rows[y - 1]?.[x], rows[y]?.[x - 1], rows[y + 1]?.[x], rows[y]?.[x + 1]];
-    return Math.max(0, sides.findIndex((c) => c !== undefined && '#w'.includes(c)));
+    const sides = [rows[y - 1]?.[x], rows[y]?.[x - 1], rows[y + 1]?.[x], rows[y]?.[x + 1]].map((c) => c ?? ' ');
+    return Math.max(0, sides.findIndex((c) => '#w'.includes(c)));
   }
 
   private roadPoint(id: string): [number, number] {

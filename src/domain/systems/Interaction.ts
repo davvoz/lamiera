@@ -22,7 +22,7 @@ export class InteractionFinder {
   update(): void {
     const all = this.options();
     const kept = this.world.player.intent.keepTarget ? all.find((c) => c.target === this.current?.target) : undefined;
-    this.current = kept ?? all.sort((a, b) => a.score - b.score)[0] ?? null;
+    this.current = kept ?? all.toSorted((a, b) => a.score - b.score)[0] ?? null;
   }
 
   /** Cosa si può fare con questo oggetto da dove si è, se si può. */

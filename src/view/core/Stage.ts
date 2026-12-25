@@ -24,7 +24,7 @@ export class Stage {
     this.renderer.toneMapping = THREE.NoToneMapping;
     this.composer = new EffectComposer(this.renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 }));
     this.composer.addPass(new RenderPass(this.scene, this.camera));
-    this.bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), 0.42, 0.65, 1.0);
+    this.bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), 0.42, 0.65, 1);
     this.composer.addPass(this.bloom);
     this.grade = new ShaderPass(gradeShader);
     this.composer.addPass(this.grade);

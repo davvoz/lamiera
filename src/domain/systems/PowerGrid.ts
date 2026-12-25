@@ -33,7 +33,7 @@ export class PowerGrid {
     this.dirty = false;
     this.links = [];
     const all = [...world.structures.values()];
-    const isNode = (s: Structure): boolean => [GeneratorBehavior, BatteryBehavior, PoleBehavior].some((type) => s.find<GeneratorBehavior | BatteryBehavior | PoleBehavior>(type) !== undefined);
+    const isNode = (s: Structure): boolean => [GeneratorBehavior, BatteryBehavior, PoleBehavior].some((type) => s.has(type));
     const pending = new Set(all.filter(isNode));
     this.nets = [];
     for (const start of pending) this.nets.push(this.grow(start, pending));

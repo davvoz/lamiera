@@ -67,7 +67,7 @@ export class Decals {
     this.contact.begin();
     structures.forEach((s) => { if (s.def.layer === 'body') this.contact.push(this.place(s.x, s.y, 0.068, s.rect.w * 1.55, s.rect.h * 1.55, 0)); });
     nodes.forEach((n) => { if (!n.def.pick) this.contact.push(this.place(n.x, n.y, 0.012, n.rect.w * 1.35 + 0.2, n.rect.h * 1.35 + 0.2, 0)); });
-    [world.player, ...world.zombies].forEach((c) => this.contact.push(this.place(c.x, c.y, 0.07, 1.0, 1.0, 0)));
+    [world.player, ...world.zombies].forEach((c) => this.contact.push(this.place(c.x, c.y, 0.07, 1, 1, 0)));
     this.contact.end();
     this.blood.begin();
     this.stains.forEach((matrix) => this.blood.push(matrix));

@@ -93,14 +93,12 @@ export class Orders {
   private doUse(target: Thing): void {
     const { world } = this;
     const prompts = this.exists(target) ? world.interaction.promptsOf(target) : [];
-    if (prompts.length === 0) this.cancel();
-    else if (!world.interaction.reaches(target.rect)) this.goNear(target.rect, ORDERS.useFrom);
-    else {
-      this.cancel();
-      const [{ enabled, problem, run }] = prompts;
-      if (enabled) run();
-      else if (problem) world.events.emit('refused', { problem });
-    }
+    if (prompts.length > 0 && !world.interaction.reaches(target.rect)) { this.goNear(target.rect, ORDERS.useFrom); return; }
+    this.cancel();
+    if (prompts.length === 0) return;
+    const [{ enabled, problem, run }] = prompts;
+    if (enabled) run();
+    else if (problem) world.events.emit('refused', { problem });
   }
 
   private doHarvest(target: ResourceNode): void {

@@ -41,6 +41,7 @@ export class Structure {
   /** Acceso, alimentato e con il fuoco vivo, per ciò che ne ha bisogno. */
   get active(): boolean { return this.on && (this.def.watts === undefined || this.powered) && this.behaviors.every((b) => b.sustains); }
   get solid(): boolean { return this.def.solid && this.behaviors.every((b) => b.blocks); }
+  has(type: abstract new (...args: never[]) => Behavior): boolean { return this.behaviors.some((behavior) => behavior instanceof type); }
   find<T extends Behavior>(type: abstract new (...args: never[]) => T): T | undefined {
     return this.behaviors.find((behavior): behavior is T => behavior instanceof type);
   }

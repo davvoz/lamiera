@@ -17,12 +17,12 @@ function addCanvas(): HTMLCanvasElement {
 async function boot(): Promise<void> {
   await Promise.all([`20px ${DISPLAY}`, `500 20px ${BODY}`, `600 20px ${BODY}`, `700 20px ${BODY}`].map((font) => document.fonts.load(font)));
   const view = new GameView(addCanvas());
-  const game = new GameController(view, addCanvas(), new Input(window), new LocalSaveRepository());
-  const resize = (): void => game.resize(window.innerWidth, window.innerHeight, Math.min(1.5, window.devicePixelRatio));
+  const game = new GameController(view, addCanvas(), new Input(globalThis.window), new LocalSaveRepository());
+  const resize = (): void => game.resize(window.innerWidth, window.innerHeight, Math.min(1.5, globalThis.devicePixelRatio));
   window.addEventListener('resize', resize);
   document.addEventListener('visibilitychange', () => { if (document.hidden) game.save(); });
   resize();
-  if (import.meta.env.DEV) Object.assign(window, { lamiera: { game, view } });
+  if (import.meta.env.DEV) Object.assign(globalThis, { lamiera: { game, view } });
 
   let last = performance.now();
   const tick = (now: number): void => {

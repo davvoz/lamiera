@@ -72,7 +72,7 @@ export class Player {
   /** Si separa da un attrezzo: quello in mano resta in mano, a meno che sia proprio lui. */
   drop(gear: Gear): boolean {
     const index = this.gears.indexOf(gear);
-    if (index < 0) return false;
+    if (index === -1) return false;
     const inHand = this.gear;
     this.gears.splice(index, 1);
     this.equipped = inHand ? this.gears.indexOf(inHand) : -1;

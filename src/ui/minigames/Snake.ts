@@ -15,7 +15,7 @@ export class Snake implements MiniGame {
   readonly par = 14;
   score = 0;
   over = false;
-  private body: Tile[] = [[8, 9], [7, 9], [6, 9]];
+  private readonly body: Tile[] = [[8, 9], [7, 9], [6, 9]];
   private heading: Tile = [1, 0];
   private readonly turns: Tile[] = [];
   private food: Tile = [16, 9];

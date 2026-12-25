@@ -190,7 +190,7 @@ describe('ordini col mouse', () => {
     room(world, false);
     const start = performance.now();
     for (let i = 0; i < 20; i++) { world.orders.cancel(); world.orders.walk({ x: 5.5, y: 5.5 }); world.orders.update(DT); }
-    for (const s of [...world.structures.values()]) world.removeStructure(s, false);
+    for (const s of world.structures.values()) world.removeStructure(s, false);
     for (let i = 0; i < 20; i++) { world.orders.cancel(); world.orders.walk({ x: 5.5, y: 90.5 }); world.orders.update(DT); }
     const each = (performance.now() - start) / 40;
     expect(each).toBeLessThan(40);

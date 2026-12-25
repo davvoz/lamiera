@@ -1,10 +1,10 @@
 import type { Gear } from '../domain/model/Gear';
 import { it } from './it';
 
-export const text = it;
+export { it as text } from './it';
 
 /** Sostituisce i segnaposto `{nome}`. */
-export const fill = (template: string, params: Record<string, string | number> = {}): string => template.replace(/\{(\w+)\}/g, (_, key: string) => String(params[key] ?? ''));
+export const fill = (template: string, params: Record<string, string | number> = {}): string => template.replaceAll(/\{(\w+)\}/g, (_, key: string) => String(params[key] ?? ''));
 
 const items: Record<string, string> = it.item;
 const recipes: Record<string, string> = it.recipe;

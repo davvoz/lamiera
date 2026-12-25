@@ -26,7 +26,7 @@ const QUICK: readonly { vital: VitalId; key: string }[] = [{ vital: 'hunger', ke
 export function bestFor(vital: VitalId, count: (id: string) => number, missing: number): string | null {
   const useful = Object.keys(ITEMS).filter((id) => count(id) > 0 && (ITEMS[id].use?.[vital] ?? 0) > 5);
   const waste = (id: string): number => Math.abs((ITEMS[id].use?.[vital] ?? 0) - missing) + ((ITEMS[id].use?.health ?? 0) < 0 ? 60 : 0);
-  return useful.sort((a, b) => waste(a) - waste(b))[0] ?? null;
+  return useful.toSorted((a, b) => waste(a) - waste(b))[0] ?? null;
 }
 
 export class Hud {

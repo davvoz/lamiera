@@ -5,7 +5,7 @@ export class EventBus<Events extends object> {
 
   on<K extends keyof Events>(type: K, handler: Handler<Events[K]>): void {
     const list = this.handlers.get(type) ?? [];
-    list.push(handler as Handler<never>);
+    list.push(handler);
     this.handlers.set(type, list);
   }
 

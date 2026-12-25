@@ -40,7 +40,7 @@ export class CraftScreen implements Screen {
   private drawRecipes(ui: Ui, game: GameContext, area: Box): void {
     const { crafting } = game.world;
     const near = crafting.stations();
-    const rank = (station?: StationId): number => (station === this.focus && station ? 0 : 1) + (!station || near.has(station) ? 0 : 1);
+    const rank = (station?: StationId): number => (station && station === this.focus ? 0 : 1) + (!station || near.has(station) ? 0 : 1);
     const ids = Object.keys(RECIPES).sort((a, b) => rank(RECIPES[a].station) - rank(RECIPES[b].station));
     const columns = 5;
     ids.forEach((id, i) => {
