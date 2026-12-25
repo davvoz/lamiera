@@ -1,0 +1,23 @@
+import type { ObjectiveDef } from './types';
+
+/** Catena guidata: `on` è un evento del dominio, `match` il suo identificativo. */
+export const OBJECTIVES: readonly ObjectiveDef[] = [
+  { id: 'wood', on: 'gain', match: 'wood', count: 8 },
+  { id: 'scrap', on: 'gain', match: 'scrap', count: 7 },
+  { id: 'hammer', on: 'assembled', match: 'hammer', count: 1 },
+  { id: 'campfire', on: 'placed', match: 'campfire', count: 1 },
+  { id: 'bed', on: 'placed', match: 'bedroll', count: 1 },
+  { id: 'loot', on: 'searched', count: 3 },
+  { id: 'workbench', on: 'placed', match: 'workbench', count: 1 },
+  { id: 'spikes', on: 'placed', match: 'spikes', count: 4 },
+  { id: 'crossbow', on: 'assembled', match: 'ranged', count: 1 },
+  { id: 'horde', on: 'hordeEnd', count: 1 },
+  { id: 'fun', on: 'activityDone', count: 1 },
+  { id: 'water', on: 'placed', match: 'raincollector', count: 1 },
+  { id: 'garden', on: 'placed', match: 'planter', count: 2 },
+  { id: 'generator', on: 'placed', match: 'generator', count: 1 },
+  { id: 'radio', on: 'placed', match: 'radio', count: 1 },
+  { id: 'computer', on: 'placed', match: 'computer', count: 1 },
+  { id: 'turret', on: 'placed', match: 'turret', count: 1 },
+  { id: 'jacuzzi', on: 'placed', match: 'hottub', count: 1 },
+];

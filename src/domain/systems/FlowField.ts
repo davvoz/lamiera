@@ -1,0 +1,79 @@
+import { ZOMBIE_AI } from '../../config/zombies';
+import type { Point } from '../core/math';
+import { NEIGHBOURS, TileHeap } from '../core/TileHeap';
+import type { World } from '../World';
+
+const WALL = Infinity;
+
+/**
+ * Distanza di ogni casella dai bersagli. Una struttura costa quanto serve ad abbatterla:
+ * l'orda cerca da sola il punto debole della fortezza.
+ */
+export class FlowField {
+  private readonly cost: Float64Array;
+  private readonly enter: Float64Array;
+  private readonly size: number;
+  constructor(size: number) {
+    this.size = size;
+    this.cost = new Float64Array(size * size).fill(WALL);
+    this.enter = new Float64Array(size * size);
+  }
+
+  compute(world: World, targets: readonly Point[]): void {
+    const { size, cost, enter } = this;
+    for (let i = 0; i < enter.length; i++) enter[i] = this.enterCost(world, i % size, Math.floor(i / size));
+    cost.fill(WALL);
+    const heap = new TileHeap();
+    targets.forEach((target) => {
+      const start = Math.floor(target.y) * size + Math.floor(target.x);
+      cost[start] = 0;
+      heap.push(0, start);
+    });
+    while (!heap.empty) {
+      const [key, tile] = heap.pop();
+      if (key <= cost[tile]) this.relax(heap, tile, key);
+    }
+  }
+
+  /** Casella vicina più conveniente da raggiungere, o null se si è arrivati. */
+  next(p: Point): Point | null {
+    const x = Math.floor(p.x);
+    const y = Math.floor(p.y);
+    let best = this.at(x, y);
+    let result: Point | null = null;
+    for (const [dx, dy] of NEIGHBOURS) {
+      const value = this.at(x + dx, y + dy);
+      if (value < best && this.walkable(x, y, dx, dy)) { best = value; result = { x: x + dx, y: y + dy }; }
+    }
+    return result;
+  }
+
+  private at(x: number, y: number): number { return x < 0 || y < 0 || x >= this.size || y >= this.size ? WALL : this.cost[y * this.size + x]; }
+
+  private relax(heap: TileHeap, tile: number, key: number): void {
+    const x = tile % this.size;
+    const y = Math.floor(tile / this.size);
+    for (const [dx, dy, step] of NEIGHBOURS) {
+      if (this.at(x + dx, y + dy) <= key || !this.inside(x + dx, y + dy) || !this.walkable(x, y, dx, dy)) continue;
+      const next = (y + dy) * this.size + x + dx;
+      const total = key + step * this.enter[next];
+      if (total < this.cost[next]) {
+        this.cost[next] = total;
+        heap.push(total, next);
+      }
+    }
+  }
+
+  /** In diagonale non si tagliano gli angoli. */
+  private walkable(x: number, y: number, dx: number, dy: number): boolean {
+    if (dx === 0 || dy === 0) return true;
+    return this.enter[y * this.size + x + dx] === 1 && this.enter[(y + dy) * this.size + x] === 1 && this.enter[(y + dy) * this.size + x + dx] === 1;
+  }
+  private inside(x: number, y: number): boolean { return x >= 0 && y >= 0 && x < this.size && y < this.size; }
+
+  private enterCost(world: World, x: number, y: number): number {
+    if (world.nodeGrid.get(x, y)?.def.solid) return WALL;
+    const structure = world.body.get(x, y);
+    return structure?.def.solid ? 2 + structure.hp / ZOMBIE_AI.structureCost : 1;
+  }
+}

@@ -1,0 +1,130 @@
+import type { ResourceNode } from '../domain/model/ResourceNode';
+import type { Structure } from '../domain/model/Structure';
+import type { World } from '../domain/World';
+import { ModelLibrary } from './assets/ModelLibrary';
+import { CameraRig } from './core/CameraRig';
+import { Stage } from './core/Stage';
+import { shared } from './core/uniforms';
+import { Cables } from './fx/Cables';
+import { Decals } from './fx/Decals';
+import { Effects } from './fx/Effects';
+import { LightPool } from './fx/LightPool';
+import { Rain } from './fx/Rain';
+import { IconForge } from './IconForge';
+import { Atmosphere } from './world/Atmosphere';
+import { BuildGhost } from './world/BuildGhost';
+import { CharacterView } from './world/CharacterView';
+import { GroundView } from './world/GroundView';
+import { NodeView } from './world/NodeView';
+import { ScenePicker } from './world/ScenePicker';
+import { StructureView } from './world/StructureView';
+
+const RADIUS = 21;
+/** `roofs`: in costruzione i tetti si nascondono, a meno che si lavori proprio su quelli. */
+export interface ViewState { building: boolean; roofs: boolean; lead: { x: number; y: number } }
+
+/** Facciata della grafica: legge il mondo, reagisce ai suoi eventi, non lo modifica mai. */
+export class GameView {
+  readonly stage: Stage;
+  readonly rig: CameraRig;
+  readonly models = new ModelLibrary();
+  readonly icons: IconForge;
+  readonly ghost: BuildGhost;
+  readonly picker: ScenePicker;
+  private readonly atmosphere: Atmosphere;
+  private readonly structures: StructureView;
+  private readonly nodes: NodeView;
+  private readonly characters: CharacterView;
+  private readonly decals: Decals;
+  private readonly lights: LightPool;
+  private readonly effects: Effects;
+  private readonly cables: Cables;
+  private readonly rain: Rain;
+  private ground: GroundView | null = null;
+  private time = 0;
+  private world!: World;
+
+  constructor(canvas: HTMLCanvasElement) {
+    this.stage = new Stage(canvas);
+    const { scene } = this.stage;
+    this.rig = new CameraRig(this.stage);
+    this.atmosphere = new Atmosphere(this.stage);
+    this.structures = new StructureView(scene, this.models);
+    this.nodes = new NodeView(scene, this.models);
+    this.characters = new CharacterView(scene, this.models);
+    this.decals = new Decals(scene);
+    this.lights = new LightPool(scene);
+    this.effects = new Effects(scene, this.models, this.rig, this.decals, this.lights);
+    this.cables = new Cables(scene);
+    this.rain = new Rain(scene);
+    this.ghost = new BuildGhost(scene, this.models);
+    this.picker = new ScenePicker(this.stage, this.rig, this.models);
+    this.icons = new IconForge(this.stage.renderer, this.models, scene.environment);
+  }
+
+  /** Aggancia un mondo nuovo o caricato. */
+  bind(world: World): void {
+    this.world = world;
+    const { scene } = this.stage;
+    if (this.ground) scene.remove(this.ground.mesh);
+    this.ground = new GroundView(world);
+    scene.add(this.ground.mesh);
+    this.structures.bind(world);
+    this.nodes.bind(world);
+    this.characters.bind(world);
+    this.effects.bind(world);
+    this.cables.reset();
+    this.rig.jump(world.player);
+  }
+
+  update(dt: number, state: ViewState): void {
+    const { world, rig, stage } = this;
+    this.time += dt;
+    shared.uTime.value = this.time;
+    const { player } = world;
+    rig.update(player, state.lead, dt, this.time);
+    this.updateCutaway(state.building);
+    const structures = this.visible(world.structures.values());
+    const nodes = this.visible(world.nodes.values());
+    this.atmosphere.update(world, rig.focus, dt);
+    this.structures.update(structures, dt, !state.roofs && (state.building || world.roofed(player)));
+    this.nodes.update(nodes, rig.focus, RADIUS, dt);
+    this.characters.update(rig.focus, RADIUS, dt);
+    this.decals.update(world, structures, nodes);
+    this.lights.update(world, structures, rig.focus, this.time, dt);
+    this.effects.update(structures, stage.height * stage.ratio * 1.85, dt);
+    this.cables.update(world);
+    const rainfall = world.weather.state === 'rain' ? 1 : 0;
+    this.rain.update(world.roofed(player) ? rainfall * 0.12 : rainfall, rig.focus, dt);
+    this.updateGrade(dt);
+    this.icons.update();
+  }
+
+  render(): void { this.stage.render(); }
+
+  private visible<T extends Structure | ResourceNode>(all: Iterable<T>): T[] {
+    const { focus } = this.rig;
+    return [...all].filter((item) => Math.abs(item.x - focus.x) < RADIUS && Math.abs(item.y - focus.z) < RADIUS);
+  }
+
+  /** Apre un varco nei muri che coprirebbero il giocatore. */
+  private updateCutaway(building: boolean): void {
+    const { player } = this.world;
+    const { height, ratio } = this.stage;
+    const at = this.rig.toScreen(player.x, 0.8, player.y);
+    const radius = height * ratio * (building ? 0.34 : 0.17);
+    shared.uCut.value.set(at.x * ratio, (height - at.y) * ratio, radius, at.depth);
+  }
+
+  private updateGrade(dt: number): void {
+    const { player } = this.world;
+    const { uniforms } = this.stage.grade;
+    const ease = 1 - Math.exp(-dt * 4);
+    const low = Math.max(0, 0.35 - player.vitals.health / 100) * 1.4;
+    const shaken = player.tier.id === 'broken' ? 1 : Number(player.tier.id === 'shaken') * 0.45;
+    uniforms.uTime.value = this.time % 10;
+    uniforms.uHurt.value += (Math.max(player.hurt * 0.75, low) - uniforms.uHurt.value) * (1 - Math.exp(-dt * 12));
+    uniforms.uShaken.value += (shaken - uniforms.uShaken.value) * ease;
+    uniforms.uSleep.value += (Number(player.task?.kind === 'sleep') - uniforms.uSleep.value) * ease;
+  }
+}

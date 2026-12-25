@@ -1,0 +1,106 @@
+/** Tutti i testi del gioco. Le chiavi seguono gli identificativi della configurazione. */
+export const it = {
+  item: {
+    wood: 'Legno', scrap: 'Rottame', rubble: 'Macerie', cloth: 'Stoffa', plastic: 'Plastica', glass: 'Vetro', electronics: 'Elettronica', chem: 'Reagenti', fuel: 'Benzina', seeds: 'Semi',
+    nails: 'Chiodi', rope: 'Corda', sheet: 'Lamiera', pipe: 'Tubo', gear: 'Ingranaggio', circuit: 'Circuito', battery: 'Batteria',
+    dirtywater: 'Acqua sporca', water: 'Acqua pulita', can: 'Scatoletta', veg: 'Verdura', stew: 'Zuppa calda', coffee: 'Caffè', beans: 'Chicchi di caffè', moonshine: 'Distillato',
+    bandage: 'Benda', medkit: 'Kit medico', bolt: 'Dardi', shell: 'Cartucce', map: 'Mappa', marker: 'Segnaposto',
+  },
+  /** A cosa serve ciò che non si consuma. */
+  itemNote: { rubble: 'Clicca un muro in rovina o un mucchio di pietre.', map: 'Tienila nello zaino per vedere la minimappa. M la apre grande.', marker: 'Si pianta sulla mappa grande (M).' } as Record<string, string>,
+  marker: { flag: 'Punto', home: 'Casa', loot: 'Bottino', danger: 'Pericolo' },
+  map: {
+    title: 'Mappa', open: 'Apri la mappa (M)', north: 'N', missing: 'Ti serve una mappa: la trovi in Fabbrica', spare: 'Segnaposto: {n}',
+    place: 'Clic: pianta un segnaposto', change: 'Clic su un segnaposto: cambia simbolo', remove: 'Clic destro: riprendilo', none: 'Finiti: ne trovi altri in Fabbrica',
+    legend: { mine: 'Costruito da te', ruin: 'Rovine', tree: 'Alberi', wreck: 'Auto, casse, rottami', road: 'Strada' },
+  },
+  recipe: { soup: 'Zuppa di scatoletta', sheetx: 'Lamiera in serie', pyrolysis: 'Benzina dalla plastica', biofuel: 'Biocarburante', moonshine: 'Distillato' },
+  station: { campfire: 'Fuoco', workbench: 'Banco da lavoro', forge: 'Fornace', ebench: 'Banco elettronico', chem: 'Banco chimico' },
+  category: { build: 'Struttura', defense: 'Difesa', power: 'Energia', living: 'Vita', work: 'Officina', leisure: 'Svago', decor: 'Arredo' },
+  structure: {
+    woodwall: ['Muro di assi', 'Costa poco e si alza in fretta. Il fuoco di mille rifugi.'], scrapwall: ['Muro di lamiera', 'Ondulata, bullonata, rumorosa sotto i pugni. Regge.'],
+    concretewall: ['Muro di cemento', 'Lento da fare, lentissimo da abbattere.'], tirewall: ['Muro di pneumatici', 'Gomma e terra: i colpi rimbalzano.'], carwall: ['Muro di carcasse', 'Auto pressate una sull’altra.'],
+    glasswall: ['Vetrata di recupero', 'Bella luce, poca difesa. Fa bene all’umore.'], loophole: ['Feritoia', 'Un muro da cui si può sparare.'], railing: ['Staccionata', 'Bassa: ci si spara sopra. Non chiude una stanza.'],
+    wooddoor: ['Porta di legno', 'Si apre da sola quando arrivi, solo a te.'], metaldoor: ['Porta blindata', 'Il punto debole che non è più debole.'],
+    woodfloor: ['Pavimento di assi', 'Finalmente non più fango.'], metalfloor: ['Pavimento di metallo', 'Freddo e indistruttibile.'], tilefloor: ['Piastrelle', 'Quasi una casa vera.'], rug: ['Tappeto', 'Tiene insieme la stanza.'],
+    scraproof: ['Tetto di lamiera', 'Al coperto la pioggia diventa un bel suono.'], woodroof: ['Tetto di assi', 'Va posato vicino a un muro.'],
+    spikes: ['Pali appuntiti', 'Feriscono e rallentano. Si consumano.'], barbedwire: ['Filo spinato', 'Ferisce poco, trattiene molto.'], mine: ['Mina artigianale', 'Una volta sola, ma indimenticabile.'],
+    sawtrap: ['Lama a scomparsa', 'Serve corrente. Non serve altro.'], shockfence: ['Recinto elettrico', 'Paralizza chi lo attraversa.'], turret: ['Torretta sparachiodi', 'Va alimentata e caricata di chiodi. Rumorosa.'],
+    ballista: ['Balestra da postazione', 'Automatica, silenziosa, senza corrente. Usa dardi.'], spotlight: ['Faro', 'Illumina a giorno il cortile.'], lure: ['Esca sonora', 'Urla per te. Mettila lontano da casa.'],
+    generator: ['Generatore', '120 W a benzina. Il rumore attira i morti.'], solar: ['Pannello solare', '45 W, solo di giorno, in silenzio.'], windmill: ['Pala eolica', '28 W finché tira vento.'], batterybank: ['Batterie', 'Mettono da parte la corrente per la notte.'], pole: ['Palo elettrico', 'Porta la corrente più lontano.'],
+    campfire: ['Falò', 'Scalda, cuoce, tiene compagnia. Va nutrito a legna.'], stove: ['Stufa', 'Cucina al chiuso e brucia lentamente.'], bedroll: ['Sacco a pelo', 'Meglio della terra nuda.'], bed: ['Letto', 'Dormirci è quasi un ricordo.'],
+    raincollector: ['Raccogli pioggia', 'Si riempie quando piove, se sta all’aperto.'], well: ['Pozzo a pompa', 'Acqua sporca, ma sempre.'], purifier: ['Depuratore', 'Versa acqua sporca, raccogli acqua pulita.'], planter: ['Orto', 'Semi, acqua e pazienza.'],
+    crate: ['Cassa', 'Costruzione e officina usano ciò che contiene, se è vicina.'], locker: ['Armadio blindato', 'Il doppio dello spazio, il triplo della pace.'],
+    workbench: ['Banco da lavoro', 'Lamiere, tubi, dardi e pezzi d’arma migliori.'], forge: ['Fornace', 'Ingranaggi, vetro, lamiera in serie.'], ebench: ['Banco elettronico', 'Circuiti e batterie.'], chembench: ['Banco chimico', 'Cartucce, medicine, benzina. E un distillato.'],
+    radio: ['Radio', 'Musica finché c’è corrente. Annuncia anche le orde.'], computer: ['Computer', 'C’è ancora un gioco installato.'], arcade: ['Cabinato', 'Un gettone eterno. Attira sguardi e non solo.'], guitar: ['Chitarra', 'Tre accordi e la verità.'],
+    couch: ['Divano', 'Sedersi senza guardare la porta.'], bookshelf: ['Libreria', 'Storie di quando il mondo era intero.'], punchbag: ['Sacco da boxe', 'Loro non restituiscono i colpi.'], dartboard: ['Freccette', 'Sempre centro, a memoria.'],
+    bbq: ['Griglia', 'Domenica, se fosse ancora domenica.'], telescope: ['Telescopio', 'Di notte, le stelle non sono cambiate.'], hottub: ['Vasca idromassaggio', 'Pneumatici, telo e una pompa. Lusso assoluto.'],
+    lamp: ['Lampada', 'Luce calda dove serve.'], firebarrel: ['Bidone acceso', 'Luce e calore da cortile.'], stringlights: ['Lucine', 'Non servono a niente. Servono moltissimo.'], neon: ['Insegna al neon', 'Il rifugio ha un nome.'], table: ['Tavolo', 'Per mangiare seduti.'], chair: ['Sedia', 'Una in più, non si sa mai.'],
+    pottedplant: ['Pianta in vaso', 'Qualcosa che cresce.'], flag: ['Bandiera', 'Qui ci sta qualcuno.'], gnome: ['Nano da giardino', 'Sopravvissuto anche lui.'], trophy: ['Trofeo', 'Di pessimo gusto. Funziona.'],
+    brickwall: ['Muro in rovina', ''], ruinwindow: ['Finestra sbarrata', ''], olddoor: ['Vecchia porta', ''], ruinfloor: ['Vecchio pavimento', ''],
+  } as Record<string, [string, string]>,
+  slot: { head: 'Testa', handle: 'Manico', mod: 'Modifica', core: 'Meccanismo', stock: 'Calcio' },
+  blueprint: { melee: 'Da mischia e attrezzi', ranged: 'A distanza' },
+  part: {
+    hammer: 'Martello', axe: 'Ascia', crowbar: 'Piede di porco', pick: 'Piccone', machete: 'Machete', spikes: 'Mazza chiodata', mace: 'Maglio', sawblade: 'Sega circolare', sign: 'Cartello stradale',
+    stick: 'Bastone', bat: 'Mazza da baseball', longpole: 'Pertica', rebar: 'Tondino', pipegrip: 'Tubo impugnato',
+    none: 'Niente', tape: 'Nastro', barbs: 'Filo spinato', ballast: 'Zavorra', torch: 'Straccio infuocato', tesla: 'Bobina elettrica', engine: 'Motorino',
+    crossbow: 'Balestra', nailer: 'Sparachiodi', scattergun: 'Doppietta di tubi', coilgun: 'Fucile a bobine', woodstock: 'Legno', frame: 'Telaio', padded: 'Imbottito',
+    bare: 'Niente', scope: 'Mirino', silencer: 'Silenziatore', drum: 'Caricatore a tamburo', incendiary: 'Innesco incendiario',
+  } as Record<string, string>,
+  /** Coda del nome: «Ascia» + «lunga» + «infuocata». Invariabili per genere. */
+  suffix: {
+    stick: '', bat: ' da battaglia', longpole: ' su pertica', rebar: ' in tondino', pipegrip: ' su tubo', none: '', tape: ' con nastro', barbs: ' con filo spinato', ballast: ' con zavorra', torch: ' di fuoco', tesla: ' ad alta tensione', engine: ' a motore',
+    woodstock: '', frame: ' leggera', padded: ' di precisione', bare: '', scope: ' con mirino', silencer: ' col silenziatore', drum: ' a tamburo', incendiary: ' di fuoco',
+  } as Record<string, string>,
+  stat: { damage: 'Danno', speed: 'Velocità', reach: 'Portata', knockback: 'Spinta', durability: 'Durata', chop: 'Legno', smash: 'Pietra', salvage: 'Metallo', accuracy: 'Precisione', noise: 'Rumore', burn: 'Brucia', shock: 'Folgora', build: 'Permette di costruire', ammo: 'Munizioni' },
+  vital: { health: 'Salute', hunger: 'Fame', thirst: 'Sete', energy: 'Energia', morale: 'Morale' },
+  tier: { inspired: 'Ispirato', steady: 'Lucido', shaken: 'Scosso', broken: 'A pezzi' },
+  prompt: {
+    open: 'Apri', cook: 'Cucina', craft: 'Fabbrica', sleep: 'Dormi', refuel: 'Aggiungi benzina', addwood: 'Aggiungi legna', turnon: 'Accendi', turnoff: 'Spegni', collect: 'Raccogli', pour: 'Versa acqua sporca',
+    harvest: 'Raccogli verdura', sow: 'Semina', water: 'Annaffia', load: 'Carica munizioni', pick: 'Raccogli', search: 'Perquisisci', salvage: 'Smonta',
+    'do.computer': 'Gioca al computer', 'do.arcade': 'Gioca al cabinato', 'do.guitar': 'Suona', 'do.couch': 'Rilassati', 'do.book': 'Leggi', 'do.punchbag': 'Allenati', 'do.darts': 'Tira a freccette', 'do.bbq': 'Griglia qualcosa', 'do.stars': 'Guarda le stelle', 'do.hottub': 'Fai il bagno',
+  } as Record<string, string>,
+  status: { burning: 'Acceso, ancora {n} s', out: 'Spento: serve legna', fuel: 'Benzina per {n} s', nofuel: 'Senza benzina', charge: 'Carica {n}%', stored: '{n} di {max}', fallow: 'Da seminare', growing: 'Cresce: {n}%', dry: 'Ha sete: {n}%', ammo: 'Munizioni {n} di {max}', nopower: 'Corrente insufficiente', nogrid: 'Fuori portata: serve un palo elettrico' } as Record<string, string>,
+  node: { tree: 'Albero secco', pine: 'Pino', stump: 'Ceppo', branches: 'Rami', scrapheap: 'Rottami', shrub: 'Bacche', rubble: 'Macerie', slab: 'Lastra crollata', car: 'Auto', van: 'Furgone', barrel: 'Bidone', tires: 'Pneumatici', trash: 'Spazzatura', crate: 'Cassa', pallet: 'Pallet', cabinet: 'Mobile', oldfridge: 'Frigorifero', locker: 'Armadietto', medcabinet: 'Armadio medico', vending: 'Distributore', oldtv: 'Televisore', pump: 'Pompa di benzina', lamppost: 'Lampione', roadsign: 'Cartello', spoils: 'Zaino dei caduti', trove: 'Cassetta di ferro' } as Record<string, string>,
+  problem: { far: 'Troppo lontano', occupied: 'Spazio occupato', cost: 'Mancano materiali', hammer: 'Serve un martello', support: 'Serve un muro vicino', you: 'C’è qualcuno in mezzo', ruin: 'Le rovine non si spostano: smontale', horde: 'Non durante un’orda', gears: 'Dentro ci sono attrezzi che non ti stanno: prima fai posto' },
+  objective: {
+    wood: ['Raccogli legno', 'Clicca i rami, poi gli alberi: ci va da solo'], scrap: ['Raccogli rottame', 'Cumuli di ferro lungo la strada'], hammer: ['Inventa un martello', 'Fabbrica, poi Invenzioni: testa più manico'], campfire: ['Accendi un falò', 'Costruisci, scheda Vita'],
+    bed: ['Stendi un sacco a pelo', 'Serve stoffa: cerca nella spazzatura e nei mobili'], loot: ['Perquisisci tre contenitori', 'Clicca auto, mobili e casse'], workbench: ['Costruisci un banco da lavoro', 'Scheda Officina'], spikes: ['Pianta quattro pali appuntiti', 'Mettili dove i morti devono passare'],
+    crossbow: ['Costruisci un’arma a distanza', 'Fabbrica, Invenzioni, A distanza'], horde: ['Sopravvivi a un’orda', 'Arrivano alle 22. Ripara, chiudi, resisti'], fun: ['Concediti uno svago', 'Chitarra, freccette, un libro: scheda Svago'], water: ['Raccogli la pioggia', 'Scheda Vita'],
+    garden: ['Coltiva due orti', 'I semi si trovano nei cespugli'], generator: ['Porta la corrente', 'Ingranaggi dalla fornace o dai furgoni'], radio: ['Costruisci una radio', 'La casa torna a suonare'], computer: ['Costruisci un computer', 'Circuiti dal banco elettronico'], turret: ['Monta una torretta', 'Corrente più chiodi'], jacuzzi: ['Il lusso supremo', 'Una vasca idromassaggio nell’apocalisse'],
+  } as Record<string, [string, string]>,
+  message: {
+    hordeForecast: 'Stanotte: {name}, da {side}', hordeIntel: 'La radio: {list}', hordeSoon: 'Mancano {hours} ore. Arrivano da {side}', hordeStart: 'ORDA DA {side}: {size} MORTI', hordeEnd: 'Orda respinta. Respira.', unreachable: 'Da qui non ci arrivo', spoils: 'I caduti hanno lasciato qualcosa: {n} mucchi da raccogliere', mended: 'Riparato tutto: {n} pezzi', mendedSome: 'Riparati {n} pezzi, {left} aspettano altri materiali', dawn: 'Giorno {day}', gearBroken: '{name} si è rotto', objective: 'Fatto: {name}',
+    rain: 'Comincia a piovere', fog: 'Sale la nebbia', clear: 'Il cielo si apre', activity: 'Morale +{gain}', saved: 'Salvato', empty: 'Non ne hai', dry: 'Munizioni finite: servono {ammo}', interrupted: 'Qualcuno si avvicina!', overweight: 'Zaino troppo pesante: rallenti', full: 'Hai già sei attrezzi', crateFull: 'Qui non ci stanno altri attrezzi', torch: 'Torcia', screamer: 'Un urlatore ti ha visto', assembled: 'Creato: {name}',
+  } as Record<string, string>,
+  side: { north: 'NORD', south: 'SUD', east: 'EST', west: 'OVEST', northeast: 'NORD-EST', northwest: 'NORD-OVEST', southeast: 'SUD-EST', southwest: 'SUD-OVEST' } as Record<string, string>,
+  hordeKind: {
+    normal: ['Orda', 'Un po’ di tutto. Muri sani, trappole cariche'], swift: ['Branco di corridori', 'Veloci ma fragili: rallentali con filo e pali'], fog: ['Orda nella nebbia', 'Le torrette vedono poco: contano muri e trappole'],
+    pincer: ['Attacco a tenaglia', 'Da due lati opposti: non sguarnire il retro'], colossus: ['Il colosso', 'Corazzato: servono fuoco, mine o colpi pesanti'],
+  } as Record<string, [string, string]>,
+  zombie: {
+    walker: ['vagante', 'vaganti'], runner: ['corridore', 'corridori'], screamer: ['urlatore', 'urlatori'], brute: ['bruto', 'bruti'],
+    saboteur: ['sabotatore', 'sabotatori'], bloated: ['gonfio', 'gonfi'], colossus: ['colosso', 'colossi'],
+  } as Record<string, [string, string]>,
+  /** Cosa si può fare a ciò che è già costruito. */
+  handling: { relocate: 'Sposta', rotate: 'Ruota', repair: 'Ripara', dismantle: 'Smonta' },
+  layer: { body: 'Oggetto', floor: 'Pavimento', roof: 'Tetto' },
+  /** Esiti della riparazione generale. */
+  mend: { hammer: 'Serve un martello', horde: 'Non durante un’orda', intact: 'Niente da riparare', cost: 'Mancano i materiali per riparare' },
+  report: {
+    title: 'IL MATTINO DOPO', night: 'Notte {day} · {name} · {size} morti', slain: 'Abbattuti', absorbed: 'Danni fermati', lost: 'Distrutti', you: 'Tu', bursts: 'Scoppio dei {name}', nobody: 'Nessuno', untouched: 'Non sono arrivati ai muri', nothing: 'Niente. È rimasto tutto in piedi',
+    flawless: 'Nemmeno un pezzo perso', held: 'Qualche perdita, ma ha retto', battered: 'Il rifugio ha sofferto', hurt: 'Salute persa: {n}', unhurt: 'Nemmeno un graffio', spoils: 'Mucchi lasciati dai caduti: {n}. Si raccolgono con un clic', noSpoils: 'I caduti non avevano niente',
+    damaged: 'Da riparare: {n} pezzi', close: 'Al lavoro',
+  },
+  ui: {
+    title: 'LAMIERA', tagline: 'Costruisci. Resisti. Goditi la serata.', start: 'Comincia', resume: 'Continua', restart: 'Nuova partita', confirm: 'Cancello la partita?', day: 'Giorno {n}', horde: 'Orda tra {h} h', hordeNow: 'ORDA IN CORSO', hordeSize: 'circa {n}', hordeCount: 'in {n}', hordeLeft: 'ancora {n}', askRadio: 'Ascolta una radio accesa per sapere chi arriva', and: ' E ', noise: 'Rumore', power: 'Energia {a}/{b} W',
+    sheltered: 'Al riparo', indoors: 'Al chiuso', outdoors: 'All’aperto', build: 'Costruisci', craft: 'Fabbrica', bag: 'Zaino', help: 'Comandi', recipes: 'Ricette', invent: 'Invenzioni', make: 'Fabbrica', assemble: 'Costruisci', needs: 'Serve: {s}', weight: '{a} / {b} kg', gears: 'Attrezzi e armi',
+    use: 'Clic: usa', drop: 'Clic destro: butta', move: 'Clic: sposta · Destro: tutto', deposit: 'Deposita i materiali', dead: 'NON CE L’HAI FATTA', deadStats: 'Giorno {day} · {kills} morti abbattuti', dawnRetry: 'Riprova dall’alba', place: 'Clic: costruisci', dragHint: 'Trascina per una fila', turnLater: 'Si attacca da solo ai muri vicini', mendAll: 'Ripara tutto (T)', dropClick: 'Clic: posa qui', carry: 'Clic destro: cammina', cancel: 'Annulla', gains: 'Smontando recuperi', pickHint: 'Clicca una cosa costruita per spostarla, ruotarla o smontarla', buildHelp: 'Come si fa', buildNew: 'Per costruire: clicca un pezzo qui a sinistra, poi il terreno.', buildOld: 'Per cambiare ciò che c’è già: cliccalo e scegli dal menu.',
+    fists: 'Mani nude', interest: 'voglia {n}%', sleeping: 'Stai dormendo. Muoviti per svegliarti', queue: 'In lavorazione', score: 'Punti {n}', essentials: 'I comandi', optional: 'Facoltativi: basta cliccare', minigameExit: 'Clic destro o Q: esci', paused: 'Pausa', snake: 'SERPE.EXE', breaker: 'SFONDAMURI', arrows: 'WASD per muoverti', volume: 'Volume', effect: 'Effetto', beauty: 'Bellezza', watts: '{n} W', hp: 'Resistenza {n}', close: 'Chiudi', click: 'Clic per continuare',
+  },
+  /** I comandi che servono davvero. */
+  controls: [['Destro', 'Vai lì, usa o attacca ciò che clicchi'], ['Destro ×2', 'Vacci di corsa'], ['Sinistro', 'Usa, o colpisci verso il mouse'], ['Spazio', 'Schivata'], ['F', 'Torcia'], ['Rotella', 'Zoom; premuta gira la visuale'], ['Esc', 'Pausa e comandi']] as [string, string][],
+  /** Tasti facoltativi: ognuno ha già il suo pulsante. */
+  shortcuts: [['WASD', 'Cammina; con Maiusc corri'], ['E  /  G', 'Usa ciò che hai accanto'], ['1 – 6', 'Impugna'], ['7  8  9', 'Mangia, bevi, curati'], ['B  C  I', 'Costruisci, fabbrica, zaino'], ['M', 'Mappa e segnaposto'], ['T', 'Ripara tutto il rifugio'], ['Z  X', 'Gira la visuale'], ['V  R  Canc', 'Costruendo: sposta, ruota, smonta']] as [string, string][],
+};

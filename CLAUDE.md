@@ -1,0 +1,87 @@
+# LAMIERA: istruzioni per chi continua il lavoro
+
+Gioco di sopravvivenza, costruzione e difesa dagli zombie. Regole di gioco, comandi, architettura e guida all'estensione stanno in [README.md](README.md): leggilo per primo. Qui c'è solo ciò che lì manca.
+
+L'utente parla italiano: rispondi in italiano.
+
+## Cosa vuole l'utente
+
+- Tutto disegnato e renderizzato dal codice; HTML ridotto al minimo (due canvas, nessun elemento d'interfaccia).
+- Codice scalabile, modulare, OOP, SOLID, guidato dalla configurazione.
+- Un sopravvissuto costruisce ciò che vuole partendo da risorse base, fino a una fortezza. Difesa, sussistenza e svago devono restare in equilibrio tra un'orda e l'altra. Si fabbrica di tutto, dal martello al computer, in modo logico e divertente.
+- Stile rugginoso e post-atomico, bello e professionale.
+- Comandi come in Dota 2, tutti col mouse (chiesto il 25 dicembre 2026): il destro cammina, usa e attacca. WASD resta come scorciatoia. Si guarda dove si cammina, ci si volta solo per colpire, la visuale resta centrata sul personaggio: la prima versione, col personaggio sempre rivolto al cursore, gli era sembrata "non standard".
+
+`C:\progetti\farm` ("Maggese") è un altro gioco: va lasciato com'è.
+
+## Stato al 24 dicembre 2026
+
+- Prototipo approvato dall'utente ("va alla grande"), comandi rifatti compresi. Si parte da questa base, non si rifà.
+- Il repository git esiste (ramo `main`), ma **non ha ancora commit**. Il primo commit è stato proposto e l'utente non ha ancora risposto: chiedi conferma prima di farlo.
+- Rotazione aggiunta: mappa con Z/X (tocco = 45°, tenuto = continuo) o rotella premuta (`app/ViewTurn.ts`); tutto ciò che è posato dal menu della struttura o con R (`Building.turn`).
+- Orde annunciate aggiunte: piano deciso all'alba (`systems/hordePlan.ts`, `config/hordes.ts`), pannello con frecce (`ui/screens/HordePanel.ts`), sabotatore (`systems/SabotageField.ts`), gonfio, colosso. Il campo `horde` del salvataggio è facoltativo: le partite vecchie si caricano senza cambiare `SAVE.version`.
+- Il mattino dopo aggiunto: conto della notte (`systems/NightLog.ts`), mucchi dei caduti (`scavenge.ts`, nodi `spoils` e `trove`), resoconto (`ui/screens/NightReportScreen.ts`), riparazione generale con T (`systems/Maintenance.ts`). Il campo `night` del salvataggio è facoltativo come `horde`. Le rovine sono escluse dalla riparazione generale perché nascono già rotte.
+- Spostamento aggiunto: dal menu della struttura o con V (`Building.move`, `BuildMode.carried`); l'oggetto resta al suo posto finché non lo si posa altrove. Giro e spostamento passano entrambi da `World.relocateStructure`, evento `structureMoved`. Smontare c'era già: ora ha anche il tasto Canc e un avviso quando non si può.
+- Mappa e segnaposto aggiunti: oggetti `map` e `marker`, regole in `systems/Cartography.ts`, disegno in `ui/map/` (foglio ridipinto solo quando cambia qualcosa), mappa grande in `ui/screens/MapScreen.ts`. Il campo `markers` del salvataggio è facoltativo. Gli zombie non compaiono sulla mappa per scelta.
+- Attrezzi nelle casse aggiunti: `StorageBehavior.gears` (`stow`, `handBack`), sei posti per cassa e armadio (`gears` in `config/structures.ts`). Lo stato salvato delle casse ora è `{ items, gears }`; il formato vecchio si carica ancora. Smontare è vietato se gli attrezzi dentro non stanno al giocatore. L'utente non ha scelto, per ora, riordino delle caselle e conferma prima di buttare.
+- L'utente vuole poter smontare, spostare e ruotare **qualsiasi cosa abbia costruito**. Fatto: `view/world/ScenePicker.ts` prende ciò che si vede, anche per il clic sugli oggetti da usare (raggio sul modello vero, saltando il varco attorno al personaggio); `BuildMode.chosen` è la struttura cliccata e `stack` ciò che c'è sulla sua casella (oggetto, pavimento, tetto); `systems/orientation.ts` dà il verso ai pezzi di muro, e `Structure.turned` segna quelli girati a mano (nono campo facoltativo delle strutture salvate). Un test lo controlla per ogni struttura costruibile. Le rovine si smontano soltanto.
+- L'utente ha trovato i comandi poco intuitivi («uno non deve ricordare tutti sti tasti»): **tutto deve potersi fare col mouse**, i tasti sono scorciatoie facoltative. In costruzione niente più attrezzi da scegliere prima: si clicca la cosa costruita e si apre `ui/screens/StructureMenu.ts`. L'elenco dei comandi è diviso in `controls` (servono) e `shortcuts` (hanno un pulsante).
+- Anche le azioni sugli oggetti vanno col mouse: voci cliccabili (`Hud.drawPrompt`) o clic sull'oggetto (`GameController.useTouched`), solo se `handsOn` (nessuno zombie entro `CLICK_DANGER`; con un'arma a distanza, nessuna minaccia vicina). `intent.keepTarget` tiene fermo l'oggetto mentre il mouse raggiunge le voci. Un clic su ciò che si può perquisire lo perquisisce prima di romperlo.
+- Ordini col mouse aggiunti: `systems/Orders.ts` (cammina, usa, abbatti, attacca) scrive le stesse intenzioni dei tasti in `player.intent`; la strada la trova `systems/route.ts` (A* sulle caselle, porte comprese); `app/PointerOrders.ts` traduce il clic. Tasti e colpi a mano annullano l'ordine. La mira col destro tenuto non c'è più. In costruzione il destro cammina e non annulla: si annulla col pulsante, Q o Esc.
+- Muri in rovina: si smontano con un clic anche fuori dalla costruzione (`salvagePrompt` in `systems/Interaction.ts`), perché l'utente non riusciva a ricavare macerie. `Prompt.problem` spiega perché un'azione è spenta. Nel menu della struttura il motivo in rosso dice a quale voce si riferisce.
+- Ultime verifiche passate: 102 test, lint, build, partite automatiche in tutti gli scenari. Sul PC dell'utente, a 1600×900, 60 fotogrammi al secondo anche con 81 zombie in campo.
+
+### Mai verificato
+- Audio all'ascolto.
+- Equilibrio su molti giorni di fila.
+- Prestazioni su PC meno potenti.
+- Schermi oltre i 60 Hz e browser diversi da Chrome.
+
+### Limiti attuali
+Un piano solo, solo tastiera e mouse, solo italiano. I due minigiochi si giocano ancora con WASD.
+
+## Prossimi passi proposti
+
+**Niente secondo piano**: il 24 dicembre 2026 l'utente l'ha scartato. Il gioco resta su un piano solo e si migliora lavorando sulle meccaniche che ci sono già.
+
+L'utente ha approvato i punti 1 e 2, ora fatti. Gli altri sono stati proposti in quest'ordine ma non ancora avviati. L'utente dice di non essere bravo a giocare: la difficoltà va misurata con partite simulate, non chiesta a lui.
+
+1. ~~Orde diverse tra loro~~: fatto.
+2. ~~Il mattino dopo~~: fatto.
+3. **Equilibrio su molti giorni** (l'utente ha detto di aspettare: non iniziarlo senza il suo via): simulare partite lunghe nel dominio e regolare fame, costi e orde. I valori dei nuovi zombie, delle orde e del bottino sono una prima stima.
+4. **Obiettivi lunghi**: oggi la lista finisce con l'idromassaggio. Traguardi da fortezza, come superare un'orda senza perdere un muro.
+5. Più avanti: **sopravvissuti** via radio e **luoghi da esplorare** (ospedale, caserma, supermercato).
+
+## Come verificare
+
+Prima di dichiarare finito un lavoro:
+
+```
+npm run check                                              # lint, test, build
+npm run dev                                                # in un altro terminale, serve ai due comandi sotto
+node tools/playtest.mjs giorno costruzione svago mouse ordini comandi vigilia mattino mappa fabbrica cassa tutto   # tastiera e mouse simulati, in parallelo
+node tools/playtest.mjs orda                               # da solo: misura i fotogrammi
+npm run shots                                              # poi guarda le immagini in shots/
+```
+
+- Per ogni regola nuova aggiungi un test in `tests/domain.test.ts`; per ogni comando nuovo, un passo in `tools/playtest.mjs`.
+- Ogni modifica grafica va guardata negli screenshot, non solo compilata.
+- ESLint non controlla la cartella `tools/`.
+- Tutti gli scenari insieme sovraccaricano il PC e danno falsi errori: lanciarne al massimo otto alla volta. Il 25 dicembre 2026 «un clic destro su una cassa» (scenario `ordini`) è fallito una volta sola, causa non trovata, poi nove volte su nove a posto.
+- Gli script usano il Chrome installato e l'oggetto globale `window.lamiera` (`game`, `view`).
+- `tools/stage.mjs` prepara scene già avviate. Con `gear: true` lo zaino è sovraccarico e il personaggio va al 55% della velocità: svuotalo se misuri il movimento.
+
+## Trappole già incontrate
+
+- Se tutti i test falliscono con `Cannot read properties of undefined (reading 'config')`, il terminale è aperto su `c:\` minuscolo: Vitest si carica due volte. Rientra con `cd C:\progetti\lamiera` (maiuscolo) da PowerShell e rilancia. Da Git Bash succede sempre.
+- In `ModelBuilder.at` le rotazioni sono in ordine `YXZ`: con l'ordine predefinito alberi ed erba crescono da un lato solo.
+- Il passo della simulazione varia per riempire esattamente il fotogramma: nelle regole usa sempre `dt`, mai "per fotogramma".
+- In costruzione la visuale non deve muoversi da sola, e un trascinamento parte da dove è stato premuto il mouse (`pressX/pressY`), altrimenti si perde il primo muro.
+- Un clic colpisce solo se è iniziato sul mondo (`worldPress` in `GameController`), non su un pulsante.
+- Durante l'orda i pulsanti in basso a destra spariscono apposta: mirando lì si aprivano i menu.
+- Nelle schermate, dopo `tabs(...)` rileggi ciò che dipende dalla scheda: un clic può averla appena cambiata. In Invenzioni i pezzi vecchi col tipo nuovo cercavano un modello inesistente e il gioco si bloccava.
+- In `main.ts` il fotogramma successivo si prenota prima di `game.frame`: così un errore resta in console ma non ferma il gioco.
+- `Ui.covered` confronta la posizione attuale del mouse coi pannelli dell'ultimo fotogramma: quando usava anche la posizione vecchia, a fotogrammi lenti un clic su un pulsante finiva sul mondo.
+- `Orders.cancel` azzera le intenzioni: in `steer` va chiamato prima di scriverle, altrimenti si perde un clic durato un solo fotogramma.
+- Nel dominio il caso passa sempre da `world.rng`, mai da `Math.random()`: altrimenti i test falliscono ogni tanto senza motivo.
+- Per simulare la morte usa `world.combat.hurtPlayer(world, 999)`; azzerare la salute a mano salta le regole.

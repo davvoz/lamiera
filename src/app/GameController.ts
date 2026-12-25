@@ -1,0 +1,358 @@
+import { BUILDING, SAVE } from '../config/balance';
+import { AIM, CLICK_DANGER, TOUCH_HEIGHTS } from '../config/controls';
+import { ITEMS } from '../config/items';
+import type { VitalId } from '../config/types';
+import { AudioEngine } from '../audio/AudioEngine';
+import { SoundDirector } from '../audio/SoundDirector';
+import type { Prompt } from '../domain/behaviors/Behavior';
+import { distToRect, type Point } from '../domain/core/math';
+import { deserialize, serialize } from '../domain/save';
+import type { Interaction } from '../domain/systems/Interaction';
+import { World } from '../domain/World';
+import { WorldGenerator } from '../domain/WorldGenerator';
+import { fill, gearName, itemName, text } from '../i18n';
+import type { SaveRepository } from '../infra/SaveRepository';
+import { C } from '../ui/kit/theme';
+import { Ui } from '../ui/kit/Ui';
+import type { Screen } from '../ui/Screen';
+import { BagScreen, StorageScreen } from '../ui/screens/BagScreen';
+import { BuildPanel } from '../ui/screens/BuildPanel';
+import { CraftScreen } from '../ui/screens/CraftScreen';
+import { headcountLabel, sidesLabel } from '../ui/screens/HordePanel';
+import { bestFor, Hud } from '../ui/screens/Hud';
+import { MapScreen } from '../ui/screens/MapScreen';
+import { MiniGameScreen } from '../ui/screens/MiniGameScreen';
+import { NightReportScreen } from '../ui/screens/NightReportScreen';
+import { DeathScreen, PauseScreen, TitleScreen } from '../ui/screens/TitleScreens';
+import type { GameView } from '../view/GameView';
+import { BuildMode, type Handling } from './BuildMode';
+import type { GameContext } from './GameContext';
+import type { Input } from './Input';
+import { PointerOrders } from './PointerOrders';
+import { ViewTurn } from './ViewTurn';
+
+const STEP = 1 / 60;
+const MAX_STEPS = 60;
+const HANDLING_KEYS = ['relocate', 'rotate', 'dismantle'] as const satisfies readonly Handling[];
+const TONES = { info: C.cream, good: C.green, warn: C.amber, bad: C.red } as const;
+
+/** Collega dominio, vista, interfaccia e audio. Le regole del gioco non stanno qui. */
+export class GameController implements GameContext {
+  world!: World;
+  readonly build = new BuildMode();
+  private readonly viewTurn = new ViewTurn();
+  private readonly pointer: PointerOrders;
+  private readonly hud = new Hud();
+  private readonly buildPanel = new BuildPanel();
+  private readonly audio = new AudioEngine();
+  private readonly sounds = new SoundDirector(this.audio);
+  private readonly ui: Ui;
+  private screen: Screen | null = new TitleScreen();
+  private playing = false;
+  /** Il clic in corso è iniziato sul mondo, non su un pulsante. */
+  private worldPress = false;
+  private sinceSave = 0;
+
+  constructor(private readonly view: GameView, uiCanvas: HTMLCanvasElement, private readonly input: Input, private readonly saves: SaveRepository) {
+    this.ui = new Ui(uiCanvas, input, view.icons);
+    this.pointer = new PointerOrders(view);
+    this.ui.onPress = () => this.audio.play('click');
+    input.anyGesture = () => this.audio.start();
+    const saved = saves.load('auto');
+    this.adopt(saved ? deserialize(saved) : this.freshWorld());
+  }
+
+  private freshWorld(): World { return new WorldGenerator(Math.floor(Math.random() * 1e9)).generate(); }
+
+  get hasSave(): boolean { return this.saves.load('auto') !== null; }
+  get volume(): number { return this.audio.volume; }
+  set volume(v: number) { this.audio.volume = v; }
+
+  resize(width: number, height: number, ratio: number): void {
+    this.view.stage.resize(width, height, ratio);
+    this.ui.resize(width, height, ratio);
+  }
+
+  /** Collega un mondo a tutto ciò che lo osserva. */
+  adopt(world: World): void {
+    this.world = world;
+    this.build.exit();
+    this.hud.clear();
+    this.view.bind(world);
+    this.sounds.bind(world);
+    this.listen(world);
+  }
+
+  private listen(world: World): void {
+    const { events } = world;
+    events.on('gain', ({ id, qty, x, y }) => { this.hud.gain(id, qty, x, y); if (world.player.overweight) this.say(text.message.overweight, 'warn'); });
+    events.on('zombieHit', ({ zombie, damage }) => this.hud.pop(String(Math.round(damage)), zombie.x, zombie.y, C.amber));
+    events.on('assembled', ({ gear }) => this.say(fill(text.message.assembled, { name: gearName(gear) }), 'good'));
+    events.on('gearBroken', ({ gear }) => this.say(fill(text.message.gearBroken, { name: gearName(gear) }), 'bad'));
+    events.on('objective', ({ id }) => this.say(fill(text.message.objective, { name: text.objective[id][0] }), 'good'));
+    events.on('activityDone', ({ gain }) => this.say(fill(text.message.activity, { gain }), 'good'));
+    events.on('weather', ({ state }) => this.say(text.message[state]));
+    events.on('dryFire', () => this.say(fill(text.message.dry, { ammo: itemName(world.player.gear?.ammo ?? '') }), 'warn'));
+    events.on('unreachable', () => this.say(text.message.unreachable, 'warn'));
+    events.on('refused', ({ problem }) => this.say(text.problem[problem], 'warn'));
+    events.on('zombieScream', () => this.say(text.message.screamer, 'bad'));
+    events.on('hordeForecast', ({ plan }) => {
+      const [name, hint] = text.hordeKind[plan.kind];
+      this.say(fill(text.message.hordeForecast, { name, side: sidesLabel(plan) }), 'warn');
+      this.say(hint);
+    });
+    events.on('hordeIntel', ({ plan }) => this.say(fill(text.message.hordeIntel, { list: headcountLabel(plan) }), 'good'));
+    events.on('hordeSoon', ({ plan, hours }) => this.say(fill(text.message.hordeSoon, { hours, side: sidesLabel(plan) }), 'warn'));
+    events.on('hordeStart', ({ plan }) => this.hud.notify(fill(text.message.hordeStart, { size: plan.size, side: sidesLabel(plan) }), C.red, true));
+    events.on('hordeEnd', () => {
+      this.hud.notify(text.message.hordeEnd, C.green, true);
+      const { spoils } = world.night;
+      if (spoils > 0) this.say(fill(text.message.spoils, { n: spoils }), 'good');
+    });
+    events.on('dawn', ({ day }) => { this.hud.notify(fill(text.message.dawn, { day }), C.cream, true); this.save('dawn'); });
+    events.on('openStation', ({ id }) => this.open(new CraftScreen('recipes', id)));
+    events.on('openStorage', ({ structure }) => this.open(new StorageScreen(structure)));
+    events.on('openMinigame', ({ id, structure }) => this.open(new MiniGameScreen(id, structure)));
+    events.on('playerDied', () => this.open(new DeathScreen()));
+  }
+
+  // ── Richieste delle schermate ───────────────────────────────
+  open(screen: Screen | null): void {
+    const previous = this.screen;
+    this.screen = screen;
+    previous?.close?.(this);
+    if (screen) this.build.exit();
+  }
+  startPlaying(): void {
+    this.playing = true;
+    this.open(null);
+    if (!this.saves.load('dawn')) this.save('dawn');
+  }
+  newGame(): void {
+    this.saves.clear();
+    this.adopt(this.freshWorld());
+  }
+  retryFromDawn(): void {
+    const saved = this.saves.load('dawn');
+    this.adopt(saved ? deserialize(saved) : this.freshWorld());
+    this.startPlaying();
+  }
+  say(message: string, tone: keyof typeof TONES = 'info'): void { this.hud.notify(message, TONES[tone]); }
+  sound(id: string): void {
+    if (id === 'menu:craft') this.open(new CraftScreen());
+    else if (id === 'menu:bag') this.open(new BagScreen());
+    else this.audio.play(id);
+  }
+  locate(x: number, height: number, y: number): Point {
+    const at = this.view.rig.toScreen(x, height, y);
+    return { x: at.x / this.ui.scale, y: at.y / this.ui.scale };
+  }
+  get viewYaw(): number { return this.view.rig.yaw; }
+  toggleMap(): void {
+    if (this.world.cartography.hasMap) this.toggle(MapScreen, () => new MapScreen());
+    else this.say(text.map.missing, 'warn');
+  }
+  mendAll(): void {
+    const result = this.world.maintenance.mendAll();
+    if (typeof result === 'string') { this.say(text.mend[result], result === 'intact' ? 'info' : 'warn'); return; }
+    const { targets, left } = result;
+    this.say(fill(left > 0 ? text.message.mendedSome : text.message.mended, { n: targets.length, left }), left > 0 ? 'warn' : 'good');
+  }
+  get handsOn(): boolean {
+    const { world } = this;
+    // Con un'arma a distanza si combatte anche chi è lontano.
+    const fighting = world.player.gear?.blueprint === 'ranged' ? world.threatNear() : world.zombiesNear(world.player, CLICK_DANGER).length > 0;
+    return this.screen === null && !this.build.active && !fighting;
+  }
+  interact(index: number): void {
+    this.perform(this.world.interaction.current?.prompts[index]);
+  }
+  private perform(prompt: Prompt | undefined): void {
+    if (this.screen || this.build.active || !prompt) return;
+    if (!prompt.enabled) {
+      if (prompt.problem) this.say(text.problem[prompt.problem], 'warn');
+      return;
+    }
+    // Lo stesso clic non deve premere anche la schermata che si apre.
+    this.input.mouse.clicked = false;
+    prompt.run();
+  }
+  consume(id: string): void {
+    const { player, events } = this.world;
+    const effect = ITEMS[id].use;
+    if (!effect || player.bag.take(id, 1) === 0) return;
+    player.apply(effect);
+    events.emit('consumed', { id });
+  }
+  discardItem(id: string): void { this.world.player.bag.take(id, 1); }
+  discardGear(index: number): void {
+    const { player } = this.world;
+    player.drop(player.gears[index]);
+  }
+
+  save(slot: 'auto' | 'dawn' = 'auto'): void {
+    if (!this.playing || !this.world.player.alive) return;
+    const data = serialize(this.world);
+    this.saves.store('auto', data);
+    if (slot === 'dawn') this.saves.store('dawn', data);
+    this.sinceSave = 0;
+  }
+
+  // ── Ciclo ───────────────────────────────────────────────────
+  frame(elapsed: number): void {
+    const dt = Math.min(0.1, elapsed);
+    this.handleKeys(dt);
+    this.reportNight();
+    const paused = this.screen?.pauses === true;
+    this.steer(dt);
+    if (!paused) this.simulate(dt);
+    this.updateBuild();
+    this.view.update(dt, { building: this.build.active, roofs: this.build.active && this.build.working === 'roof', lead: { x: this.playing ? 0 : -4, y: 0 } });
+    this.view.render();
+    this.drawUi(dt);
+    this.sounds.update(dt, paused);
+    this.sinceSave += dt;
+    if (this.sinceSave > SAVE.everySeconds) this.save();
+    this.input.endFrame();
+  }
+
+  /** Il resoconto aspetta un momento tranquillo: niente zombie addosso, mani e schermo liberi. */
+  private reportNight(): void {
+    const { world, input } = this;
+    const busy = this.screen !== null || this.build.active || world.player.task !== null || world.orders.current !== null || input.mouse.down || input.mouse.rightDown;
+    if (!this.playing || busy || !world.player.alive || world.threatNear()) return;
+    const report = world.night.take();
+    if (report) this.open(new NightReportScreen(report));
+  }
+
+  /** Passi piccoli che riempiono esattamente il fotogramma: niente scatti su schermi non a 60 Hz. */
+  private simulate(dt: number): void {
+    const span = dt * this.world.leisure.timeScale;
+    const steps = Math.min(MAX_STEPS, Math.max(1, Math.ceil(span / STEP - 0.1)));
+    const step = Math.min(STEP * 1.1, span / steps);
+    for (let i = 0; i < steps; i++) this.world.step(step);
+  }
+
+  private handleKeys(dt: number): void {
+    if (!this.playing || !this.world.player.alive) return;
+    const { input } = this;
+    const idle = !this.screen && !this.build.active;
+    if (input.wasPressed('menu') && idle) this.open(new PauseScreen());
+    else if (input.wasPressed('menu') || input.wasPressed('back') || (this.screen && input.mouse.right)) this.goBack();
+    if (input.wasPressed('pause')) this.toggle(PauseScreen, () => new PauseScreen());
+    if (this.screen instanceof MiniGameScreen) return;
+    this.menuKeys();
+    this.viewTurn.update(input, this.view.rig, dt);
+    if (!this.screen) this.playerKeys();
+  }
+
+  private menuKeys(): void {
+    const { input } = this;
+    if (input.wasPressed('craft')) this.toggle(CraftScreen, () => new CraftScreen());
+    if (input.wasPressed('bag')) this.toggle(BagScreen, () => new BagScreen());
+    if (input.wasPressed('map')) this.toggleMap();
+    if (input.wasPressed('build')) { this.open(null); if (this.build.active || !this.world.player.task) this.build.toggle(); }
+    if (input.wasPressed('mend') && (!this.screen || this.screen instanceof NightReportScreen)) this.mendAll();
+  }
+
+  private toggle(type: abstract new (...args: never[]) => Screen, create: () => Screen): void { this.open(this.screen instanceof type ? null : create()); }
+
+  private goBack(): void {
+    const { screen, input: { mouse } } = this;
+    if (!screen) {
+      if (this.build.active) this.build.cancel();
+      return;
+    }
+    if (screen.ownsRightClick && mouse.right) return;
+    this.open(null);
+    // Lo stesso clic non deve anche mandare in giro il personaggio.
+    mouse.right = false;
+  }
+
+  private playerKeys(): void {
+    const { input, world } = this;
+    const { player } = world;
+    if (input.wasPressed('dodge')) world.motion.dodge(world);
+    if (input.wasPressed('torch')) { player.torch = !player.torch; this.audio.play('click'); }
+    HANDLING_KEYS.forEach((action) => { if (input.wasPressed(action)) this.build.act(action); });
+    (['slot1', 'slot2', 'slot3', 'slot4', 'slot5', 'slot6'] as const).forEach((slot, i) => { if (input.wasPressed(slot)) player.equip(i); });
+    ([['eat', 'hunger'], ['drink', 'thirst'], ['heal', 'health']] as const).forEach(([action, vital]) => { if (input.wasPressed(action)) this.quickUse(vital); });
+    (['interact', 'second'] as const).forEach((action, i) => { if (input.wasPressed(action)) this.interact(i); });
+    if (input.mouse.wheel !== 0 && !this.ui.covered) this.view.rig.zoomBy(input.mouse.wheel);
+  }
+
+  private quickUse(vital: VitalId): void {
+    const { player } = this.world;
+    const id = bestFor(vital, (item) => player.bag.count(item), 100 - player.vitals[vital]);
+    if (id) this.consume(id);
+    else this.say(text.message.empty, 'warn');
+  }
+
+  private steer(dt: number): void {
+    const { input, world, view } = this;
+    const { intent } = world.player;
+    const free = this.playing && !this.screen;
+    const axis = (plus: boolean, minus: boolean): number => (free ? Number(plus) - Number(minus) : 0);
+    const move = view.rig.orient(axis(input.isHeld('right'), input.isHeld('left')), axis(input.isHeld('down'), input.isHeld('up')));
+    const hands = free && !this.build.active;
+    intent.keepTarget = hands && this.hud.promptHovered(this.ui);
+    if (input.mouse.clicked) this.worldPress = hands && !this.ui.covered && !this.useClicked();
+    // Un clic può cominciare e finire nello stesso fotogramma: vale comunque un colpo.
+    const attack = hands && (input.mouse.down || input.mouse.clicked) && this.worldPress;
+    // Tasti e colpi a mano hanno la precedenza su ciò che si era ordinato.
+    if (move.x !== 0 || move.y !== 0 || attack) world.orders.cancel();
+    else this.pointer.update(world, input, { free: free && !this.ui.covered, building: this.build.active }, dt);
+    Object.assign(intent, { moveX: move.x, moveY: move.y, attack, sprint: input.isHeld('sprint') });
+    intent.cursor = free ? view.rig.toGround(input.mouse.x, input.mouse.y, AIM.pointHeight) : null;
+    if (free) this.aimAt(view.rig.toGround(input.mouse.x, input.mouse.y, AIM.height));
+  }
+
+  /** Un clic su una cosa la usa, andandoci se è lontana. Coi morti addosso, si colpisce. */
+  private useClicked(): boolean {
+    if (!this.handsOn) return false;
+    const touched = this.touched();
+    if (!touched) return this.pointer.send(this.world, this.input.mouse);
+    this.world.orders.cancel();
+    this.perform(touched.prompts[0]);
+    return true;
+  }
+
+  /** Conta ciò che si vede; dove il cursore passa tra i rami o accanto a un oggetto sottile, basta la sua casella. */
+  private touched(): Interaction | null {
+    const { input: { mouse }, world: { interaction }, world, view: { rig, picker } } = this;
+    const seen = picker.seen(world, mouse.x, mouse.y);
+    if (seen) return interaction.with(seen);
+    const { current } = interaction;
+    const over = current && TOUCH_HEIGHTS.some((height) => distToRect(rig.toGround(mouse.x, mouse.y, height), current.target.rect) <= 0);
+    return over ? current : null;
+  }
+
+  private aimAt(cursor: Point): void {
+    const { player } = this.world;
+    const [dx, dy] = [cursor.x - player.x, cursor.y - player.y];
+    const length = Math.hypot(dx, dy);
+    if (length > AIM.deadZone) { player.intent.aimX = dx / length; player.intent.aimY = dy / length; }
+  }
+
+  private updateBuild(): void {
+    const { build, view, input, world } = this;
+    if (!build.active) { view.ghost.hide(); return; }
+    const { x, y, pressX, pressY } = input.mouse;
+    const roofs = build.working === 'roof';
+    const height = roofs ? BUILDING.roofHeight : 0;
+    const cursor = view.rig.toGround(x, y, height);
+    const seen = this.ui.covered || build.held ? null : view.picker.pick(world, x, y, roofs);
+    build.update(world, { cursor, pressed: view.rig.toGround(pressX, pressY, height), seen }, input.mouse, !this.ui.covered);
+    if (build.held) view.ghost.show(build.held, build.spots, build.rot, cursor, build.carried);
+    else view.ghost.outline(build.chosen ?? build.target, cursor, build.chosen !== null);
+  }
+
+  private drawUi(dt: number): void {
+    const { ui } = this;
+    ui.begin();
+    if (this.playing) this.hud.draw(ui, this, dt);
+    if (this.build.active) this.buildPanel.draw(ui, this);
+    this.screen?.draw(ui, this, dt);
+    ui.end();
+  }
+}

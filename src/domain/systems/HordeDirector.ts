@@ -1,0 +1,151 @@
+import { HORDES, TIME, WORLD } from '../../config/balance';
+import { HORDE_KINDS } from '../../config/hordes';
+import { clamp, dist, type Point } from '../core/math';
+import { Zombie } from '../model/Zombie';
+import type { World } from '../World';
+import { type HordePlan, planHorde, type Side, sideAngle, SIDES } from './hordePlan';
+
+const EDGE = 2;
+const ATTEMPTS = 24;
+/** Margine dopo l'ora fissata entro cui l'orda può ancora partire. */
+const GRACE = 0.2;
+
+/** Decide quando, quanti e da dove. */
+export class HordeDirector {
+  active = false;
+  /** L'orda annunciata per oggi, o l'ultima arrivata. */
+  plan: HordePlan | null = null;
+  private timer = 0;
+  private warned = 0;
+  private told = 0;
+
+  static isHordeNight(day: number): boolean { return day >= HORDES.firstNight && (day - HORDES.firstNight) % HORDES.every === 0; }
+  sizeOn(day: number): number { return Math.min(HORDES.max, Math.round(HORDES.base * HORDES.growth ** ((day - HORDES.firstNight) / HORDES.every))); }
+
+  /** Ore che mancano alla prossima orda; 0 se è in corso. */
+  hoursLeft(world: World): number {
+    if (this.active) return 0;
+    let { day } = world.clock;
+    if (world.clock.hour >= HORDES.hour) day += 1;
+    while (!HordeDirector.isHordeNight(day)) day += 1;
+    return (day - 1) * 24 + HORDES.hour - world.clock.hours;
+  }
+
+  /** Il piano da tenere in vista: quello in corso o quello di stasera. */
+  current(world: World): HordePlan | null {
+    const awaited = this.plan?.day === world.clock.day && world.clock.hour < HORDES.hour;
+    return this.active || awaited ? this.plan : null;
+  }
+
+  /** Zombie dell'orda ancora in piedi o in arrivo. */
+  remaining(world: World): number {
+    return world.zombies.filter((z) => z.horde && z.alive).length + (this.active ? this.plan?.waves.flat().length ?? 0 : 0);
+  }
+
+  update(world: World, dt: number): void {
+    if (this.active) { this.run(world, dt); return; }
+    const { day, hour } = world.clock;
+    if (!HordeDirector.isHordeNight(day) || hour < TIME.dawn || hour >= HORDES.hour + GRACE) return;
+    const plan = this.prepare(world);
+    if (!plan) return;
+    if (this.told !== day) {
+      this.told = day;
+      world.events.emit('hordeForecast', { plan });
+    }
+    const left = HORDES.hour - hour;
+    if (left < 4 && this.warned !== day) {
+      this.warned = day;
+      world.events.emit('hordeSoon', { plan, hours: Math.max(1, Math.ceil(left)) });
+    }
+    // Senza ondate da mandare è già passata: non ricomincia.
+    if (left <= 0 && plan.waves.length > 0) this.begin(world, plan);
+  }
+
+  /** Decide l'orda di oggi, se ce n'è una e non è già decisa. */
+  prepare(world: World): HordePlan | null {
+    const { day } = world.clock;
+    if (!HordeDirector.isHordeNight(day)) return null;
+    if (this.plan?.day !== day) {
+      const open = SIDES.filter((side) => this.hasRoom(world.player, side));
+      this.plan = planHorde({ day, size: this.sizeOn(day), previous: this.plan?.kind ?? null, open }, world.rng);
+    }
+    return this.plan;
+  }
+
+  /** La radio racconta chi c'è nell'orda di stasera. */
+  learn(world: World): void {
+    const plan = this.current(world);
+    if (!plan || plan.known || this.active) return;
+    plan.known = true;
+    world.events.emit('hordeIntel', { plan });
+  }
+
+  private begin(world: World, plan: HordePlan): void {
+    this.active = true;
+    this.timer = 0;
+    if (world.player.task?.kind === 'sleep') world.cancelTask();
+    const { weather } = HORDE_KINDS[plan.kind];
+    if (weather) world.weather.impose(world, weather.state, weather.hours);
+    world.events.emit('hordeStart', { plan });
+  }
+
+  private run(world: World, dt: number): void {
+    const waves = this.plan?.waves ?? [];
+    this.timer -= dt;
+    if (waves.length > 0 && this.timer <= 0) {
+      this.timer = HORDES.pulseGap;
+      this.spawnWave(world, waves.shift() ?? [], this.plan?.sides ?? []);
+    }
+    if (waves.length > 0 || world.zombies.some((z) => z.horde)) return;
+    this.active = false;
+    world.events.emit('hordeEnd', { size: this.plan?.size ?? 0 });
+  }
+
+  private spawnWave(world: World, foes: readonly string[], sides: readonly Side[]): void {
+    foes.forEach((kind, i) => this.spawnFrom(world, kind, true, sideAngle(sides[i % sides.length])));
+  }
+
+  /** Al crepuscolo delle notti tranquille arriva qualche randagio. */
+  nightfall(world: World): void {
+    const { day } = world.clock;
+    if (HordeDirector.isHordeNight(day)) return;
+    const angle = world.rng.range(0, Math.PI * 2);
+    for (let i = 0; i < HORDES.strays + HORDES.strayGrowth * day; i++) this.spawnFrom(world, this.pickKind(world), false, angle);
+  }
+
+  populate(world: World): void {
+    const anywhere = (): Point => ({ x: world.rng.range(4, WORLD.size - 4), y: world.rng.range(4, WORLD.size - 4) });
+    for (let i = world.zombies.length; i < HORDES.dayWanderers; i++) this.spawnAt(world, this.pickKind(world), false, 16, anywhere);
+  }
+
+  /** Se il lato è ostruito o fuori mappa, il fronte si allarga finché c'è posto. */
+  private spawnFrom(world: World, kind: string, horde: boolean, angle: number): void {
+    const { player, rng } = world;
+    const [near, far] = HORDES.distance;
+    this.spawnAt(world, kind, horde, 12, (attempt) => {
+      const spread = HORDES.front * (1 + Math.max(0, attempt - 4) * 0.4);
+      const a = angle + rng.range(-spread, spread);
+      const d = rng.range(near, far);
+      return { x: clamp(player.x + Math.cos(a) * d, EDGE, WORLD.size - EDGE), y: clamp(player.y + Math.sin(a) * d, EDGE, WORLD.size - EDGE) };
+    });
+  }
+
+  private spawnAt(world: World, kind: string, horde: boolean, away: number, position: (attempt: number) => Point): void {
+    for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
+      const p = position(attempt);
+      if (world.blocksZombie(Math.floor(p.x), Math.floor(p.y)) || dist(p, world.player) < away) continue;
+      world.zombies.push(new Zombie(world.nextId(), kind, p.x, p.y, horde, world.rng.next()));
+      return;
+    }
+  }
+
+  private hasRoom(from: Point, side: Side): boolean {
+    const [near] = HORDES.distance;
+    const inside = (v: number): boolean => v > EDGE && v < WORLD.size - EDGE;
+    return inside(from.x + Math.cos(sideAngle(side)) * near) && inside(from.y + Math.sin(sideAngle(side)) * near);
+  }
+
+  private pickKind(world: World): string {
+    return world.rng.weighted(HORDES.mix.filter(([, from]) => world.clock.day >= from), ([, , weight]) => weight)[0];
+  }
+}

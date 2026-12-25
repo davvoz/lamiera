@@ -1,0 +1,99 @@
+import { BUILDING, PLAYER } from '../../config/balance';
+import { LOOT } from '../../config/nodes';
+import { dist, distToRect, type Rect } from '../core/math';
+import type { Prompt } from '../behaviors/Behavior';
+import { ResourceNode } from '../model/ResourceNode';
+import type { Structure } from '../model/Structure';
+import type { World } from '../World';
+
+export interface Interaction { readonly target: ResourceNode | Structure; readonly prompts: Prompt[] }
+
+/** Muri e finestre delle case crollate; le porte no, ci si passa. */
+const isRuin = (target: ResourceNode | Structure): boolean => !(target instanceof ResourceNode) && target.wild && target.def.solid && target.behaviors.length === 0;
+
+const POINTED_BONUS = 10;
+const POINTED_MARGIN = 0.3;
+
+/** Cosa può fare il giocatore qui e ora: ciò che indica col cursore, altrimenti la cosa più vicina a dove guarda. */
+export class InteractionFinder {
+  current: Interaction | null = null;
+  constructor(private readonly world: World) {}
+
+  update(): void {
+    const all = this.options();
+    const kept = this.world.player.intent.keepTarget ? all.find((c) => c.target === this.current?.target) : undefined;
+    this.current = kept ?? all.sort((a, b) => a.score - b.score)[0] ?? null;
+  }
+
+  /** Cosa si può fare con questo oggetto da dove si è, se si può. */
+  with(target: ResourceNode | Structure): Interaction | null { return this.options().find((c) => c.target === target) ?? null; }
+
+  /** Cosa si può fare con questo oggetto, una volta lì. */
+  promptsOf(target: ResourceNode | Structure): Prompt[] { return target instanceof ResourceNode ? this.nodePrompts(target) : this.structurePrompts(target); }
+  reaches(rect: Rect): boolean { return distToRect(this.world.player, rect) < PLAYER.reach * 0.75; }
+
+  private options(): (Interaction & { score: number })[] {
+    const { player } = this.world;
+    if (player.task || !player.alive) return [];
+    const front = { x: player.x + Math.cos(player.facing) * 0.8, y: player.y + Math.sin(player.facing) * 0.8 };
+    const { cursor } = player.intent;
+    const pointed = (rect: Rect): boolean => cursor !== null && distToRect(cursor, rect) < POINTED_MARGIN;
+    const score = (rect: Rect): number => distToRect(player, rect) + distToRect(front, rect) - (pointed(rect) ? POINTED_BONUS : 0);
+    // I muri in rovina sono ovunque: si offrono solo se indicati, per non coprire il resto.
+    const offered = (target: ResourceNode | Structure): boolean => this.reaches(target.rect) && (!isRuin(target) || pointed(target.rect));
+    return [...this.world.nodesNear(player, 5), ...this.world.structuresNear(player, 3)].filter(offered)
+      .map((target) => ({ target, prompts: this.promptsOf(target), score: score(target.rect) })).filter((c) => c.prompts.length > 0);
+  }
+
+  private structurePrompts(s: Structure): Prompt[] {
+    if (isRuin(s)) return [this.salvagePrompt(s)];
+    const prompts = s.behaviors.flatMap((b) => b.prompts(this.world));
+    const toggles = s.def.watts !== undefined && prompts.length < 2;
+    if (toggles) prompts.push({ id: s.on ? 'turnoff' : 'turnon', enabled: true, run: () => this.world.toggle(s) });
+    return prompts;
+  }
+
+  /** Un muro in rovina si smonta anche fuori dalla costruzione: è la fonte più vicina di macerie. */
+  private salvagePrompt(ruin: Structure): Prompt {
+    const { building, player } = this.world;
+    const problem = building.workProblem(ruin);
+    const start = (): void => {
+      player.task = {
+        kind: 'search', id: 'salvage', total: BUILDING.salvageSeconds, elapsed: 0,
+        done: () => { if (building.dismantle(ruin)) this.world.noise.emit(ruin, 6); },
+      };
+    };
+    return { id: 'salvage', enabled: problem === null || problem === 'far', problem, run: start };
+  }
+
+  private nodePrompts(node: ResourceNode): Prompt[] {
+    if (node.def.pick) return [{ id: 'pick', enabled: true, run: () => this.pickUp(node) }];
+    return node.lootable ? [{ id: 'search', enabled: true, run: () => this.search(node) }] : [];
+  }
+
+  private pickUp(node: ResourceNode): void {
+    Object.entries(node.def.yields).forEach(([id, qty]) => this.world.give(id, qty, node));
+    if (node.lootable) this.loot(node);
+    this.world.removeNode(node);
+  }
+
+  private search(node: ResourceNode): void {
+    this.world.player.task = {
+      kind: 'search', id: 'search', total: node.def.searchSeconds ?? 1, elapsed: 0,
+      tick: () => { if (dist(node, this.world.player) > 6) this.world.cancelTask(); },
+      done: () => this.loot(node),
+    };
+  }
+
+  private loot(node: ResourceNode): void {
+    const { rng, events } = this.world;
+    const table = LOOT[node.def.loot ?? ''];
+    node.searched = true;
+    for (let i = rng.int(...table.rolls); i > 0; i--) {
+      const [id, min, max] = rng.weighted(table.items, (entry) => entry[3]);
+      this.world.give(id, rng.int(min, max), node);
+    }
+    this.world.noise.emit(node, 5);
+    events.emit('searched', { node });
+  }
+}

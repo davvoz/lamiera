@@ -1,0 +1,867 @@
+// Partita di prova con tastiera e mouse veri. Uso: node tools/playtest.mjs [giorno|costruzione|svago|mouse|ordini|comandi|vigilia|mattino|mappa|fabbrica|cassa|tutto|orda ...]  (serve `npm run dev`)
+// Il dominio viene solo letto per sapere dove andare; ciò che è "regalato" per brevità è dichiarato nei nomi dei passi.
+import { mkdirSync } from 'node:fs';
+import { launch, openGame } from './lib.mjs';
+import { stage } from './stage.mjs';
+
+mkdirSync('shots', { recursive: true });
+const failures = [];
+const check = (name, ok, detail = '') => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${name} ${detail}`); if (!ok) failures.push(name); };
+const wait = (page, ms) => page.waitForTimeout(ms);
+const read = (page, fn, arg) => page.evaluate(fn, arg);
+
+/** Annota dove l'interfaccia disegna pulsanti e icone, così il mouse può raggiungerli. */
+const watchUi = (page) => read(page, () => {
+  const { ui } = window.lamiera.game;
+  window.spots = new Map();
+  const note = (key, x, y) => window.spots.set(key, { x: x * ui.scale, y: y * ui.scale, at: performance.now() });
+  const { button, icon, text } = ui;
+  ui.text = (value, x, y, ...rest) => { note(`t:${value}`, x, y); return text.call(ui, value, x, y, ...rest); };
+  ui.button = (b, label, ...rest) => { note(label, b.x + b.w / 2, b.y + b.h / 2); return button.call(ui, b, label, ...rest); };
+  ui.icon = (id, x, y, ...rest) => { note(id, x, y); return icon.call(ui, id, x, y, ...rest); };
+});
+async function click(page, key) {
+  await page.waitForFunction((k) => performance.now() - (window.spots.get(k)?.at ?? -1e9) < 200, key, { timeout: 4000 }).catch(() => { throw new Error(`"${key}" non è sullo schermo`); });
+  const spot = await read(page, (k) => window.spots.get(k), key);
+  await page.mouse.move(spot.x, spot.y);
+  await wait(page, 60);
+  await page.mouse.down();
+  await wait(page, 50);
+  await page.mouse.up();
+  await wait(page, 120);
+}
+const screenOf = (page, x, y, h = 0) => read(page, ([a, b, c]) => { const p = window.lamiera.view.rig.toScreen(a, c, b); return { x: p.x, y: p.y }; }, [x, y, h]);
+
+/** All'inizio della partita la visuale scivola verso il personaggio: prima di cliccare qualcosa del mondo si aspetta che si fermi. */
+const settled = (page) => page.waitForFunction(() => {
+  const { world, view } = window.lamiera.game;
+  return Math.hypot(view.rig.focus.x - world.player.x, view.rig.focus.z - world.player.y) < 0.02;
+}, null, { timeout: 5000 });
+/** Cammina verso un punto premendo WASD; se resta incastrato, per un attimo scarta di lato. */
+async function walk(page, target, near, limit = 6000) {
+  const held = new Set();
+  const end = Date.now() + limit;
+  let there = false;
+  let last = { x: 0, y: 0 };
+  let stuck = 0;
+  let sidestep = 0;
+  while (Date.now() < end && !there) {
+    const me = await read(page, () => { const { x, y } = window.lamiera.game.world.player; return { x, y }; });
+    const [dx, dy] = [target.x - me.x, target.y - me.y];
+    there = Math.hypot(dx, dy) < near;
+    stuck = Math.hypot(me.x - last.x, me.y - last.y) < 0.02 ? stuck + 1 : 0;
+    last = me;
+    if (stuck > 8) { sidestep = 14; stuck = 0; }
+    sidestep -= 1;
+    const [gx, gy] = sidestep > 0 ? [-dy, dx] : [dx, dy];
+    const want = new Set(there ? [] : [gx > 0.25 && 'KeyD', gx < -0.25 && 'KeyA', gy > 0.25 && 'KeyS', gy < -0.25 && 'KeyW'].filter(Boolean));
+    for (const key of held) if (!want.has(key)) { await page.keyboard.up(key); held.delete(key); }
+    for (const key of want) if (!held.has(key)) { await page.keyboard.down(key); held.add(key); }
+    await wait(page, 25);
+  }
+  for (const key of held) await page.keyboard.up(key);
+  return there;
+}
+const nearest = (page, item, skip, pick) => read(page, ([id, skipped, pickable]) => {
+  const { player, nodes } = window.lamiera.game.world;
+  return [...nodes.values()].filter((n) => Boolean(n.def.pick) === pickable && n.def.yields[id] && !skipped.includes(n.id)).map((n) => ({ id: n.id, x: n.x, y: n.y, d: Math.hypot(n.x - player.x, n.y - player.y), what: n.defId })).sort((a, b) => a.d - b.d)[0] ?? null;
+}, [item, skip, pick]);
+const count = (page, id) => read(page, (i) => window.lamiera.game.world.player.bag.count(i), id);
+
+/** Per capire un controllo fallito: dove sta il personaggio, che ordine sta eseguendo e chi ha attorno. */
+const trail = (page) => read(page, () => {
+  const { player, orders, zombies } = window.lamiera.game.world;
+  const { current } = orders;
+  const target = current && { kind: current.kind, what: current.target.defId ?? current.target.kind, x: current.target.x, y: current.target.y };
+  return JSON.stringify({ at: [player.x, player.y].map((v) => Number(v.toFixed(1))), order: target, task: player.task?.kind, health: Math.round(player.vitals.health), energy: Math.round(player.vitals.energy), zombies: zombies.map((z) => Math.hypot(z.x - player.x, z.y - player.y)).filter((d) => d < 12).map(Math.round) });
+});
+
+async function gather(page, item, goal, limit) {
+  const skip = [];
+  const end = Date.now() + limit;
+  while (await count(page, item) < goal && Date.now() < end) {
+    const node = await nearest(page, item, skip, true);
+    if (!node) break;
+    if (await walk(page, node, 0.9, 2200 + node.d * 450)) { const p = await screenOf(page, node.x, node.y); await page.mouse.move(p.x, p.y); await wait(page, 60); await page.mouse.click(p.x, p.y, { delay: 40 }); await wait(page, 60); }
+    skip.push(node.id);
+  }
+  return count(page, item);
+}
+
+async function placeNear(page, icon, id) {
+  await click(page, icon);
+  const spot = await read(page, (def) => {
+    const { building, player } = window.lamiera.game.world;
+    for (let r = 2; r < 6; r++) for (let a = 0; a < 12; a++) {
+      const [x, y] = [Math.floor(player.x + Math.cos(a / 2) * r), Math.floor(player.y - Math.abs(Math.sin(a / 2)) * r)];
+      if (!building.problem(def, x, y, 0)) return { x: x + 0.5, y: y + 0.5 };
+    }
+    return null;
+  }, id);
+  if (!spot) return false;
+  const p = await screenOf(page, spot.x, spot.y);
+  await page.mouse.move(p.x, p.y);
+  await wait(page, 60);
+  await page.mouse.down();
+  await wait(page, 50);
+  await page.mouse.up();
+  await wait(page, 120);
+  return read(page, (def) => [...window.lamiera.game.world.structures.values()].some((s) => s.defId === def), id);
+}
+
+async function firstDay(browser) {
+  const page = await openGame(browser, 'primo giorno');
+  await watchUi(page);
+  await click(page, 'Comincia');
+  const wood = await gather(page, 'wood', 15, 25000);
+  check('raccoglie legno cliccando i rami', wood >= 8, `(${wood})`);
+  const scrap = await gather(page, 'scrap', 7, 16000);
+  check('raccoglie rottami cliccandoli', scrap >= 7, `(${scrap})`);
+  await page.keyboard.press('KeyC');
+  await wait(page, 150);
+  await click(page, 'Invenzioni');
+  await click(page, 'Costruisci');
+  await page.waitForFunction(() => window.lamiera.game.world.player.hasHammer, null, { timeout: 9000 }).catch(() => undefined);
+  check('assembla il martello (2,5 s di lavoro)', await read(page, () => window.lamiera.game.world.player.hasHammer));
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('KeyB');
+  await wait(page, 150);
+  await click(page, 'Vita');
+  check('posa il falò', await placeNear(page, 's:campfire', 'campfire'));
+  await page.keyboard.press('KeyB');
+  // Una cassa dà legno anche lei, ma prima si perquisisce: qui serve un albero vero.
+  const others = await read(page, () => [...window.lamiera.game.world.nodes.values()].filter((n) => n.defId !== 'tree' && n.defId !== 'pine').map((n) => n.id));
+  const tree = await nearest(page, 'wood', others, false);
+  const before = await count(page, 'wood');
+  await walk(page, tree, 1.3, 5000);
+  const aim = await screenOf(page, tree.x, tree.y, 0.95);
+  await page.mouse.move(aim.x, aim.y);
+  await page.keyboard.press('Digit1');
+  await page.mouse.down();
+  await page.waitForFunction((n) => window.lamiera.game.world.player.bag.count('wood') > n, before, { timeout: 12000 }).catch(() => undefined);
+  await page.mouse.up();
+  check('abbatte un albero col mouse', await count(page, 'wood') > before, `(${before} → ${await count(page, 'wood')}) ${JSON.stringify(tree)} ${await trail(page)}`);
+  await page.screenshot({ path: 'shots/play-day.png' });
+  // L'ordine di abbattere l'albero va avanti da solo: senza fermarlo, tra il salvataggio e il ricaricamento arriva altra legna.
+  const saved = await read(page, () => { const { game } = window.lamiera; game.world.orders.cancel(); game.save(); return { wood: game.world.player.bag.count('wood'), structures: game.world.structures.size, objective: game.world.objectives.index }; });
+  await page.reload();
+  await page.waitForFunction(() => window.lamiera);
+  const loaded = await read(page, () => { const { world } = window.lamiera.game; return { wood: world.player.bag.count('wood'), structures: world.structures.size, objective: world.objectives.index, hammer: world.player.hasHammer }; });
+  check('dopo il ricaricamento ritrova tutto', loaded.hammer && loaded.wood === saved.wood && loaded.structures === saved.structures && loaded.objective === saved.objective, JSON.stringify({ saved, loaded }));
+  check('nessun errore di pagina (primo giorno)', page.problems.length === 0);
+  await page.context().close();
+}
+
+async function fortress(browser) {
+  const page = await openGame(browser, 'costruzione');
+  await stage(page, { hour: 10, at: [46.5, 56.5], gear: true });
+  await watchUi(page);
+  await read(page, () => { const { world } = window.lamiera.game; world.player.bag.add('wood', 200); world.player.equipped = 0; [...world.nodes.values()].filter((n) => Math.hypot(n.x - 46, n.y - 56) < 9).forEach((n) => world.removeNode(n)); });
+  await page.keyboard.press('KeyB');
+  await wait(page, 150);
+  await click(page, 's:woodwall');
+  await wait(page, 700);
+  const row = [await screenOf(page, 44.5, 53.5), await screenOf(page, 50.5, 53.5)];
+  await page.mouse.move(row[0].x, row[0].y);
+  await wait(page, 60);
+  await page.mouse.down();
+  await page.mouse.move(row[1].x, row[1].y, { steps: 6 });
+  await wait(page, 80);
+  await page.screenshot({ path: 'shots/play-drag.png' });
+  await page.mouse.up();
+  await wait(page, 200);
+  const walls = await read(page, () => [...window.lamiera.game.world.structures.values()].filter((s) => s.defId === 'woodwall' && Math.floor(s.y) === 53 && s.rect.x >= 44 && s.rect.x <= 50).map((s) => s.rect.x).sort());
+  check('sette muri con un trascinamento (materiali regalati)', walls.length === 7, `(colonne ${walls})`);
+  await page.keyboard.press('KeyB');
+  await wait(page, 150);
+  await read(page, () => window.lamiera.game.world.addStructure('workbench', 46, 58, 0));
+  await page.keyboard.press('KeyB');
+  await wait(page, 150);
+  const bench = await screenOf(page, 46.5, 58.5);
+  const benchRot = () => read(page, () => window.lamiera.game.world.body.get(46, 58).rot);
+  await page.mouse.move(bench.x, bench.y);
+  await wait(page, 100);
+  await page.screenshot({ path: 'shots/play-turn.png' });
+  await page.keyboard.press('KeyR', { delay: 40 });
+  await wait(page, 100);
+  check('R gira il banco già posato (banco regalato)', await benchRot() === 1, `(${await benchRot()})`);
+  await clickAt(page, 46.5, 58.5);
+  await click(page, 't:Ruota');
+  await click(page, 't:Ruota');
+  await page.screenshot({ path: 'shots/play-menu.png' });
+  check('dal menu, due clic su Ruota lo girano due volte', await benchRot() === 3, `(${await benchRot()})`);
+  // Come su un PC lento: il mouse arriva sul pulsante e clicca prima che si disegni un altro fotogramma.
+  await page.mouse.move(400, 300);
+  await wait(page, 150);
+  await read(page, () => {
+    const { x, y } = window.spots.get('t:Ruota');
+    const init = { clientX: x, clientY: y, button: 0, bubbles: true };
+    ['mousemove', 'mousedown', 'mouseup'].forEach((type) => window.dispatchEvent(new MouseEvent(type, init)));
+  });
+  await wait(page, 150);
+  check('un clic fulmineo su Ruota vale lo stesso e il menu resta aperto', await benchRot() === 0 && await read(page, () => window.lamiera.game.build.chosen !== null), `(${await benchRot()})`);
+  await click(page, '×');
+  await moveThings(page);
+  // La visuale ha seguito il personaggio: il muro va ricercato sullo schermo.
+  await clickAt(page, 44.5, 53.5);
+  await wait(page, 100);
+  await page.screenshot({ path: 'shots/play-dismantle.png' });
+  await click(page, 't:Smonta');
+  check('clic sul muro, clic su Smonta: il muro non c\'è più', await read(page, () => window.lamiera.game.world.body.get(44, 53) === null));
+  const next = await screenOf(page, 45.5, 53.5);
+  await page.mouse.move(next.x, next.y);
+  await wait(page, 100);
+  await page.keyboard.press('Delete', { delay: 40 });
+  await wait(page, 100);
+  check('scorciatoia: Canc smonta ciò che si indica', await read(page, () => window.lamiera.game.world.body.get(45, 53) === null));
+  await click(page, 'Chiudi');
+  check('il pulsante Chiudi esce dalla costruzione', await read(page, () => !window.lamiera.game.build.active));
+  await read(page, () => { const { world } = window.lamiera.game; world.combat.hurtPlayer(world, 999); });
+  await wait(page, 1800);
+  await page.screenshot({ path: 'shots/play-death.png' });
+  await click(page, 'Riprova dall’alba');
+  check('dopo la morte si riparte dall\'alba', await read(page, () => { const { game } = window.lamiera; return game.world.player.alive && game.world.player.vitals.health > 50 && game.screen === null; }));
+  check('nessun errore di pagina (costruzione)', page.problems.length === 0);
+  await page.context().close();
+}
+
+async function clickAt(page, x, y) {
+  const p = await screenOf(page, x, y);
+  await page.mouse.move(p.x, p.y);
+  await wait(page, 100);
+  await page.mouse.down();
+  await wait(page, 50);
+  await page.mouse.up();
+  await wait(page, 120);
+}
+
+/** Sposta una cassa piena (regalata) col solo mouse, portandola a piedi e girandola; poi annulla un secondo spostamento. */
+async function moveThings(page) {
+  await read(page, () => { const { world } = window.lamiera.game; world.addStructure('crate', 49, 58, 0).behaviors[0].inventory.add('gear', 5); });
+  const crate = () => read(page, () => { const { world } = window.lamiera.game; const s = [...world.structures.values()].filter((o) => o.defId === 'crate' && !o.wild).at(-1); return { x: s.rect.x, y: s.rect.y, rot: s.rot, gears: s.behaviors[0].inventory.count('gear') }; });
+  const carrying = () => read(page, () => window.lamiera.game.build.carried !== null);
+  await clickAt(page, 49.5, 58.5);
+  await click(page, 't:Sposta');
+  check('clic sulla cassa, clic su Sposta: è in mano', await carrying());
+  const from = await read(page, () => window.lamiera.game.world.player.y);
+  await page.keyboard.down('KeyW');
+  await wait(page, 500);
+  await page.keyboard.up('KeyW');
+  await wait(page, 500);
+  check('si cammina con l\'oggetto in mano', await read(page, (y) => window.lamiera.game.world.player.y < y - 0.3, from) && await carrying());
+  await click(page, 't:Ruota');
+  const goal = await screenOf(page, 49.5, 55.5);
+  await page.mouse.move(goal.x, goal.y);
+  await wait(page, 120);
+  await page.screenshot({ path: 'shots/play-carry.png' });
+  await clickAt(page, 49.5, 55.5);
+  const moved = await crate();
+  check('la cassa è al posto nuovo, girata e ancora piena', moved.x === 49 && moved.y === 55 && moved.rot === 1 && moved.gears === 5 && !(await carrying()), JSON.stringify(moved));
+  await clickAt(page, 49.5, 55.5);
+  await click(page, 't:Sposta');
+  const lifted = await carrying();
+  await click(page, 't:Annulla');
+  const after = await crate();
+  check('Annulla la lascia dov\'era', lifted && !(await carrying()) && after.x === 49 && after.y === 55);
+}
+
+/** Un falò (regalato) ha due azioni: si cliccano senza tastiera, il clic sull'oggetto fa la prima, coi morti addosso si colpisce. */
+async function touching(browser) {
+  const page = await openGame(browser, 'mouse');
+  await watchUi(page);
+  await stage(page, { hour: 10, at: [47.5, 57.5], gear: true });
+  await read(page, () => {
+    const { world } = window.lamiera.game;
+    [...world.nodes.values()].filter((n) => Math.hypot(n.x - 47, n.y - 56) < 10).forEach((n) => world.removeNode(n));
+    [...world.structures.values()].filter((s) => Math.hypot(s.x - 47, s.y - 56) < 10).forEach((s) => world.removeStructure(s, false));
+    world.zombies.length = 0;
+    // La cassa sta dietro il falò: il mouse, salendo verso le voci, le passa sopra.
+    world.addStructure('campfire', 47, 56, 0);
+    world.addStructure('crate', 47, 55, 0);
+  });
+  await wait(page, 900);
+  const fire = await screenOf(page, 47.5, 56.5);
+  await page.mouse.move(fire.x, fire.y);
+  await page.waitForFunction(() => window.lamiera.game.world.interaction.current?.target.defId === 'campfire', null, { timeout: 4000 });
+  await wait(page, 150);
+  const labels = await read(page, async () => { const { it } = await import('/src/i18n/it.ts'); return window.lamiera.game.world.interaction.current.prompts.map((p) => it.prompt[p.id]); });
+  await page.screenshot({ path: 'shots/play-touch.png' });
+  const wood = await count(page, 'wood');
+  const row = await read(page, (key) => window.spots.get(key), `t:${labels.find((l) => l === 'Aggiungi legna')}`);
+  await page.mouse.move(row.x + 20, row.y, { steps: 12 });
+  await wait(page, 120);
+  check('salendo verso le voci resta il falò, non la cassa dietro', await read(page, () => window.lamiera.game.world.interaction.current?.target.defId === 'campfire'), JSON.stringify(labels));
+  await page.mouse.click(row.x + 20, row.y, { delay: 50 });
+  await wait(page, 150);
+  check('un clic sulla voce aggiunge legna, senza colpire', await count(page, 'wood') < wood && await read(page, () => window.lamiera.game.world.player.swing >= 1), `(${wood} → ${await count(page, 'wood')})`);
+  await page.mouse.click(fire.x, fire.y, { delay: 50 });
+  await wait(page, 150);
+  check('un clic sul falò apre la cucina', await read(page, () => window.lamiera.game.screen !== null));
+  await page.screenshot({ path: 'shots/play-touchcook.png' });
+  await page.keyboard.press('Escape');
+  await read(page, () => { const { world } = window.lamiera.game; world.player.equipped = 0; window.swings = 0; world.events.on('swing', () => { window.swings += 1; }); });
+  const strike = async (dx) => {
+    await read(page, async (d) => { const { Zombie } = await import('/src/domain/model/Zombie.ts'); const { world } = window.lamiera.game; world.zombies.length = 0; world.zombies.push(new Zombie(world.nextId(), 'walker', world.player.x + d, world.player.y, false, 0.5)); window.swings = 0; }, dx);
+    await wait(page, 150);
+    // Premuto e lasciato subito: su un PC lento cade tutto in un fotogramma.
+    await page.mouse.click(fire.x, fire.y);
+    await wait(page, 150);
+    return read(page, () => ({ swings: window.swings, screen: window.lamiera.game.screen !== null }));
+  };
+  const close = await strike(3.5);
+  check('con uno zombie addosso il clic colpisce e non apre niente', close.swings > 0 && !close.screen, JSON.stringify(close));
+  const away = await strike(9);
+  check('con uno zombie lontano il clic usa ancora l\'oggetto', away.swings === 0 && away.screen, JSON.stringify(away));
+  // Un cespuglio subito dietro un albero, tutti e due a portata.
+  await page.keyboard.press('Escape');
+  const plants = await read(page, () => {
+    const { world } = window.lamiera.game;
+    world.zombies.length = 0;
+    [...world.structures.values()].filter((s) => !s.wild).forEach((s) => world.removeStructure(s, false));
+    world.addNode('shrub', 47, 55, 0);
+    Object.assign(world.player, { x: 48.6, y: 56.3 });
+    return { tree: world.addNode('tree', 47, 56, 0).id, shrub: world.nodeGrid.get(47, 55).id };
+  });
+  await wait(page, 900);
+  const trunk = await screenOf(page, 47.5, 56.5, 0.8);
+  await page.mouse.move(trunk.x, trunk.y);
+  await wait(page, 100);
+  await page.mouse.down();
+  await wait(page, 1500);
+  await page.mouse.up();
+  await page.screenshot({ path: 'shots/play-chop.png' });
+  const chopped = await read(page, ({ tree, shrub }) => { const { nodes } = window.lamiera.game.world; const t = nodes.get(tree); return { hit: !t || t.hp < t.def.hp, shrub: nodes.has(shrub) }; }, plants);
+  check('un clic sull\'albero lo abbatte e lascia il cespuglio dietro', chopped.hit && chopped.shrub, JSON.stringify(chopped));
+  check('nessun errore di pagina (mouse)', page.problems.length === 0);
+  await page.context().close();
+}
+
+/** Come in Dota: col destro si va, si raccoglie, si usa e si attacca, senza toccare la tastiera. */
+async function ordering(browser) {
+  const page = await openGame(browser, 'ordini');
+  await watchUi(page);
+  await stage(page, { hour: 10, at: [47.5, 57.5], gear: true });
+  await read(page, () => {
+    const { world } = window.lamiera.game;
+    [...world.nodes.values()].filter((n) => Math.hypot(n.x - 47, n.y - 56) < 14).forEach((n) => world.removeNode(n));
+    [...world.structures.values()].filter((s) => Math.hypot(s.x - 47, s.y - 56) < 14).forEach((s) => world.removeStructure(s, false));
+    world.zombies.length = 0;
+    world.player.bag.entries().forEach(([id, qty]) => world.player.bag.take(id, qty));
+    world.player.equipped = 0;
+    for (let y = 53; y < 60; y++) world.addStructure('woodwall', 50, y, 0);
+  });
+  await settled(page);
+  const me = () => read(page, () => { const { x, y } = window.lamiera.game.world.player; return { x, y }; });
+  const right = async (x, y, h = 0) => { const p = await screenOf(page, x, y, h); await page.mouse.move(p.x, p.y); await wait(page, 60); await page.mouse.click(p.x, p.y, { button: 'right', delay: 30 }); await wait(page, 60); };
+  const idle = (limit = 9000) => page.waitForFunction(() => !window.lamiera.game.world.orders.current, null, { timeout: limit }).catch(() => undefined);
+  const near = async (x, y, by = 0.3) => { const p = await me(); return Math.hypot(p.x - x, p.y - y) < by; };
+  await right(53.5, 56.5);
+  await wait(page, 400);
+  await page.screenshot({ path: 'shots/play-order.png' });
+  await idle();
+  check('un clic destro a terra ci va, girando attorno al muro', await near(53.5, 56.5), JSON.stringify(await me()));
+  await settled(page);
+  const branches = await read(page, () => window.lamiera.game.world.addNode('branches', 57, 54).id);
+  await right(57.5, 54.5);
+  await idle();
+  check('un clic destro sui rami lontani li raccoglie', await read(page, (id) => !window.lamiera.game.world.nodes.has(id), branches) && await count(page, 'wood') > 0, await trail(page));
+  await settled(page);
+  const from = await me();
+  const lead = await screenOf(page, from.x, from.y + 2.5);
+  await page.mouse.move(lead.x, lead.y);
+  await page.mouse.down({ button: 'right' });
+  await wait(page, 1800);
+  const led = await me();
+  await page.mouse.up({ button: 'right' });
+  check('tenendo premuto segue il cursore, oltre il primo punto', led.y > from.y + 3.5, `(${(led.y - from.y).toFixed(1)} caselle)`);
+  await idle();
+  await settled(page);
+  const at = await me();
+  const speedOf = async (clicks) => {
+    await read(page, ({ x, y }) => Object.assign(window.lamiera.game.world.player, { x, y }), at);
+    await wait(page, 700);
+    const p = await screenOf(page, at.x, at.y + 5);
+    await page.mouse.move(p.x, p.y);
+    await wait(page, 60);
+    for (let i = 0; i < clicks; i++) { await page.mouse.click(p.x, p.y, { button: 'right', delay: 30 }); await wait(page, 60); }
+    return read(page, () => new Promise((done) => { setTimeout(() => { const { vx, vy } = window.lamiera.game.world.player; done(Math.hypot(vx, vy)); }, 350); }));
+  };
+  const [slow, fast] = [await speedOf(1), await speedOf(2)];
+  check('due clic: di corsa', fast > slow * 1.4, `(${slow.toFixed(1)} → ${fast.toFixed(1)}) ${await trail(page)}`);
+  await idle();
+  const spot = await me();
+  await read(page, ({ x, y }) => { const { world } = window.lamiera.game; world.addStructure('crate', Math.floor(x) - 4, Math.floor(y), 0); }, spot);
+  await settled(page);
+  await right(Math.floor(spot.x) - 3.5, Math.floor(spot.y) + 0.5, 0.4);
+  await page.waitForFunction(() => window.lamiera.game.screen !== null, null, { timeout: 6000 }).catch(() => undefined);
+  check('un clic destro su una cassa ci va e la apre', await read(page, () => window.lamiera.game.screen?.constructor.name === 'StorageScreen'), `${JSON.stringify(spot)} ${await trail(page)}`);
+  await page.screenshot({ path: 'shots/play-ordercrate.png' });
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('KeyC', { delay: 40 });
+  await wait(page, 200);
+  const still = await me();
+  await page.mouse.click(30, 450, { button: 'right', delay: 40 });
+  await wait(page, 400);
+  check('il destro chiude una schermata senza far partire il personaggio', await read(page, () => window.lamiera.game.screen === null) && await near(still.x, still.y, 0.05));
+  const tree = await read(page, ({ x, y }) => window.lamiera.game.world.addNode('tree', Math.floor(x) + 4, Math.floor(y)).id, still);
+  await wait(page, 200);
+  const trunk = await screenOf(page, Math.floor(still.x) + 4.5, Math.floor(still.y) + 0.5, 0.6);
+  await page.mouse.click(trunk.x, trunk.y, { delay: 40 });
+  await page.waitForFunction((id) => !window.lamiera.game.world.nodes.has(id), tree, { timeout: 25000 }).catch(() => undefined);
+  check('un solo clic (anche sinistro) su un albero lontano lo abbatte tutto', await read(page, (id) => !window.lamiera.game.world.nodes.has(id), tree));
+  await idle();
+  await settled(page);
+  const foe = await read(page, async () => { const { Zombie } = await import('/src/domain/model/Zombie.ts'); const { world } = window.lamiera.game; const z = new Zombie(world.nextId(), 'walker', world.player.x + 6, world.player.y, false, 0.5); world.zombies.push(z); return { x: z.x, y: z.y, kills: world.player.kills }; });
+  await right(foe.x, foe.y, 0.9);
+  const order = await read(page, () => window.lamiera.game.world.orders.current?.kind);
+  await wait(page, 300);
+  await page.screenshot({ path: 'shots/play-attack.png' });
+  await page.waitForFunction((n) => window.lamiera.game.world.player.kills > n, foe.kills, { timeout: 15000 }).catch(() => undefined);
+  check('un clic destro su uno zombie lo insegue e lo abbatte', order === 'attack' && await read(page, (n) => window.lamiera.game.world.player.kills > n, foe.kills), `(${order})`);
+  await idle();
+  await settled(page);
+  await click(page, 't:B');
+  await click(page, 's:woodwall');
+  await wait(page, 900);
+  const base = await me();
+  await right(base.x - 2, base.y - 1);
+  await idle();
+  check('costruendo, il destro fa camminare e il pezzo resta in mano', await near(base.x - 2, base.y - 1) && await read(page, () => window.lamiera.game.build.selected === 'woodwall'));
+  await click(page, 't:Annulla');
+  await click(page, 'Chiudi');
+  await settled(page);
+  const ruin = await read(page, () => { const { world } = window.lamiera.game; const [x, y] = [Math.floor(world.player.x) - 4, Math.floor(world.player.y)]; [[x, y], [x - 1, y]].forEach(([a, b]) => { const n = world.nodeGrid.get(a, b); if (n) world.removeNode(n); }); world.addStructure('brickwall', x, y, 0, true); return { x, y, rubble: world.player.bag.count('rubble') }; });
+  await wait(page, 200);
+  await right(ruin.x + 0.5, ruin.y + 0.5, 0.8);
+  await page.waitForFunction((n) => window.lamiera.game.world.player.bag.count('rubble') > n, ruin.rubble, { timeout: 12000 }).catch(() => undefined);
+  await page.screenshot({ path: 'shots/play-ruin.png' });
+  check('un clic destro su un muro in rovina lo smonta e dà macerie', await count(page, 'rubble') === ruin.rubble + 4, await trail(page));
+  check('nessun errore di pagina (ordini)', page.problems.length === 0, page.problems.join(' | '));
+  await page.context().close();
+}
+
+async function leisure(browser) {
+  const page = await openGame(browser, 'svago');
+  await stage(page, { hour: 10, base: true, at: [49.5, 54.6] });
+  await page.waitForFunction(() => window.lamiera.game.world.interaction.current?.prompts[0].enabled, null, { timeout: 8000 });
+  const before = await read(page, () => window.lamiera.game.world.player.vitals.morale);
+  await page.keyboard.press('KeyE');
+  await page.waitForFunction(() => window.lamiera.game.screen?.game?.score > 0, null, { timeout: 8000 }).catch(() => undefined);
+  const score = await read(page, () => window.lamiera.game.screen?.game?.score ?? -1);
+  await page.screenshot({ path: 'shots/play-snake.png' });
+  check('il computer apre un gioco funzionante', score >= 1, `(punti ${score})`);
+  await page.keyboard.press('Escape');
+  await wait(page, 200);
+  const after = await read(page, () => window.lamiera.game.world.player.vitals.morale);
+  check('giocare alza il morale', after > before + 3, `(${before.toFixed(0)} → ${after.toFixed(0)})`);
+  await read(page, () => { const { player } = window.lamiera.game.world; [player.x, player.y] = [51.5, 54.6]; });
+  await page.waitForFunction(() => window.lamiera.game.world.interaction.current?.prompts[0].id === 'do.arcade', null, { timeout: 4000 });
+  await page.keyboard.press('KeyE');
+  await page.waitForFunction(() => window.lamiera.game.screen?.game?.score > 0, null, { timeout: 8000 }).catch(() => undefined);
+  await page.screenshot({ path: 'shots/play-breaker.png' });
+  check('il cabinato apre un gioco funzionante', await read(page, () => window.lamiera.game.screen?.game?.score > 0));
+  check('nessun errore di pagina (svago)', page.problems.length === 0);
+  await page.context().close();
+}
+
+/** Comandi: sguardo, telecamera, mira, menu. */
+async function handling(browser) {
+  const page = await openGame(browser, 'comandi');
+  await stage(page, { hour: 10, at: [46.5, 56.5], gear: true });
+  await read(page, () => { const { world } = window.lamiera.game; [...world.nodes.values()].filter((n) => Math.hypot(n.x - 46, n.y - 56) < 12).forEach((n) => world.removeNode(n)); world.zombies.length = 0; world.player.bag.entries().forEach(([id, qty]) => world.player.bag.take(id, qty)); });
+  // Un clic su un muro in rovina lo smonterebbe: attorno resta solo terreno.
+  await read(page, () => { const { world } = window.lamiera.game; [...world.structures.values()].filter((s) => Math.hypot(s.x - 46, s.y - 56) < 14).forEach((s) => world.removeStructure(s, false)); });
+  check('zaino leggero nella prova', await read(page, () => !window.lamiera.game.world.player.overweight));
+  const state = () => read(page, () => { const { game, view } = window.lamiera; const { player } = game.world; return { x: player.x, y: player.y, look: Math.cos(player.facing), camX: view.rig.focus.x - player.x, swing: player.swing, paused: game.screen !== null }; });
+  await page.mouse.move(200, 450);
+  await wait(page, 700);
+  const still = await state();
+  check('muovere il mouse non sposta la visuale', Math.abs(still.camX) < 0.05, `(${still.camX.toFixed(2)})`);
+  await page.keyboard.down('KeyD');
+  await wait(page, 500);
+  const walking = await state();
+  await page.screenshot({ path: 'shots/play-walk.png' });
+  check('cammina guardando avanti col cursore dietro', walking.x > still.x + 1 && walking.look > 0.95, `(${walking.look.toFixed(2)})`);
+  await page.mouse.down();
+  await wait(page, 500);
+  const aiming = await state();
+  await page.screenshot({ path: 'shots/play-aim.png' });
+  check('colpendo si volta verso il cursore mentre cammina', aiming.x > walking.x + 0.8 && aiming.look < -0.9, `(${aiming.look.toFixed(2)})`);
+  await page.mouse.up();
+  await wait(page, 900);
+  check('smesso di colpire torna a guardare avanti', (await state()).look > 0.95);
+  await page.keyboard.up('KeyD');
+  const yaw = () => read(page, () => window.lamiera.view.rig.yaw);
+  await page.keyboard.press('KeyX', { delay: 40 });
+  await wait(page, 1000);
+  const tapped = await yaw();
+  check('un tocco di X gira la mappa di 45 gradi', Math.abs(tapped - Math.PI / 4) < 0.02, `(${tapped.toFixed(2)})`);
+  await page.keyboard.down('KeyZ');
+  await wait(page, 1300);
+  await page.keyboard.up('KeyZ');
+  const spun = await yaw();
+  check('Z tenuto gira in continuo', spun < tapped - 1.6, `(${spun.toFixed(2)})`);
+  await wait(page, 700);
+  const rest = await yaw();
+  await page.mouse.move(800, 450);
+  await page.mouse.down({ button: 'middle' });
+  await page.mouse.move(600, 450, { steps: 8 });
+  await wait(page, 80);
+  await page.mouse.up({ button: 'middle' });
+  await page.mouse.move(900, 450);
+  await wait(page, 200);
+  const dragged = await yaw();
+  await page.screenshot({ path: 'shots/play-spin.png' });
+  check('la rotella premuta trascina la mappa', Math.abs(dragged - rest - 1.2) < 0.05, `(${(dragged - rest).toFixed(2)})`);
+  const start = await state();
+  await page.keyboard.down('KeyW');
+  await wait(page, 500);
+  await page.keyboard.up('KeyW');
+  const [a, b, turn] = [start, await state(), await yaw()];
+  const [mx, my] = [b.x - a.x, b.y - a.y];
+  check('a mappa girata W va verso l\'alto dello schermo', (-mx * Math.sin(turn) - my * Math.cos(turn)) / Math.hypot(mx, my) > 0.98);
+  await page.keyboard.press('Escape');
+  await wait(page, 200);
+  check('Esc apre la pausa', (await state()).paused);
+  await page.keyboard.press('Escape');
+  await wait(page, 200);
+  check('Esc la chiude', !(await state()).paused);
+  check('nessun errore di pagina (comandi)', page.problems.length === 0);
+  await page.context().close();
+}
+
+/** Giornata di vigilia: annuncio, radio, freccia, poi i nuovi zombie in azione. */
+async function eve(browser) {
+  const page = await openGame(browser, 'vigilia');
+  await watchUi(page);
+  const onScreen = (part) => read(page, (p) => [...window.spots].some(([key, spot]) => key.startsWith('t:') && key.includes(p) && performance.now() - spot.at < 200), part);
+  const plan = { kind: 'pincer', sides: ['east', 'west'], size: 4, waves: [['walker', 'walker'], ['runner'], ['saboteur']] };
+  await stage(page, { day: 6, hour: 9, base: true, at: [46.5, 63.6], plan });
+  await read(page, () => { const { world } = window.lamiera.game; [...world.structures.values()].filter((s) => s.defId === 'radio').forEach((s) => { s.on = false; }); world.horde.plan.known = false; });
+  await wait(page, 400);
+  check('al mattino l\'orda è annunciata con lato e carattere', await onScreen('Attacco a tenaglia · EST E OVEST'));
+  check('senza radio la composizione resta nascosta', await onScreen('Ascolta una radio') && !(await onScreen('1 sabotatore')));
+  await read(page, () => { const { world } = window.lamiera.game; [...world.structures.values()].filter((s) => s.defId === 'radio').forEach((s) => { s.on = true; }); Object.assign(world.player, { x: 44.5, y: 57.8 }); });
+  await wait(page, 700);
+  check('con la radio accesa vicino si legge chi arriva', await onScreen('1 sabotatore'));
+  await read(page, () => { const { world } = window.lamiera.game; world.clock.hours = 5 * 24 + 21.98; });
+  await wait(page, 1500);
+  const begun = await read(page, () => { const { world } = window.lamiera.game; return { active: world.horde.active, xs: world.zombies.filter((z) => z.horde).map((z) => Math.sign(z.x - world.player.x)) }; });
+  check('arriva dai due lati annunciati', begun.active && begun.xs.includes(1) && begun.xs.includes(-1), JSON.stringify(begun.xs));
+  check('durante l\'orda si vede quanti ne restano', await onScreen('ancora 4'));
+  await page.screenshot({ path: 'shots/play-eve.png' });
+  await stage(page, { day: 10, hour: 23, base: true, at: [44.5, 57.8], foes: [['saboteur', 15, -5], ['bloated', 13, 3]] });
+  await read(page, () => {
+    const { world } = window.lamiera.game;
+    window.seen = { burst: false, sabotage: false };
+    world.events.on('explosion', ({ gore }) => { if (gore) window.seen.burst = true; });
+    world.events.on('structureHit', ({ structure }) => { if (structure.defId === 'generator' && world.zombies.some((z) => z.kind === 'saboteur' && z.prey === structure)) window.seen.sabotage = true; });
+  });
+  await page.waitForFunction(() => window.seen.sabotage, null, { timeout: 12000 }).catch(() => undefined);
+  await page.screenshot({ path: 'shots/play-sabotage.png' });
+  await page.waitForFunction(() => window.seen.burst, null, { timeout: 15000 }).catch(() => undefined);
+  await wait(page, 90);
+  await page.screenshot({ path: 'shots/play-burst.png' });
+  const seen = await read(page, () => window.seen);
+  check('il sabotatore attacca il generatore', seen.sabotage);
+  check('il gonfio scoppia', seen.burst);
+  check('nessun errore di pagina (vigilia)', page.problems.length === 0);
+  await page.context().close();
+}
+
+/** Il mattino dopo: orda vera che finisce, mucchi, resoconto all'alba, riparazione con un tasto. */
+async function morning(browser) {
+  const page = await openGame(browser, 'mattino');
+  await watchUi(page);
+  await stage(page, { day: 6, hour: 21.97, base: true, at: [37.5, 63.5], plan: { kind: 'normal', sides: ['west'], size: 9, waves: [['walker', 'walker', 'brute'], ['walker', 'walker', 'walker'], ['walker', 'walker', 'walker']] } });
+  const now = (fn, arg) => read(page, fn, arg);
+  await now(() => {
+    const { world } = window.lamiera.game;
+    world.zombies.length = 0;
+    [...world.nodes.values()].filter((n) => Math.hypot(n.x - 37, n.y - 63) < 12).forEach((n) => world.removeNode(n));
+  });
+  await page.waitForFunction(() => window.lamiera.game.world.horde.active, null, { timeout: 6000 }).catch(() => undefined);
+  await now(async () => {
+    const { Gear } = await import('/src/domain/model/Gear.ts');
+    const { player } = window.lamiera.game.world;
+    player.gears.push(new Gear('melee', ['hammer', 'stick', 'none']));
+    ['wood', 'scrap', 'sheet', 'nails'].forEach((id) => player.bag.add(id, 30));
+  });
+  await now(() => {
+    const { world } = window.lamiera.game;
+    [...world.structures.values()].filter((s) => s.defId === 'woodwall').slice(0, 6).forEach((s) => world.damageStructure(s, 90));
+    world.removeStructure([...world.structures.values()].find((s) => s.defId === 'railing' || s.defId === 'barbedwire'), true);
+  });
+  await page.keyboard.press('KeyT', { delay: 40 });
+  await wait(page, 150);
+  check('durante l\'orda non si ripara tutto', await now(() => { const { world } = window.lamiera.game; return world.horde.active && world.player.hasHammer && world.maintenance.damaged().length >= 6; }));
+  // Abbattuti dalla prova appena compaiono, vicino al giocatore: qui conta ciò che viene dopo.
+  const ended = page.waitForFunction(() => {
+    const { world } = window.lamiera.game;
+    world.horde.timer = Math.min(world.horde.timer, 0.2);
+    world.zombies.filter((z) => z.horde && z.alive).forEach((z, i) => { z.x = world.player.x - 1.6 - (i % 3); z.y = world.player.y - 1 + Math.floor(i / 3); world.combat.hurtZombie(z, { damage: 9999, angle: Math.PI, knockback: 0, burn: 0, shock: 0, by: i % 2 ? 'turret' : undefined }); });
+    return !world.horde.active;
+  }, null, { timeout: 20000 });
+  await ended.catch((e) => console.log(String(e).slice(0, 400)));
+  await wait(page, 300);
+  const dropped = await now(() => [...window.lamiera.game.world.nodes.values()].filter((n) => n.defId === 'spoils' || n.defId === 'trove').length);
+  check('finita l\'orda restano dei mucchi', dropped === 4, `(${dropped})`);
+  check('di notte il resoconto aspetta', await now(() => window.lamiera.game.screen === null));
+  await page.screenshot({ path: 'shots/play-spoils.png' });
+  const pile = await now(() => { const { player, nodes } = window.lamiera.game.world; return [...nodes.values()].filter((n) => n.defId === 'spoils').map((n) => ({ x: n.x, y: n.y, d: Math.hypot(n.x - player.x, n.y - player.y) })).sort((a, b) => a.d - b.d)[0]; });
+  const weight = await now(() => window.lamiera.game.world.player.bag.weight);
+  await walk(page, pile, 0.9, 5000);
+  const p = await screenOf(page, pile.x, pile.y);
+  await page.mouse.move(p.x, p.y);
+  await wait(page, 80);
+  await page.mouse.click(p.x, p.y, { delay: 40 });
+  await wait(page, 150);
+  check('un mucchio si raccoglie con un clic', await now(() => window.lamiera.game.world.player.bag.weight) > weight);
+  await now(() => { window.lamiera.game.world.clock.hours = 6 * 24 + 5.49; });
+  await page.waitForFunction(() => window.lamiera.game.screen?.report, null, { timeout: 6000 }).catch(() => undefined);
+  await wait(page, 700);
+  await page.screenshot({ path: 'shots/play-morning.png' });
+  const report = await now(() => window.lamiera.game.screen?.report ?? null);
+  check('all\'alba si apre il resoconto', report !== null && report.slain.player + report.slain.turret === 9 && report.lost.barbedwire === 1, JSON.stringify(report));
+  await page.mouse.move(20, 20);
+  await click(page, 'Ripara tutto (T)');
+  await wait(page, 150);
+  check('un clic ripara tutto (martello e materiali regalati)', await now(() => window.lamiera.game.world.maintenance.damaged().length === 0));
+  await click(page, 'Al lavoro');
+  check('si torna al gioco', await now(() => window.lamiera.game.screen === null));
+  await now(() => { const { world } = window.lamiera.game; [...world.structures.values()].find((s) => s.defId === 'woodwall' && !s.wild).hp = 50; });
+  await page.keyboard.press('KeyT', { delay: 40 });
+  await wait(page, 150);
+  check('T ripara anche fuori dal resoconto', await now(() => window.lamiera.game.world.maintenance.damaged().length === 0));
+  await now(() => { const { world } = window.lamiera.game; [...world.structures.values()].find((s) => s.defId === 'woodwall' && !s.wild).hp = 50; });
+  await page.keyboard.press('KeyB');
+  await wait(page, 200);
+  await page.screenshot({ path: 'shots/play-mend.png' });
+  await click(page, 'Ripara tutto (T)');
+  check('il pulsante c\'è anche in costruzione', await now(() => window.lamiera.game.world.maintenance.damaged().length === 0));
+  check('nessun errore di pagina (mattino)', page.problems.length === 0);
+  await page.context().close();
+}
+
+/** Da sola: qui si misurano i fotogrammi. */
+async function horde(browser) {
+  const page = await openGame(browser, 'orda');
+  await stage(page, { hour: 21.95, base: true, at: [37.4, 58.5], gear: true, torch: true });
+  await read(page, () => { window.lamiera.game.world.player.bag.add('shell', 200); });
+  const from = await read(page, () => window.lamiera.game.world.player.kills);
+  await page.waitForFunction(() => window.lamiera.game.world.zombies.length > 20, null, { timeout: 9000 }).catch(() => undefined);
+  await read(page, () => {
+    window.frames = [];
+    window.work = [];
+    const { game } = window.lamiera;
+    const { frame } = game;
+    game.frame = (dt) => { const start = performance.now(); frame.call(game, dt); window.work.push(performance.now() - start); window.frames.push(dt * 1000); };
+  });
+  const end = Date.now() + 17000;
+  let most = 0;
+  while (Date.now() < end) {
+    const foe = await read(page, () => { const { player, zombies } = window.lamiera.game.world; const z = [...zombies].sort((a, b) => Math.hypot(a.x - player.x, a.y - player.y) - Math.hypot(b.x - player.x, b.y - player.y))[0]; return z ? { x: z.x, y: z.y, d: Math.hypot(z.x - player.x, z.y - player.y), n: zombies.length } : null; });
+    if (foe) { most = Math.max(most, foe.n); const p = await screenOf(page, foe.x, foe.y, 0.95); await page.mouse.move(p.x, p.y); if (foe.d < 11) await page.mouse.down(); else await page.mouse.up(); }
+    await wait(page, 50);
+  }
+  await page.screenshot({ path: 'shots/play-horde.png' });
+  await page.mouse.up();
+  const result = await read(page, () => {
+    const at = (list, q) => [...list].sort((a, b) => a - b)[Math.floor(list.length * q)].toFixed(1);
+    const { world } = window.lamiera.game;
+    return { kills: world.player.kills, health: Math.round(world.player.vitals.health), started: world.horde.active, frames: window.frames.length, median: at(window.frames, 0.5), p95: at(window.frames, 0.95), worst: at(window.frames, 0.999), cpu: at(window.work, 0.5), cpu95: at(window.work, 0.95) };
+  });
+  check('l\'orda parte da sola alle 22', result.started);
+  check('zombie abbattuti', result.kills > from, JSON.stringify({ most, ...result }));
+  check('mediana sotto 17,5 ms per fotogramma', Number(result.median) < 17.5, `(${result.median} ms)`);
+  check('nessun errore di pagina (orda)', page.problems.length === 0);
+  await page.context().close();
+}
+
+/** Fabbrica mappa e segnaposto con i pulsanti veri (materiali regalati), poi pianta, cambia e toglie. */
+async function mapping(browser) {
+  const page = await openGame(browser, 'mappa');
+  await stage(page, { hour: 9, base: true, at: [46.5, 62.5] });
+  await watchUi(page);
+  await read(page, () => { const { bag } = window.lamiera.game.world.player; bag.add('cloth', 10); bag.add('wood', 4); bag.add('scrap', 4); });
+  const markers = () => read(page, () => window.lamiera.game.world.cartography.markers.map(({ x, y, kind }) => ({ x, y, kind })));
+  const isOpen = () => read(page, () => window.lamiera.game.screen?.constructor.name === 'MapScreen');
+  await page.keyboard.press('KeyM', { delay: 40 });
+  await wait(page, 150);
+  check('senza mappa M non apre nulla', !(await isOpen()));
+  await page.keyboard.press('KeyC', { delay: 40 });
+  await wait(page, 400);
+  for (const id of ['i:map', 'i:marker']) { await click(page, id); await click(page, 'Fabbrica'); }
+  await page.screenshot({ path: 'shots/play-mapcraft.png' });
+  await page.waitForFunction(() => { const { cartography } = window.lamiera.game.world; return cartography.hasMap && cartography.spare === 3; }, null, { timeout: 12000 }).catch(() => undefined);
+  check('mappa e tre segnaposto fabbricati', await count(page, 'map') === 1 && await count(page, 'marker') === 3);
+  await page.keyboard.press('Escape', { delay: 40 });
+  await wait(page, 300);
+  await page.keyboard.press('KeyM', { delay: 40 });
+  await wait(page, 200);
+  check('M apre la mappa', await isOpen());
+  // Il foglio sta in un riquadro quadrato: 1110×830 con margini 36 e 88/32, come in MapScreen.
+  const pixel = (x, y) => read(page, ([a, b]) => { const { ui } = window.lamiera.game; const side = 830 - 120; const left = (ui.w - 1110) / 2 + 36; const top = (ui.h - 830) / 2 + 88; return { x: (left + (a / 96) * side) * ui.scale, y: (top + (b / 96) * side) * ui.scale }; }, [x, y]);
+  const tap = async (x, y, button = 'left') => { const p = await pixel(x, y); await page.mouse.move(p.x, p.y); await wait(page, 60); await page.mouse.click(p.x, p.y, { button, delay: 50 }); await wait(page, 120); };
+  await tap(52, 70);
+  const first = await markers();
+  check('un clic pianta il segnaposto dove si indica', first.length === 1 && Math.hypot(first[0].x - 52, first[0].y - 70) < 0.5, JSON.stringify(first));
+  await click(page, 't:Pericolo');
+  await tap(20, 20);
+  await click(page, 't:Bottino');
+  await tap(52, 70);
+  const changed = await markers();
+  check('un altro clic ne cambia il simbolo', changed.length === 2 && changed.some((m) => m.kind === 'loot' && m.y > 60) && changed.some((m) => m.kind === 'danger'), JSON.stringify(changed));
+  await page.screenshot({ path: 'shots/play-map.png' });
+  await tap(20, 20, 'right');
+  check('il clic destro lo riprende e la mappa resta aperta', (await markers()).length === 1 && await count(page, 'marker') === 2 && await isOpen());
+  await tap(80, 12);
+  await page.keyboard.press('KeyM', { delay: 40 });
+  await page.keyboard.press('KeyX', { delay: 40 });
+  await wait(page, 1200);
+  check('M la richiude', !(await isOpen()));
+  await page.screenshot({ path: 'shots/play-minimap.png' });
+  await page.mouse.click(1600 - 120, 300, { delay: 50 });
+  await wait(page, 150);
+  check('un clic sulla minimappa apre la mappa', await isOpen());
+  check('nessun errore di pagina (mappa)', page.problems.length === 0, page.problems.join(' | '));
+  await page.context().close();
+}
+
+const browser = await launch();
+const guard = (name, run) => run(browser).catch((e) => check(name, false, String(e.message).slice(0, 300)));
+/** Prova ogni pezzo delle invenzioni passando da un tipo d'arma all'altro, poi controlla che un errore isolato non fermi il gioco. */
+async function inventing(browser) {
+  const page = await openGame(browser, 'fabbrica');
+  await watchUi(page);
+  await stage(page, { screen: 'invent', gear: true });
+  await read(page, () => window.lamiera.game.world.player.bag.add('wood', 20));
+  /** Fotogrammi disegnati da ora: ne bastano sei, con tempo largo perché le partite girano insieme. */
+  const frames = () => read(page, () => new Promise((done) => {
+    const { game } = window.lamiera;
+    const { frame } = game;
+    let n = 0;
+    const finish = () => { delete game.frame; done(n); };
+    const timer = setTimeout(finish, 4000);
+    game.frame = (dt) => { n += 1; if (n === 6) { clearTimeout(timer); finish(); } frame.call(game, dt); };
+  }));
+  const parts = await read(page, async () => { const { PARTS } = await import('/src/config/gear.ts'); return Object.entries(PARTS).filter(([id]) => id !== 'none' && id !== 'bare').map(([id, { blueprint }]) => [id, blueprint]); });
+  for (const [tab, blueprint] of [['A distanza', 'ranged'], ['Da mischia e attrezzi', 'melee'], ['A distanza', 'ranged']]) {
+    await click(page, tab);
+    const alive = await frames();
+    check(`passa a «${tab}» e il gioco continua`, alive > 5, `(${alive} fotogrammi)`);
+    if (alive === 0) return;
+    for (const [id] of parts.filter(([, kind]) => kind === blueprint)) await click(page, `p:${id}`);
+  }
+  await page.screenshot({ path: 'shots/play-invent.png' });
+  for (const id of ['p:crossbow', 'p:woodstock', 'p:scope']) await click(page, id);
+  const guns = () => read(page, () => window.lamiera.game.world.player.gears.filter((g) => g.blueprint === 'ranged').length);
+  const before = await guns();
+  await click(page, 'Costruisci');
+  await page.waitForFunction((n) => window.lamiera.game.world.player.gears.filter((g) => g.blueprint === 'ranged').length > n, before, { timeout: 12000 }).catch(() => undefined);
+  check('assembla un’arma a distanza (legno regalato)', await guns() === before + 1);
+  check('nessun errore di pagina (fabbrica)', page.problems.length === 0);
+  await read(page, () => { const { sounds } = window.lamiera.game; sounds.update = () => { delete sounds.update; throw new Error('errore di prova, voluto'); }; });
+  await wait(page, 200);
+  const after = await frames();
+  check('un errore isolato non blocca il gioco', after > 5 && page.problems.some((t) => t.includes('voluto')), `(${after} fotogrammi)`);
+}
+
+/** Attrezzi nelle casse: si ripongono e si riprendono con un clic, e restano lì dopo il ricaricamento. */
+async function stowing(browser) {
+  const page = await openGame(browser, 'cassa');
+  await watchUi(page);
+  await stage(page, { hour: 10, at: [49.5, 54.6], gear: true });
+  await read(page, () => { const { world } = window.lamiera.game; [...world.nodes.values()].filter((n) => Math.hypot(n.x - 49, n.y - 54) < 6).forEach((n) => world.removeNode(n)); world.zombies.length = 0; world.addStructure('crate', 49, 53, 0).behaviors[0].inventory.add('wood', 20); });
+  const state = () => read(page, () => { const { world } = window.lamiera.game; const crate = [...world.structures.values()].filter((s) => s.defId === 'crate' && !s.wild).at(-1); return { mine: world.player.gears.map((g) => g.core), hand: world.player.gear?.core ?? null, crate: crate.behaviors[0].gears.map((g) => [g.core, g.wear]) }; });
+  const open = async () => { await page.waitForFunction(() => window.lamiera.game.world.interaction.current?.prompts[0].id === 'open', null, { timeout: 4000 }); await settled(page); await click(page, 't:Apri'); await wait(page, 200); };
+  const [saw, gun] = ['g:melee+sawblade+pipegrip+tesla', 'g:ranged+scattergun+padded+drum'];
+  await open();
+  await click(page, gun);
+  await click(page, saw);
+  await wait(page, 300);
+  const stowed = await state();
+  await page.screenshot({ path: 'shots/play-stow.png' });
+  check('due clic ripongono fucile e sega, a mani nude', stowed.hand === null && stowed.mine.join() === 'hammer,spikes' && JSON.stringify(stowed.crate) === '[["scattergun",9],["sawblade",40]]', JSON.stringify(stowed));
+  await page.keyboard.press('Escape');
+  await read(page, () => window.lamiera.game.save());
+  await page.reload();
+  await page.waitForFunction(() => window.lamiera, null, { timeout: 30000 });
+  await watchUi(page);
+  await click(page, 'Continua');
+  const loaded = await state();
+  check('dopo il ricaricamento sono ancora nella cassa', JSON.stringify(loaded.crate) === JSON.stringify(stowed.crate), JSON.stringify(loaded.crate));
+  await open();
+  await click(page, saw);
+  const back = await state();
+  check('un clic la riprende e la impugna', back.hand === 'sawblade' && back.crate.length === 1 && back.mine.length === 3, JSON.stringify(back));
+  check('nessun errore di pagina (cassa)', page.problems.length === 0);
+}
+
+/** Muri, porte, pavimenti e tetti (regalati): si prendono dove si vedono, si girano, si spostano e si smontano. */
+async function anything(browser) {
+  const page = await openGame(browser, 'tutto');
+  await watchUi(page);
+  await stage(page, { hour: 10, at: [47.5, 57.5], gear: true });
+  await read(page, () => {
+    const { world } = window.lamiera.game;
+    [...world.nodes.values()].filter((n) => Math.hypot(n.x - 47, n.y - 55) < 10).forEach((n) => world.removeNode(n));
+    [...world.structures.values()].filter((s) => Math.hypot(s.x - 47, s.y - 55) < 10).forEach((s) => world.removeStructure(s, false));
+    world.zombies.length = 0;
+    world.player.equipped = 0;
+    [['woodwall', 45], ['woodwall', 46], ['wooddoor', 47], ['woodwall', 48], ['woodwall', 49]].forEach(([id, x]) => world.addStructure(id, x, 54, 0));
+    world.addStructure('crate', 45, 53, 0);
+    world.addStructure('woodfloor', 50, 56, 0);
+    world.addStructure('crate', 50, 56, 0);
+    for (let x = 45; x < 50; x++) world.addStructure('woodroof', x, 57, 0);
+  });
+  await wait(page, 900);
+  const at = (layer, x, y) => read(page, ([l, a, b]) => { const s = window.lamiera.game.world[l].get(a, b); return s && { id: s.defId, rot: s.rot, turned: s.turned }; }, [layer, x, y]);
+  const press = async (x, y, h) => { const p = await screenOf(page, x, y, h); await page.mouse.move(p.x, p.y); await wait(page, 100); await page.mouse.down(); await wait(page, 50); await page.mouse.up(); await wait(page, 150); };
+  await page.keyboard.press('KeyB', { delay: 40 });
+  await wait(page, 200);
+  await press(46.5, 54.5, 1.7);
+  await click(page, 't:Ruota');
+  const wall = await at('body', 46, 54);
+  check('un clic sulla parte alta di un muro apre il menu proprio di quello', wall.turned && wall.rot % 2 === 1, JSON.stringify(wall));
+  await page.screenshot({ path: 'shots/play-turnwall.png' });
+  await click(page, '×');
+  await press(47.5, 54.5, 1.2);
+  await click(page, 't:Ruota');
+  check('gira una porta', (await at('body', 47, 54)).turned);
+  await press(50.5, 56.5, 0);
+  await click(page, 'Pavimento');
+  await page.screenshot({ path: 'shots/play-layers.png' });
+  await click(page, 't:Ruota');
+  const floor = await at('floor', 50, 56);
+  check('gira il pavimento sotto una cassa', floor.rot === 1 && (await at('body', 50, 56)).rot === 0, JSON.stringify(floor));
+  await click(page, 't:Sposta');
+  await press(51.5, 57.5, 0);
+  check('sposta il pavimento e lascia la cassa', await at('floor', 50, 56) === null && (await at('floor', 51, 57))?.id === 'woodfloor' && (await at('body', 50, 56))?.id === 'crate');
+  // Il tetto è nascosto: si clicca la casella che copre.
+  await press(46.5, 57.5, 0);
+  await wait(page, 700);
+  await page.screenshot({ path: 'shots/play-roofs.png' });
+  await click(page, 't:Ruota');
+  await page.screenshot({ path: 'shots/play-roofturn.png' });
+  check('gira un tetto', (await at('roof', 46, 57)).rot === 1);
+  await click(page, 't:Sposta');
+  await press(46.5, 58.5, 2.08);
+  check('sposta un tetto', await at('roof', 46, 57) === null && (await at('roof', 46, 58))?.id === 'woodroof');
+  await press(48.5, 57.5, 0);
+  await click(page, 't:Smonta');
+  check('smonta un tetto', await at('roof', 48, 57) === null);
+  await press(45.5, 54.5, 1.7);
+  await click(page, 't:Smonta');
+  check('smonta il muro cliccato in alto, non la cassa dietro', await at('body', 45, 54) === null && (await at('body', 45, 53))?.id === 'crate');
+  check('nessun errore di pagina (tutto)', page.problems.length === 0);
+}
+
+const SCENARIOS = { giorno: firstDay, costruzione: fortress, svago: leisure, mouse: touching, ordini: ordering, comandi: handling, vigilia: eve, mattino: morning, mappa: mapping, fabbrica: inventing, cassa: stowing, tutto: anything };
+const wanted = process.argv.slice(2);
+const chosen = (name) => wanted.length === 0 || wanted.includes(name);
+await Promise.all(Object.entries(SCENARIOS).filter(([name]) => chosen(name)).map(([name, run]) => guard(name, run)));
+if (chosen('orda')) await guard('orda', horde);
+await browser.close();
+console.log(failures.length === 0 ? 'Partita di prova superata' : `Falliti: ${failures.length}`);
+process.exitCode = failures.length === 0 ? 0 : 1;

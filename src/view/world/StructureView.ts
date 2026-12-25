@@ -1,0 +1,141 @@
+import * as THREE from 'three';
+import { BUILDING } from '../../config/balance';
+import { TrapBehavior, TurretBehavior } from '../../domain/behaviors/defense';
+import { GeneratorBehavior } from '../../domain/behaviors/energy';
+import { PlanterBehavior } from '../../domain/behaviors/farming';
+import { DoorBehavior } from '../../domain/behaviors/utility';
+import type { Structure } from '../../domain/model/Structure';
+import { panelTurn, wallSides } from '../../domain/systems/orientation';
+import type { World } from '../../domain/World';
+import type { ModelLibrary } from '../assets/ModelLibrary';
+import { BatchSet } from '../core/InstanceBatch';
+import { RustMaterial } from '../core/rustMaterial';
+import { HALF } from './structureParts';
+
+interface Pose { x: number; y: number; z: number; turn: number; glow: number; damage: number; flash: number; tilt: number }
+type Painter = (s: Structure, pose: Pose) => void;
+
+/** Disegna ogni struttura visibile. I casi animati sono pittori registrati per nome. */
+export class StructureView {
+  private readonly solid: BatchSet;
+  private readonly roof: BatchSet;
+  private readonly roofMaterial = new RustMaterial();
+  private readonly hits = new Map<number, number>();
+  private readonly fresh = new Map<number, number>();
+  private readonly matrix = new THREE.Matrix4();
+  private readonly local = new THREE.Matrix4();
+  private readonly spin = new THREE.Euler();
+  private readonly quaternion = new THREE.Quaternion();
+  private readonly doors = new Map<number, number>();
+  private time = 0;
+  private world!: World;
+
+  constructor(scene: THREE.Scene, models: ModelLibrary) {
+    this.solid = new BatchSet(scene, new RustMaterial({ cutaway: true }), models.get);
+    this.roof = new BatchSet(scene, this.roofMaterial, models.get);
+  }
+
+  bind(world: World): void {
+    this.world = world;
+    this.hits.clear();
+    this.fresh.clear();
+    world.events.on('structureHit', ({ structure }) => this.hits.set(structure.id, 1));
+    world.events.on('placed', ({ structure }) => this.fresh.set(structure.id, 1));
+    world.events.on('structureMoved', ({ structure }) => this.fresh.set(structure.id, 0.6));
+  }
+
+  update(visible: readonly Structure[], dt: number, hideRoof: boolean): void {
+    this.time += dt;
+    const fade = this.roofMaterial.own.uFade;
+    fade.value += ((hideRoof ? 0 : 1) - fade.value) * (1 - Math.exp(-dt * 9));
+    for (const map of [this.hits, this.fresh]) map.forEach((v, id) => { if (v <= 0) map.delete(id); else map.set(id, v - dt * 3.5); });
+    this.solid.begin();
+    this.roof.begin();
+    visible.forEach((s) => this.draw(s));
+    this.solid.end();
+    this.roof.end();
+    this.roof.castShadow(!hideRoof);
+  }
+
+  private draw(s: Structure): void {
+    const hit = Math.max(0, this.hits.get(s.id) ?? 0);
+    const drop = Math.max(0, this.fresh.get(s.id) ?? 0);
+    const pose: Pose = {
+      x: s.x + Math.sin(this.time * 70 + s.id) * hit * 0.05, z: s.y, y: drop * drop * 0.5,
+      turn: s.rot * HALF, glow: s.active ? 1 : 0, damage: 1 - s.hp / s.def.hp, flash: hit * 0.25 + drop * 0.35, tilt: Math.sin(this.time * 50) * hit * 0.03,
+    };
+    if (s.def.joins && !s.def.panel) this.wall(s, pose);
+    else (this.painters[s.defId] ?? this.plain)(s, pose);
+  }
+
+  private readonly plain: Painter = (s, pose) => {
+    if (s.def.layer === 'floor') { this.put(`s:${s.defId}#${(s.rect.x * 7 + s.rect.y * 13) % 3}`, pose, 0, pose.y, 0, 0); return; }
+    if (s.def.layer === 'roof') { this.put(`s:${s.defId}#${(s.rect.x * 5 + s.rect.y * 3) % 4}`, pose, 0, BUILDING.roofHeight + pose.y, 0, 0, this.roof); return; }
+    if (s.def.panel) pose.turn = panelTurn(this.world, s) * HALF;
+    this.put(`s:${s.defId}`, pose, 0, pose.y, 0, 0);
+  };
+
+  private wall(s: Structure, pose: Pose): void {
+    const { x, y } = s.rect;
+    const variant = `#${(x * 3 + y * 5) % 3}`;
+    pose.turn = 0;
+    this.put(`s:${s.defId}.post${variant}`, pose, 0, pose.y, 0, 0);
+    wallSides(this.world, s).forEach((side) => this.put(`s:${s.defId}.arm${variant}`, pose, 0, pose.y, 0, side * HALF));
+  }
+
+  private readonly door: Painter = (s, pose) => {
+    pose.turn = panelTurn(this.world, s) * HALF;
+    const goal = s.find(DoorBehavior)?.open ? 1 : 0;
+    const angle = (this.doors.get(s.id) ?? 0) + (goal - (this.doors.get(s.id) ?? 0)) * 0.18;
+    this.doors.set(s.id, angle);
+    this.put(`s:${s.defId}frame`, pose, 0, pose.y, 0, 0);
+    this.put(`s:${s.defId}leaf`, pose, -0.4, pose.y, 0, angle * 1.75);
+  };
+
+  private readonly turret = (base: string, head: string, height: number): Painter => (s, pose) => {
+    this.put(base, pose, 0, pose.y, 0, 0);
+    const turret = s.find(TurretBehavior);
+    const angle = turret?.angle ?? 0;
+    pose.turn = 0;
+    const kick = (turret?.recoil ?? 0) * 0.07;
+    this.put(head, pose, -Math.cos(angle) * kick, height + pose.y, -Math.sin(angle) * kick, -angle);
+  };
+
+  private readonly painters: Readonly<Record<string, Painter>> = {
+    wooddoor: this.door, metaldoor: this.door, olddoor: this.door,
+    turret: this.turret('s:turretbase', 's:turrethead', 0.75),
+    ballista: this.turret('s:ballistabase', 's:ballistahead', 0.78),
+    windmill: (_, pose) => {
+      this.put('s:windmillbase', pose, 0, pose.y, 0, 0);
+      this.put('s:windmillblades', pose, 0, 2.95 + pose.y, 0.24, 0, this.solid, this.time * (2 + this.world.weather.wind * 5));
+    },
+    sawtrap: (s, pose) => {
+      this.put('s:sawtrap', pose, 0, pose.y, 0, 0);
+      const slide = s.active ? Math.sin(this.time * 4) * 0.26 : 0;
+      this.put('s:sawblade', pose, slide, 0.16 + (s.find(TrapBehavior)?.pulse ?? 0) * 0.05, 0, 0, this.solid, s.active ? this.time * 25 : 0);
+    },
+    generator: (s, pose) => {
+      if (s.find(GeneratorBehavior)?.running) { pose.y += Math.sin(this.time * 58) * 0.008; pose.tilt += Math.sin(this.time * 43) * 0.007; } else pose.glow = 0;
+      this.put('s:generator', pose, 0, pose.y, 0, 0);
+    },
+    planter: (s, pose) => {
+      this.put('s:planter', pose, 0, pose.y, 0, 0);
+      const growth = s.find(PlanterBehavior)?.growth ?? -1;
+      if (growth < 0) return;
+      for (let i = 0; i < 8; i++) this.put('s:crop', pose, -0.66 + (i % 4) * 0.44, 0.2, i < 4 ? -0.18 : 0.2, i * 1.7, this.solid, 0, 0.25 + growth * 1.15);
+    },
+  };
+
+  /** Posa un modello in coordinate locali della struttura. */
+  private put(id: string, pose: Pose, dx: number, dy: number, dz: number, turn: number, batch = this.solid, roll = 0, scale = 1): void {
+    this.quaternion.setFromEuler(this.spin.set(pose.tilt, pose.turn, pose.tilt * 0.6));
+    this.matrix.compose(ORIGIN.set(pose.x, 0, pose.z), this.quaternion, ONE);
+    this.quaternion.setFromEuler(this.spin.set(0, turn, roll));
+    this.local.compose(OFFSET.set(dx, dy, dz), this.quaternion, SCALE.setScalar(scale));
+    batch.push(id, this.matrix.multiply(this.local), undefined, pose.glow, pose.damage, pose.flash);
+  }
+}
+const ORIGIN = new THREE.Vector3();
+const OFFSET = new THREE.Vector3();
+const SCALE = new THREE.Vector3(1, 1, 1);
+const ONE = new THREE.Vector3(1, 1, 1);

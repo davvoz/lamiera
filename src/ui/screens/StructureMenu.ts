@@ -1,0 +1,88 @@
+import type { BuildMode, Handling } from '../../app/BuildMode';
+import type { GameContext } from '../../app/GameContext';
+import type { Structure } from '../../domain/model/Structure';
+import type { HandlingProblem } from '../../domain/systems/Building';
+import { text } from '../../i18n';
+import type { Glyph } from '../kit/glyphs';
+import { C } from '../kit/theme';
+import type { Box, Ui } from '../kit/Ui';
+import { costRow, gainRow, tabs } from '../kit/widgets';
+
+interface Entry { action: Handling; glyph: Glyph; color: string; problem: HandlingProblem | null }
+const LOOKS: readonly [Handling, Glyph, string][] = [['relocate', 'relocate', C.cream], ['rotate', 'rotate', C.amber], ['repair', 'hammer', C.green], ['dismantle', 'demolish', C.red]];
+const WIDTH = 290;
+const ROW = 52;
+const PAD = 20;
+/** Materiali per riga in ciò che si recupera. */
+const PER_ROW = 3;
+/** Distanza dall'oggetto, che deve restare in vista mentre lo si gira. */
+const GAP = 80;
+
+/** Menu accanto alla struttura cliccata: tutto ciò che se ne può fare, a portata di mouse. */
+export class StructureMenu {
+  private shown: Structure | null = null;
+
+  /** `floor`: la quota sotto la quale comincia il cassetto della costruzione. */
+  draw(ui: Ui, game: GameContext, floor: number): void {
+    const { build, world } = game;
+    const { chosen } = build;
+    // Il clic che lo apre non deve premere anche un suo pulsante.
+    const fresh = chosen !== this.shown;
+    this.shown = chosen;
+    if (!chosen || fresh) return;
+    const entries = this.entries(game, chosen);
+    const problems = reasons(entries);
+    const layers = build.stack.length > 1 ? 54 : 0;
+    const damaged = entries.some(({ action }) => action === 'repair');
+    const gains = Object.entries(world.building.refund(chosen));
+    const gainRows = Math.ceil(gains.length / PER_ROW);
+    const box = this.place(ui, game, floor, 92 + layers + entries.length * ROW + problems.length * 26 + (gainRows > 0 ? 28 + gainRows * 34 : 0));
+    ui.plate(box);
+    ui.text(text.structure[chosen.defId][0], box.x + PAD, box.y + 30, { size: 22, weight: 700, color: C.amber, max: WIDTH - PAD * 2 - 40 });
+    ui.bar({ x: box.x + PAD, y: box.y + 52, w: WIDTH - PAD * 2, h: 10 }, chosen.hp / chosen.def.hp, C.green);
+    if (layers) this.drawLayers(ui, build, chosen, box.x + PAD, box.y + 76);
+    let y = box.y + 76 + layers;
+    entries.forEach((entry) => { this.drawEntry(ui, build, entry, { x: box.x + PAD, y, w: WIDTH - PAD * 2, h: ROW - 6 }); y += ROW; });
+    if (damaged) costRow(ui, world.building.repairCost(chosen), world.crafting.stock(), box.x + 158, y - ROW * 2 + 23, 28);
+    problems.forEach((reason) => { ui.text(reason, box.x + PAD, y + 12, { size: 18, weight: 600, color: C.red, max: WIDTH - PAD * 2 }); y += 26; });
+    if (gainRows > 0) ui.text(text.ui.gains, box.x + PAD, y + 12, { size: 17, color: C.muted });
+    for (let row = 0; row < gainRows; row++) gainRow(ui, Object.fromEntries(gains.slice(row * PER_ROW, (row + 1) * PER_ROW)), box.x + PAD, y + 42 + row * 34, 28);
+    if (ui.button({ x: box.x + WIDTH - 52, y: box.y + 12, w: 34, h: 34 }, '×', { size: 24, color: C.plateLight })) build.cancel();
+  }
+
+  /** Le voci che hanno senso: una rovina si può solo smontare, un oggetto sano non si ripara. */
+  private entries({ build, world }: GameContext, chosen: Structure): Entry[] {
+    return LOOKS.map(([action, glyph, color]) => ({ action, glyph, color, problem: build.problemOf(world.building, action, chosen) }))
+      .filter(({ action, problem }) => problem !== 'ruin' && (action !== 'repair' || chosen.hp < chosen.def.hp));
+  }
+
+  private place(ui: Ui, game: GameContext, floor: number, h: number): Box {
+    const at = game.locate(game.build.anchor.x, 0.6, game.build.anchor.y);
+    const right = at.x + GAP + WIDTH < ui.w - 12;
+    return { x: Math.max(12, right ? at.x + GAP : at.x - GAP - WIDTH), y: Math.max(12, Math.min(at.y - h / 2, floor - h)), w: WIDTH, h };
+  }
+
+  private drawLayers(ui: Ui, build: BuildMode, chosen: Structure, x: number, y: number): void {
+    const width = (WIDTH - PAD * 2 - 8 * (build.stack.length - 1)) / build.stack.length;
+    const picked = tabs(ui, x, y, build.stack.map(({ def: { layer } }) => [layer, text.layer[layer]]), chosen.def.layer, width);
+    const next = build.stack.find(({ def }) => def.layer === picked);
+    if (next && next !== chosen) build.focus(next);
+  }
+
+  private drawEntry(ui: Ui, build: BuildMode, { action, glyph, color, problem }: Entry, row: Box): void {
+    const enabled = problem === null;
+    if (ui.cell(row, { enabled }) && enabled) build.act(action);
+    ui.glyph(glyph, row.x + 28, row.y + row.h / 2, 28, color, enabled ? 1 : 0.4);
+    ui.text(text.handling[action], row.x + 56, row.y + row.h / 2 + 1, { size: 21, weight: 600, alpha: enabled ? 1 : 0.45 });
+  }
+}
+
+/** Perché certe voci sono spente. Se riguarda solo alcune, dice quali: le altre si possono usare. */
+function reasons(entries: readonly Entry[]): string[] {
+  const problems = [...new Set(entries.map(({ problem }) => problem))].filter((p) => p !== null);
+  return problems.map((problem) => {
+    const blocked = entries.filter((entry) => entry.problem === problem);
+    const reason = text.problem[problem];
+    return blocked.length === entries.length ? reason : `${blocked.map(({ action }) => text.handling[action]).join(', ')}: ${reason.charAt(0).toLowerCase()}${reason.slice(1)}`;
+  });
+}

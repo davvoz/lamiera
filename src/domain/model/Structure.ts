@@ -1,0 +1,47 @@
+import { STRUCTURES } from '../../config/structures';
+import type { StructureDef } from '../../config/types';
+import { createBehavior } from '../behaviors/registry';
+import type { Behavior } from '../behaviors/Behavior';
+import type { Rect } from '../core/math';
+
+export function footprint(def: StructureDef, x: number, y: number, rot: number): Rect {
+  const [w, h] = def.size;
+  return rot % 2 === 0 ? { x, y, w, h } : { x, y, w: h, h: w };
+}
+
+export class Structure {
+  readonly def: StructureDef;
+  private area: Rect;
+  private quarter: number;
+  private byHand = false;
+  readonly behaviors: readonly Behavior[];
+  hp: number;
+  on = true;
+  powered = false;
+  constructor(readonly id: number, readonly defId: string, x: number, y: number, rot: number, readonly wild = false) {
+    this.def = STRUCTURES[defId];
+    this.quarter = rot;
+    this.area = footprint(this.def, x, y, rot);
+    this.hp = this.def.hp;
+    this.behaviors = (this.def.behaviors ?? []).map((config) => createBehavior(this, config));
+  }
+  get rect(): Rect { return this.area; }
+  /** Quarti di giro, 0..3. */
+  get rot(): number { return this.quarter; }
+  /** Un pezzo di muro girato a mano non segue più i vicini. */
+  get turned(): boolean { return this.byHand; }
+  /** Solo `World.relocateStructure` la usa: anche le griglie devono saperlo. */
+  settle(x: number, y: number, rot: number, turned: boolean): void {
+    this.quarter = rot;
+    this.byHand = turned;
+    this.area = footprint(this.def, x, y, rot);
+  }
+  get x(): number { return this.rect.x + this.rect.w / 2; }
+  get y(): number { return this.rect.y + this.rect.h / 2; }
+  /** Acceso, alimentato e con il fuoco vivo, per ciò che ne ha bisogno. */
+  get active(): boolean { return this.on && (this.def.watts === undefined || this.powered) && this.behaviors.every((b) => b.sustains); }
+  get solid(): boolean { return this.def.solid && this.behaviors.every((b) => b.blocks); }
+  find<T extends Behavior>(type: abstract new (...args: never[]) => T): T | undefined {
+    return this.behaviors.find((behavior): behavior is T => behavior instanceof type);
+  }
+}
