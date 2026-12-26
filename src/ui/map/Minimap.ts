@@ -22,7 +22,7 @@ export class Minimap {
     drawMap(ui, world, { box, centre: world.player, scale: box.w / SPAN, yaw: game.viewYaw }, 24);
     if (!calm) return;
     ui.rect({ x: box.x + box.w - 26, y: box.y + box.h - 26, w: 22, h: 22 }, C.night, 4, 0.8);
-    ui.text('M', box.x + box.w - 15, box.y + box.h - 14, { size: 17, weight: 700, align: 'center', color: C.amber });
+    ui.text('M', box.x + box.w - 15, box.y + box.h - 14, { size: 18, weight: 700, align: 'center', color: C.amber });
     if (ui.over(plate)) ui.tooltip(text.map.open, [fill(text.map.spare, { n: world.cartography.spare })]);
     if (ui.clicked(plate)) game.toggleMap();
   }

@@ -62,6 +62,9 @@ export class GameView {
     this.icons = new IconForge(this.stage.renderer, this.models, scene.environment);
   }
 
+  /** How much of the characters is ready, from 0 to 1. */
+  get loaded(): number { return this.characters.loaded; }
+
   /** Attaches a new or loaded world. */
   bind(world: World): void {
     this.world = world;

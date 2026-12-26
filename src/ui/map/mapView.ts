@@ -72,7 +72,7 @@ function drawPlayer(ui: Ui, at: Point, angle: number, size: number): void {
 function drawNorth(ui: Ui, frame: MapFrame): void {
   const at = keepInside(frame, toMap(frame, { x: frame.centre.x, y: frame.centre.y - 1e4 }), 15);
   ui.rect({ x: at.x - 11, y: at.y - 11, w: 22, h: 22 }, C.night, 11, 0.8);
-  ui.text(text.map.north, at.x, at.y + 1, { size: 17, weight: 700, align: 'center', color: C.amber });
+  ui.text(text.map.north, at.x, at.y + 1, { size: 18, weight: 700, align: 'center', color: C.amber });
 }
 
 /** Sheet, markers, north and player. */

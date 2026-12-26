@@ -1,4 +1,5 @@
 import { BUILDING, SAVE } from '../config/balance';
+import { OBJECTIVES } from '../config/objectives';
 import { AIM, CLICK_DANGER, TOUCH_HEIGHTS } from '../config/controls';
 import { ITEMS } from '../config/items';
 import type { VitalId } from '../config/types';
@@ -11,6 +12,7 @@ import type { Interaction } from '../domain/systems/Interaction';
 import { World } from '../domain/World';
 import { WorldGenerator } from '../domain/WorldGenerator';
 import { fill, gearName, itemName, text } from '../i18n';
+import type { Platform } from '../infra/platform/Platform';
 import type { SaveRepository, SlotSummary } from '../infra/SaveRepository';
 import { C } from '../ui/kit/theme';
 import { Ui } from '../ui/kit/Ui';
@@ -20,6 +22,7 @@ import { BuildPanel } from '../ui/screens/BuildPanel';
 import { CraftScreen } from '../ui/screens/CraftScreen';
 import { headcountLabel, sidesLabel } from '../ui/screens/HordePanel';
 import { bestFor, Hud } from '../ui/screens/Hud';
+import { LoadingScreen } from '../ui/screens/LoadingScreen';
 import { MapScreen } from '../ui/screens/MapScreen';
 import { MiniGameScreen } from '../ui/screens/MiniGameScreen';
 import { NightReportScreen } from '../ui/screens/NightReportScreen';
@@ -28,6 +31,7 @@ import type { GameView } from '../view/GameView';
 import { BuildMode, type Handling } from './BuildMode';
 import type { GameContext } from './GameContext';
 import type { Input } from './Input';
+import type { LanguageChoice } from './LanguageChoice';
 import { PointerOrders } from './PointerOrders';
 import { ViewTurn } from './ViewTurn';
 
@@ -35,6 +39,9 @@ const STEP = 1 / 60;
 const MAX_STEPS = 60;
 const HANDLING_KEYS = ['relocate', 'rotate', 'dismantle'] as const satisfies readonly Handling[];
 const TONES = { info: C.cream, good: C.green, warn: C.amber, bad: C.red } as const;
+
+/** What the game needs from outside: where it runs, what it keeps. */
+export interface Services { readonly platform: Platform; readonly saves: SaveRepository; readonly language: LanguageChoice }
 
 /** Connects domain, view, interface and audio. The rules of the game do not live here. */
 export class GameController implements GameContext {
@@ -47,19 +54,27 @@ export class GameController implements GameContext {
   private readonly audio = new AudioEngine();
   private readonly sounds = new SoundDirector(this.audio);
   private readonly ui: Ui;
-  private screen: Screen | null = new TitleScreen();
+  private screen: Screen | null = new LoadingScreen();
   private playing = false;
   /** The current click started on the world, not on a button. */
   private worldPress = false;
   /** The slot of the game in progress. */
   private slot = 0;
   private sinceSuspend = 0;
+  private readonly platform: Platform;
+  private readonly saves: SaveRepository;
+  private readonly language: LanguageChoice;
 
-  constructor(private readonly view: GameView, uiCanvas: HTMLCanvasElement, private readonly input: Input, private readonly saves: SaveRepository) {
+  constructor(private readonly view: GameView, uiCanvas: HTMLCanvasElement, private readonly input: Input, { platform, saves, language }: Services) {
+    this.platform = platform;
+    this.saves = saves;
+    this.language = language;
     this.ui = new Ui(uiCanvas, input, view.icons);
     this.pointer = new PointerOrders(view);
     this.ui.onPress = () => this.audio.play('click');
     input.anyGesture = () => this.audio.start();
+    platform.onMute((muted) => { this.audio.muted = muted; });
+    platform.onSaveFailure(() => this.say(text.message.saveFailed, 'bad'));
     this.adopt(this.titleWorld());
   }
 
@@ -78,6 +93,8 @@ export class GameController implements GameContext {
   get slots(): readonly (SlotSummary | null)[] { return this.saves.slots; }
   get volume(): number { return this.audio.volume; }
   set volume(v: number) { this.audio.volume = v; }
+  get loaded(): number { return this.view.loaded; }
+  switchLanguage(): void { this.language.next(); }
 
   resize(width: number, height: number, ratio: number): void {
     this.view.stage.resize(width, height, ratio);
@@ -100,7 +117,11 @@ export class GameController implements GameContext {
     events.on('zombieHit', ({ zombie, damage }) => this.hud.pop(String(Math.round(damage)), zombie.x, zombie.y, C.amber));
     events.on('assembled', ({ gear }) => this.say(fill(text.message.assembled, { name: gearName(gear) }), 'good'));
     events.on('gearBroken', ({ gear }) => this.say(fill(text.message.gearBroken, { name: gearName(gear) }), 'bad'));
-    events.on('objective', ({ id }) => this.say(fill(text.message.objective, { name: text.objective[id][0] }), 'good'));
+    events.on('objective', ({ id }) => {
+      this.say(fill(text.message.objective, { name: text.objective[id][0] }), 'good');
+      this.reportProgress();
+      if (OBJECTIVES.find((goal) => goal.id === id)?.milestone) this.platform.celebrate();
+    });
     events.on('activityDone', ({ gain }) => this.say(fill(text.message.activity, { gain }), 'good'));
     events.on('weather', ({ state }) => this.say(text.message[state]));
     events.on('dryFire', () => this.say(fill(text.message.dry, { ammo: itemName(world.player.gear?.ammo ?? '') }), 'warn'));
@@ -137,6 +158,19 @@ export class GameController implements GameContext {
     previous?.close?.(this);
     if (screen) this.build.exit();
   }
+  enter(): void {
+    this.platform.loadingStop();
+    this.reportProgress();
+    if (this.slots.some((slot) => slot !== null)) { this.open(new TitleScreen()); return; }
+    // The new world is already there, behind the loading screen.
+    this.startPlaying();
+    this.save();
+  }
+  /** The furthest game counts. */
+  private reportProgress(): void {
+    const reached = Math.max(this.world.objectives.index, ...this.slots.map((slot) => slot?.goals ?? 0));
+    this.platform.reportProgress(Math.floor((reached / OBJECTIVES.length) * 100));
+  }
   startPlaying(): void {
     this.playing = true;
     this.open(null);
@@ -160,6 +194,7 @@ export class GameController implements GameContext {
   sound(id: string): void {
     if (id === 'menu:craft') this.open(new CraftScreen());
     else if (id === 'menu:bag') this.open(new BagScreen());
+    else if (id === 'menu:pause') this.open(new PauseScreen());
     else this.audio.play(id);
   }
   locate(x: number, height: number, y: number): Point {
@@ -229,6 +264,7 @@ export class GameController implements GameContext {
     const paused = this.screen?.pauses === true;
     this.steer(dt);
     if (!paused) this.simulate(dt);
+    this.platform.gameplay(this.playing && !paused && this.world.player.alive);
     this.updateBuild();
     this.view.update(dt, { building: this.build.active, roofs: this.build.active && this.build.working === 'roof', lead: { x: this.playing ? 0 : -4, y: 0 } });
     this.view.render();
@@ -259,9 +295,7 @@ export class GameController implements GameContext {
   private handleKeys(dt: number): void {
     if (!this.playing || !this.world.player.alive) return;
     const { input } = this;
-    const idle = !this.screen && !this.build.active;
-    if (input.wasPressed('menu') && idle) this.open(new PauseScreen());
-    else if (input.wasPressed('menu') || input.wasPressed('back') || (this.screen && input.mouse.right)) this.goBack();
+    if (input.wasPressed('back') || (this.screen && input.mouse.right)) this.goBack();
     if (input.wasPressed('pause')) this.toggle(PauseScreen, () => new PauseScreen());
     if (this.screen instanceof MiniGameScreen) return;
     this.menuKeys();

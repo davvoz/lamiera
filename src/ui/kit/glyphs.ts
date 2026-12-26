@@ -13,6 +13,7 @@ const disc = (c: CanvasRenderingContext2D, x: number, y: number, r: number): voi
 
 /** Vector symbols in a box from -10 to 10. */
 export const GLYPHS = {
+  pause: (c) => { for (const x of [-7, 2]) c.fillRect(x, -8, 5, 16); },
   health: (c) => {
     c.beginPath();
     c.moveTo(0, 8);

@@ -24,10 +24,14 @@ export function gainRow(ui: Ui, gain: Cost, x: number, y: number, size = 40): vo
   });
 }
 
-/** Central window with title and close button. Returns the usable area and whether it was closed. */
-export function dialog(ui: Ui, w: number, h: number, title: string, closeLabel = '×'): { area: Box; closed: boolean } {
+/** Air around a window that fills the screen. */
+const MARGIN = 8;
+
+/** Central window with title and close button, as large as asked if the screen allows it. Returns the usable area and whether it was closed. */
+export function dialog(ui: Ui, wanted: number, tall: number, title: string, closeLabel = '×'): { area: Box; closed: boolean } {
   ui.rect({ x: 0, y: 0, w: ui.w, h: ui.h }, '#0d0907', 0, 0.5);
   ui.block({ x: 0, y: 0, w: ui.w, h: ui.h });
+  const [w, h] = [Math.min(wanted, ui.w - MARGIN * 2), Math.min(tall, ui.h - MARGIN * 2)];
   const box = { x: (ui.w - w) / 2, y: (ui.h - h) / 2, w, h };
   ui.plate(box);
   ui.text(title, box.x + 40, box.y + 46, { size: 36, font: 'display' });
@@ -35,10 +39,10 @@ export function dialog(ui: Ui, w: number, h: number, title: string, closeLabel =
   return { area: { x: box.x + 36, y: box.y + 88, w: w - 72, h: h - 120 }, closed };
 }
 
-export function tabs<T extends string>(ui: Ui, x: number, y: number, entries: readonly [T, string][], current: T, width = 170): T {
+export function tabs<T extends string>(ui: Ui, x: number, y: number, entries: readonly [T, string][], current: T, width = 170, size = 20): T {
   let chosen = current;
   entries.forEach(([id, label], i) => {
-    if (ui.button({ x: x + i * (width + 8), y, w: width, h: 44 }, label, { active: id === current, size: 20, color: C.plateLight })) chosen = id;
+    if (ui.button({ x: x + i * (width + 8), y, w: width, h: 44 }, label, { active: id === current, size, color: C.plateLight })) chosen = id;
   });
   return chosen;
 }

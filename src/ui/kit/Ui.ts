@@ -94,6 +94,12 @@ export class Ui {
     lines.forEach((line, i) => this.text(line, x, y + i * step, style));
     return lines.length * step;
   }
+  /** A short name around `y`: on two lines, rather than squeezed, if one is not enough. */
+  caption(value: string, x: number, y: number, width: number, style: TextStyle = {}): void {
+    const lines = this.wrap(value, width, style);
+    const step = (style.size ?? 20) * 1.05;
+    lines.forEach((line, i) => this.text(line, x, y + (i - (lines.length - 1) / 2) * step, { ...style, align: 'center', max: width }));
+  }
   private wrap(value: string, width: number, style: TextStyle): string[] {
     this.ctx.font = `${style.weight ?? 500} ${style.size ?? 20}px ${BODY}`;
     const lines: string[] = [];

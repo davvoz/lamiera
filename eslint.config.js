@@ -7,7 +7,7 @@ import tseslint from 'typescript-eslint';
 const OUTER_LAYERS = ['**/view/**', '**/ui/**', '**/app/**', '**/infra/**', '**/audio/**', '**/i18n/**', 'three', 'three/*'];
 
 export default defineConfig(
-  { ignores: ['dist', 'node_modules', 'tools', '.github'] },
+  { ignores: ['dist', 'dist-crazygames', 'node_modules', 'tools', '.github'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   sonarjs.configs.recommended,

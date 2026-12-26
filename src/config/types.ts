@@ -131,4 +131,5 @@ export interface HordeKindDef {
   readonly boss?: string;
   readonly weather?: { readonly state: 'fog' | 'rain'; readonly hours: number };
 }
-export interface ObjectiveDef { readonly id: string; readonly on: string; readonly match?: string; readonly count: number }
+/** `milestone`: rare and hard-won, worth telling the site that hosts the game. */
+export interface ObjectiveDef { readonly id: string; readonly on: string; readonly match?: string; readonly count: number; readonly milestone?: boolean }

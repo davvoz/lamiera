@@ -11,7 +11,7 @@ export const OBJECTIVES: readonly ObjectiveDef[] = [
   { id: 'workbench', on: 'placed', match: 'workbench', count: 1 },
   { id: 'spikes', on: 'placed', match: 'spikes', count: 4 },
   { id: 'crossbow', on: 'assembled', match: 'ranged', count: 1 },
-  { id: 'horde', on: 'hordeEnd', count: 1 },
+  { id: 'horde', on: 'hordeEnd', count: 1, milestone: true },
   { id: 'fun', on: 'activityDone', count: 1 },
   { id: 'water', on: 'placed', match: 'raincollector', count: 1 },
   { id: 'garden', on: 'placed', match: 'planter', count: 2 },
@@ -19,5 +19,5 @@ export const OBJECTIVES: readonly ObjectiveDef[] = [
   { id: 'radio', on: 'placed', match: 'radio', count: 1 },
   { id: 'computer', on: 'placed', match: 'computer', count: 1 },
   { id: 'turret', on: 'placed', match: 'turret', count: 1 },
-  { id: 'jacuzzi', on: 'placed', match: 'hottub', count: 1 },
+  { id: 'jacuzzi', on: 'placed', match: 'hottub', count: 1, milestone: true },
 ];

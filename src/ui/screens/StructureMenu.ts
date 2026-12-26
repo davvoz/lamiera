@@ -10,7 +10,7 @@ import { costRow, gainRow, tabs } from '../kit/widgets';
 
 interface Entry { action: Handling; glyph: Glyph; color: string; problem: HandlingProblem | null }
 const LOOKS: readonly [Handling, Glyph, string][] = [['relocate', 'relocate', C.cream], ['rotate', 'rotate', C.amber], ['repair', 'hammer', C.green], ['dismantle', 'demolish', C.red]];
-const WIDTH = 290;
+const WIDTH = 330;
 const ROW = 52;
 const PAD = 20;
 /** Materials per row in what is recovered. */
@@ -45,7 +45,7 @@ export class StructureMenu {
     entries.forEach((entry) => { this.drawEntry(ui, build, entry, { x: box.x + PAD, y, w: WIDTH - PAD * 2, h: ROW - 6 }); y += ROW; });
     if (damaged) costRow(ui, world.building.repairCost(chosen), world.crafting.stock(), box.x + 158, y - ROW * 2 + 23, 28);
     problems.forEach((reason) => { ui.text(reason, box.x + PAD, y + 12, { size: 18, weight: 600, color: C.red, max: WIDTH - PAD * 2 }); y += 26; });
-    if (gainRows > 0) ui.text(text.ui.gains, box.x + PAD, y + 12, { size: 17, color: C.muted });
+    if (gainRows > 0) ui.text(text.ui.gains, box.x + PAD, y + 12, { size: 18, color: C.muted });
     for (let row = 0; row < gainRows; row++) gainRow(ui, Object.fromEntries(gains.slice(row * PER_ROW, (row + 1) * PER_ROW)), box.x + PAD, y + 42 + row * 34, 28);
     if (ui.button({ x: box.x + WIDTH - 52, y: box.y + 12, w: 34, h: 34 }, '×', { size: 24, color: C.plateLight })) build.cancel();
   }
@@ -64,7 +64,7 @@ export class StructureMenu {
 
   private drawLayers(ui: Ui, build: BuildMode, chosen: Structure, x: number, y: number): void {
     const width = (WIDTH - PAD * 2 - 8 * (build.stack.length - 1)) / build.stack.length;
-    const picked = tabs(ui, x, y, build.stack.map(({ def: { layer } }) => [layer, text.layer[layer]]), chosen.def.layer, width);
+    const picked = tabs(ui, x, y, build.stack.map(({ def: { layer } }) => [layer, text.layer[layer]]), chosen.def.layer, width, 18);
     const next = build.stack.find(({ def }) => def.layer === picked);
     if (next && next !== chosen) build.focus(next);
   }

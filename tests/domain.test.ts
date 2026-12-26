@@ -737,6 +737,22 @@ describe('vita quotidiana', () => {
 });
 
 describe('mondo e salvataggio', () => {
+  it('si cammina e si ha fame allo stesso modo a 30, 60, 144 e 165 Hz', () => {
+    const after = [30, 60, 144, 165].map((rate) => {
+      const world = empty();
+      const from = world.player.x;
+      world.player.intent.moveX = 1;
+      // As in GameController: whole steps that fill the frame, never longer than about 1/60 s.
+      const steps = Math.max(1, Math.ceil(60 / rate - 0.1));
+      for (let frame = 0; frame < rate * 3; frame++) for (let i = 0; i < steps; i++) world.step(1 / rate / steps);
+      return { walked: world.player.x - from, hunger: world.player.vitals.hunger };
+    });
+    after.forEach(({ walked, hunger }) => {
+      expect(walked).toBeGreaterThan(5);
+      expect(Math.abs(walked / after[1].walked - 1)).toBeLessThan(0.02);
+      expect(hunger).toBeCloseTo(after[1].hunger, 1);
+    });
+  });
   it('ogni seme dà una partenza libera con risorse vicine', () => {
     for (const seed of [1, 22, 333, 4444, 55555]) {
       const world = new WorldGenerator(seed).generate();

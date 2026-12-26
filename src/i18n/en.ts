@@ -5,7 +5,7 @@ export const en: Dictionary = {
   item: {
     wood: 'Wood', scrap: 'Scrap', rubble: 'Rubble', cloth: 'Cloth', plastic: 'Plastic', glass: 'Glass', electronics: 'Electronics', chem: 'Chemicals', fuel: 'Gasoline', seeds: 'Seeds',
     nails: 'Nails', rope: 'Rope', sheet: 'Sheet metal', pipe: 'Pipe', gear: 'Gear', circuit: 'Circuit', battery: 'Battery',
-    dirtywater: 'Dirty water', water: 'Clean water', can: 'Canned food', veg: 'Vegetables', stew: 'Hot stew', coffee: 'Coffee', beans: 'Coffee beans', moonshine: 'Moonshine',
+    dirtywater: 'Dirty water', water: 'Clean water', can: 'Canned food', veg: 'Vegetables', stew: 'Hot stew', coffee: 'Coffee', beans: 'Coffee beans', moonshine: 'Calming tea',
     bandage: 'Bandage', medkit: 'Medkit', bolt: 'Bolts', shell: 'Shells', map: 'Map', marker: 'Marker',
   },
   itemNote: { rubble: 'Click a ruined wall or a pile of stones.', map: 'Keep it in your bag to see the minimap. M opens it full size.', marker: 'Pin it on the full-size map (M).' },
@@ -15,7 +15,7 @@ export const en: Dictionary = {
     place: 'Click: pin a marker', change: 'Click a marker: change its symbol', remove: 'Right click: take it back', none: 'None left: make more under Craft',
     legend: { mine: 'Built by you', ruin: 'Ruins', tree: 'Trees', wreck: 'Cars, crates, scrap', road: 'Road' },
   },
-  recipe: { soup: 'Canned stew', sheetx: 'Sheet metal batch', pyrolysis: 'Gasoline from plastic', biofuel: 'Biofuel', moonshine: 'Moonshine' },
+  recipe: { soup: 'Canned stew', sheetx: 'Sheet metal batch', pyrolysis: 'Gasoline from plastic', biofuel: 'Biofuel', moonshine: 'Calming tea' },
   station: { campfire: 'Fire', workbench: 'Workbench', forge: 'Forge', ebench: 'Electronics bench', chem: 'Chemistry bench' },
   category: { build: 'Structure', defense: 'Defense', power: 'Power', living: 'Living', work: 'Workshop', leisure: 'Leisure', decor: 'Decor' },
   structure: {
@@ -32,7 +32,7 @@ export const en: Dictionary = {
     campfire: ['Campfire', 'Warms, cooks, keeps you company. Feed it wood.'], stove: ['Stove', 'Cooks indoors and burns slowly.'], bedroll: ['Sleeping bag', 'Better than bare ground.'], bed: ['Bed', 'Sleeping in one is almost a memory.'],
     raincollector: ['Rain collector', 'Fills up when it rains, if left outdoors.'], well: ['Hand pump well', 'Dirty water, but it never runs out.'], purifier: ['Water purifier', 'Pour in dirty water, collect clean water.'], planter: ['Garden bed', 'Seeds, water and patience.'],
     crate: ['Crate', 'If it is close, building and crafting use what is inside.'], locker: ['Armored locker', 'Twice the space, three times the peace of mind.'],
-    workbench: ['Workbench', 'Sheet metal, pipes, bolts and better weapon parts.'], forge: ['Forge', 'Gears, glass, sheet metal in batches.'], ebench: ['Electronics bench', 'Circuits and batteries.'], chembench: ['Chemistry bench', 'Shells, medicine, gasoline. And some moonshine.'],
+    workbench: ['Workbench', 'Sheet metal, pipes, bolts and better weapon parts.'], forge: ['Forge', 'Gears, glass, sheet metal in batches.'], ebench: ['Electronics bench', 'Circuits and batteries.'], chembench: ['Chemistry bench', 'Shells, medicine, gasoline. And a tea for the nerves.'],
     radio: ['Radio', 'Music while the power lasts. Warns of hordes too.'], computer: ['Computer', 'There is still one game installed.'], arcade: ['Arcade cabinet', 'One eternal coin. Draws eyes, and not only eyes.'], guitar: ['Guitar', 'Three chords and the truth.'],
     couch: ['Couch', 'Sit down without watching the door.'], bookshelf: ['Bookshelf', 'Stories from when the world was whole.'], punchbag: ['Punching bag', 'This one doesn’t hit back.'], dartboard: ['Dartboard', 'Bullseye every time, from memory.'],
     bbq: ['Grill', 'Sunday, if there were still Sundays.'], telescope: ['Telescope', 'At night, the stars haven’t changed.'], hottub: ['Hot tub', 'Tires, a tarp and a pump. Pure luxury.'],
@@ -92,11 +92,11 @@ export const en: Dictionary = {
     damaged: 'Pieces to repair: {n}', close: 'Back to work',
   },
   ui: {
-    title: 'LAMIERA', tagline: 'Build. Hold out. Enjoy the evening.', newGame: 'New game', newGameHint: 'Saves itself at every dawn', slotInfo: '{kills} killed · dawn saved on {when}', slotResume: '{kills} killed · pick up where you left off', erase: 'Delete', eraseSure: 'Sure?', toTitle: 'Back to title', toTitleSure: 'Lose everything since last dawn?', day: 'Day {n}', horde: 'Horde in {h} h', hordeNow: 'HORDE NOW', hordeSize: 'about {n}', hordeCount: '{n} coming', hordeLeft: '{n} left', askRadio: 'Listen to a working radio to learn who is coming', and: ' AND ', noise: 'Noise', power: 'Power {a}/{b} W',
-    sheltered: 'Sheltered', indoors: 'Indoors', outdoors: 'Outdoors', build: 'Build', craft: 'Craft', bag: 'Bag', help: 'Controls', recipes: 'Recipes', invent: 'Inventions', make: 'Craft', assemble: 'Assemble', needs: 'Needs: {s}', weight: '{a} / {b} kg', gears: 'Tools and weapons',
+    title: 'LAMIERA', language: 'Language: English', tagline: 'Build. Hold out. Enjoy the evening.', newGame: 'New game', newGameHint: 'Saves itself at every dawn', slotInfo: '{kills} killed · dawn saved on {when}', slotResume: '{kills} killed · pick up where you left off', erase: 'Delete', eraseSure: 'Sure?', toTitle: 'Back to title', toTitleSure: 'Lose everything since last dawn?', day: 'Day {n}', horde: 'Horde in {h} h', hordeNow: 'HORDE NOW', hordeSize: 'about {n}', hordeCount: '{n} coming', hordeLeft: '{n} left', askRadio: 'Listen to a working radio to learn who is coming', and: ' AND ', noise: 'Noise', power: 'Power {a}/{b} W',
+    sheltered: 'Sheltered', indoors: 'Indoors', outdoors: 'Outdoors', build: 'Build', craft: 'Craft', bag: 'Bag', help: 'Pause, controls, language', recipes: 'Recipes', invent: 'Inventions', make: 'Craft', assemble: 'Assemble', needs: 'Needs: {s}', weight: '{a} / {b} kg', gears: 'Tools and weapons',
     use: 'Click: use', drop: 'Right click: drop', move: 'Click: move · Right: all', deposit: 'Store materials', dead: 'YOU DIDN’T MAKE IT', deadStats: 'Day {day} · {kills} dead put down', dawnRetry: 'Retry from dawn', place: 'Click: build', dragHint: 'Drag to build a row', turnLater: 'Snaps to nearby walls by itself', mendAll: 'Repair all (T)', dropClick: 'Click: place here', carry: 'Right click: walk', cancel: 'Cancel', gains: 'Dismantling gives back', pickHint: 'Click something you built to move, rotate or dismantle it', buildHelp: 'How it works', buildNew: 'To build: click a piece here on the left, then the ground.', buildOld: 'To change what is already there: click it and pick from the menu.',
-    fists: 'Bare hands', interest: 'interest {n}%', sleeping: 'You are asleep. Move to wake up', queue: 'In progress', score: 'Score {n}', essentials: 'Controls', optional: 'Optional: clicking is enough', minigameExit: 'Right click or Q: quit', paused: 'Paused', snake: 'SNAKE.EXE', breaker: 'WALLBREAKER', arrows: 'WASD to move', volume: 'Volume', effect: 'Effect', beauty: 'Beauty', watts: '{n} W', hp: 'Toughness {n}', close: 'Close', click: 'Click to continue',
+    fists: 'Bare hands', interest: 'interest {n}%', sleeping: 'You are asleep. Move to wake up', queue: 'In progress', score: 'Score {n}', essentials: 'Controls', optional: 'Optional: clicking is enough', minigameExit: 'Right click or Q: quit', paused: 'Paused', snake: 'SNAKE.EXE', breaker: 'WALLBREAKER', arrows: 'WASD to move', volume: 'Volume', effect: 'Effect', beauty: 'Beauty', watts: '{n} W', hp: 'Toughness {n}', close: 'Close', bootFailed: 'The game could not start. Reload the page to try again.', click: 'Click to continue',
   },
-  controls: [['Right', 'Go there, use or attack what you click'], ['Right ×2', 'Run there'], ['Left', 'Use, or strike toward the mouse'], ['Space', 'Dodge'], ['F', 'Torch'], ['Wheel', 'Zoom; hold it to turn the view'], ['Esc', 'Pause and controls']],
+  controls: [['Right', 'Go there, use or attack what you click'], ['Right ×2', 'Run there'], ['Left', 'Use, or strike toward the mouse'], ['Space', 'Dodge'], ['F', 'Torch'], ['Wheel', 'Zoom; hold it to turn the view'], ['P', 'Pause and controls']],
   shortcuts: [['WASD', 'Walk; hold Shift to run'], ['E  /  G', 'Use what is next to you'], ['1 – 6', 'Equip'], ['7  8  9', 'Eat, drink, heal'], ['B  C  I', 'Build, craft, bag'], ['M', 'Map and markers'], ['T', 'Repair the whole shelter'], ['Z  X', 'Turn the view'], ['V  R  Del', 'Building: move, rotate, dismantle']],
 };

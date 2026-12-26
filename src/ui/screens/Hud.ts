@@ -20,6 +20,10 @@ interface Notice { text: string; color: string; age: number; big: boolean }
 const ROW = 40;
 /** Half width, at the foot of the object, of the area leading to the entries. */
 const FOOT = 40;
+/** Bottom row: the needs on the left, the menu buttons on the right, and between them the cells, which shrink in narrow windows. */
+const VITALS_BOX = { x: 24, w: 300, h: 190 } as const;
+const MENU = { step: 92, w: 84, h: 86, count: 4 } as const;
+const HOTBAR = { cell: 78, gap: 8, split: 24, margin: 16 } as const;
 const QUICK: readonly { vital: VitalId; key: string }[] = [{ vital: 'hunger', key: '7' }, { vital: 'thirst', key: '8' }, { vital: 'health', key: '9' }];
 
 /** Best item to consume for a need, without waste. */
@@ -71,7 +75,8 @@ export class Hud {
     this.drawClock(ui, game);
     const below = this.hordePanel.draw(ui, game, 98);
     this.drawObjective(ui, game);
-    const under = this.drawSurroundings(ui, game);
+    // The menu of a clicked structure needs the room.
+    const under = game.build.chosen ? 0 : this.drawSurroundings(ui, game);
     if (!game.build.active) {
       this.minimap.draw(ui, game, under + 16);
       this.drawVitals(ui, game, dt);
@@ -83,7 +88,7 @@ export class Hud {
 
   private drawVitals(ui: Ui, game: GameContext, dt: number): void {
     const { player } = game.world;
-    const box = { x: 24, y: ui.h - 214, w: 300, h: 190 };
+    const box = { ...VITALS_BOX, y: ui.h - 214 };
     ui.plate(box);
     (Object.keys(VITAL_COLORS) as VitalId[]).forEach((id, i) => {
       const y = box.y + 28 + i * 33;
@@ -99,29 +104,29 @@ export class Hud {
 
   private drawHotbar(ui: Ui, game: GameContext): void {
     const { player } = game.world;
-    const size = 78;
-    const total = MAX_GEARS * (size + 8) + 24 + QUICK.length * (size + 8);
-    let x = ui.w / 2 - total / 2;
+    const { left, size } = hotbar(ui);
+    const step = size + HOTBAR.gap;
+    let x = left;
     const y = ui.h - size - 26;
-    for (let i = 0; i < MAX_GEARS; i++, x += size + 8) this.drawGearSlot(ui, game, { x, y, w: size, h: size }, i);
-    x += 24;
+    for (let i = 0; i < MAX_GEARS; i++, x += step) this.drawGearSlot(ui, game, { x, y, w: size, h: size }, i);
+    x += HOTBAR.split;
     QUICK.forEach(({ vital, key }) => {
       const box = { x, y, w: size, h: size };
       const id = bestFor(vital, (item) => player.bag.count(item), 100 - player.vitals[vital]);
       ui.block(box);
       if (ui.cell(box) && id) game.consume(id);
       if (id) {
-        ui.icon(`i:${id}`, x + size / 2, y + size / 2 + 2, 62);
+        ui.icon(`i:${id}`, x + size / 2, y + size / 2 + 2, size * 0.8);
         ui.text(String(player.bag.count(id)), x + size - 8, y + size - 13, { size: 19, weight: 700, align: 'right', shadow: true });
         if (ui.over(box)) ui.tooltip(itemName(id), [describeUse(id)]);
-      } else ui.glyph(vital, x + size / 2, y + size / 2, 30, C.faint, 0.6);
-      ui.text(key, x + 9, y + 14, { size: 16, weight: 700, color: C.muted });
-      x += size + 8;
+      } else ui.glyph(vital, x + size / 2, y + size / 2, size * 0.38, C.faint, 0.6);
+      ui.text(key, x + 9, y + 14, { size: 18, weight: 700, color: C.muted });
+      x += step;
     });
     const { gear } = player;
     const caption = gear ? gearName(gear) : text.ui.fists;
     const ammo = gear?.ammo ? `  ·  ${itemName(gear.ammo)} ${player.bag.count(gear.ammo)}` : '';
-    ui.text(caption + ammo, ui.w / 2 - total / 2 + 2, y - 17, { size: 19, weight: 600, shadow: true });
+    ui.text(caption + ammo, left + 2, y - 17, { size: 19, weight: 600, shadow: true });
   }
 
   private drawGearSlot(ui: Ui, game: GameContext, box: Box, index: number): void {
@@ -130,7 +135,7 @@ export class Hud {
     ui.block(box);
     if (ui.cell(box, { active: player.equipped === index }) && gear) player.equip(index);
     if (gear) gearFace(ui, gear, box);
-    ui.text(String(index + 1), box.x + 9, box.y + 14, { size: 16, weight: 700, color: C.muted });
+    ui.text(String(index + 1), box.x + 9, box.y + 14, { size: 18, weight: 700, color: C.muted });
   }
 
   /** With the horde close by the buttons disappear: an aiming click must not open a menu. The keys remain. */
@@ -138,13 +143,14 @@ export class Hud {
     if (game.world.horde.active) return;
     const entries: [Glyph, string, string, () => void][] = [
       ['hammer', 'B', text.ui.build, () => game.build.toggle()], ['gear', 'C', text.ui.craft, () => game.sound('menu:craft')], ['bag', 'I', text.ui.bag, () => game.sound('menu:bag')],
+      ['pause', 'P', text.ui.help, () => game.sound('menu:pause')],
     ];
     entries.forEach(([glyph, key, label, run], i) => {
-      const box = { x: ui.w - 24 - (entries.length - i) * 92 + 8, y: ui.h - 110, w: 84, h: 86 };
+      const box = { x: ui.w - 24 - (entries.length - i) * MENU.step + 8, y: ui.h - 110, w: MENU.w, h: MENU.h };
       ui.plate(box);
       if (ui.over(box)) { ui.rect({ x: box.x + 3, y: box.y + 3, w: box.w - 6, h: box.h - 6 }, C.amber, 6, 0.13); ui.tooltip(`${label} (${key})`); }
       ui.glyph(glyph, box.x + 42, box.y + 36, 38, C.cream);
-      ui.text(key, box.x + 42, box.y + 68, { size: 17, weight: 700, align: 'center', color: C.amber });
+      ui.text(key, box.x + 42, box.y + 68, { size: 18, weight: 700, align: 'center', color: C.amber });
       if (ui.clicked(box)) run();
     });
     this.drawQueue(ui, game);
@@ -176,7 +182,7 @@ export class Hud {
     const pulse = near && Math.sin(performance.now() / 260) > 0;
     ui.glyph('skull', box.x + 40, box.y + 55, 20, near ? C.red : C.muted);
     ui.bar({ x: box.x + 58, y: box.y + 49, w: 200, h: 12 }, 1 - Math.min(1, left / 38), near ? C.red : C.rust);
-    ui.text(horde.active ? text.ui.hordeNow : fill(text.ui.horde, { h: Math.ceil(left) }), box.x + 268, box.y + 56, { size: 17, weight: 600, color: pulse || horde.active ? C.red : C.cream, max: 102 });
+    ui.text(horde.active ? text.ui.hordeNow : fill(text.ui.horde, { h: Math.ceil(left) }), box.x + 268, box.y + 56, { size: 18, weight: 600, color: pulse || horde.active ? C.red : C.cream, max: 102 });
   }
 
   private drawObjective(ui: Ui, game: GameContext): void {
@@ -187,8 +193,21 @@ export class Hud {
     const box = { x: 24, y: 18, w: 380, h: 84 };
     ui.plate(box);
     ui.text(title, box.x + 26, box.y + 30, { size: 22, weight: 700, color: C.amber, max: 280 });
-    ui.text(hint, box.x + 26, box.y + 58, { size: 17, color: C.muted, max: 330 });
+    ui.text(hint, box.x + 26, box.y + 58, { size: 18, color: C.muted, max: 330 });
     if (goal.count > 1) ui.text(`${Math.min(goal.count, objectives.progress)}/${goal.count}`, box.x + box.w - 26, box.y + 30, { size: 21, weight: 700, align: 'right' });
+    if (objectives.index === 0) this.drawBasics(ui, box.y + box.h + 12);
+  }
+
+  /** The mouse in three lines, until the first objective is reached: a new player has not seen any menu. */
+  private drawBasics(ui: Ui, y: number): void {
+    const basics = text.controls.slice(0, 3);
+    const box = { x: 24, y, w: 380, h: 24 + basics.length * 30 };
+    ui.plate(box);
+    basics.forEach(([key, action], i) => {
+      const row = box.y + 27 + i * 30;
+      ui.text(key, box.x + 104, row, { size: 18, weight: 700, color: C.amber, align: 'right' });
+      ui.text(action, box.x + 116, row, { size: 18, max: box.w - 134 });
+    });
   }
 
   /** Returns the bottom edge of the panel. */
@@ -260,7 +279,7 @@ export class Hud {
     const pressed = clickable && ui.cell(row, { enabled });
     const middle = row.y + row.h / 2 + 1;
     ui.text(label, row.x + 12, middle, { size: 20, weight: 600, alpha: enabled ? 1 : 0.45 });
-    ui.text(key, row.x + row.w - 10, middle, { size: 16, weight: 700, align: 'right', color: C.muted, alpha: enabled ? 1 : 0.45 });
+    ui.text(key, row.x + row.w - 10, middle, { size: 18, weight: 700, align: 'right', color: C.muted, alpha: enabled ? 1 : 0.45 });
     return pressed;
   }
 
@@ -304,6 +323,16 @@ export class Hud {
       y += half;
     });
   }
+}
+
+/** Centered on the screen if there is room; otherwise squeezed between its neighbours. */
+function hotbar(ui: Ui): { left: number; size: number } {
+  const cells = MAX_GEARS + QUICK.length;
+  const from = VITALS_BOX.x + VITALS_BOX.w + HOTBAR.margin;
+  const to = ui.w - 24 - MENU.count * MENU.step + 8 - HOTBAR.margin;
+  const size = Math.min(HOTBAR.cell, Math.floor((to - from - HOTBAR.split + HOTBAR.gap) / cells) - HOTBAR.gap);
+  const total = cells * (size + HOTBAR.gap) - HOTBAR.gap + HOTBAR.split;
+  return { size, left: Math.max(from, Math.min(to - total, (ui.w - total) / 2)) };
 }
 
 /** Effect of what is consumed, or what a kept item is for. */

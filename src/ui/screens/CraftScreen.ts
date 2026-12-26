@@ -18,6 +18,10 @@ const SHOWN: Record<BlueprintId, readonly [keyof GearStats, number][]> = {
   ranged: [['damage', 110], ['speed', 10], ['durability', 400], ['noise', 30]],
 };
 
+/** The window when nothing is in its way. In low screens the images give up the height that is missing. */
+const WINDOW = { w: 1240, h: 800, area: 680 } as const;
+const missing = (area: Box): number => Math.max(0, WINDOW.area - area.h);
+
 export class CraftScreen implements Screen {
   readonly pauses = false;
   readonly modal = true;
@@ -30,7 +34,7 @@ export class CraftScreen implements Screen {
   }
 
   draw(ui: Ui, game: GameContext): void {
-    const { area, closed } = dialog(ui, 1240, 800, this.focus ? text.station[this.focus] : text.ui.craft);
+    const { area, closed } = dialog(ui, WINDOW.w, WINDOW.h, this.focus ? text.station[this.focus] : text.ui.craft);
     if (closed) { game.open(null); return; }
     this.tab = tabs(ui, area.x + 620, area.y - 62, [['recipes', text.ui.recipes], ['invent', text.ui.invent]], this.tab);
     if (this.tab === 'recipes') this.drawRecipes(ui, game, area);
@@ -43,13 +47,14 @@ export class CraftScreen implements Screen {
     const rank = (station?: StationId): number => (station && station === this.focus ? 0 : 1) + (!station || near.has(station) ? 0 : 1);
     const ids = Object.keys(RECIPES).sort((a, b) => rank(RECIPES[a].station) - rank(RECIPES[b].station));
     const columns = 5;
+    const step = Math.min(130, Math.floor((area.h - 8) / Math.ceil(ids.length / columns)));
     ids.forEach((id, i) => {
       const { out, qty, station } = RECIPES[id];
-      const cell = { x: area.x + (i % columns) * 138, y: area.y + 8 + Math.floor(i / columns) * 130, w: 130, h: 122 };
+      const cell = { x: area.x + (i % columns) * 138, y: area.y + 8 + Math.floor(i / columns) * step, w: 130, h: step - 8 };
       const possible = crafting.canCraft(id);
       if (ui.cell(cell, { active: this.recipe === id })) this.pick(game, id);
-      ui.icon(`i:${out}`, cell.x + 65, cell.y + 48, 78, possible ? 1 : 0.4);
-      ui.text(recipeName(id, out), cell.x + 65, cell.y + 104, { size: 17, weight: 600, align: 'center', max: 120, color: possible ? C.cream : C.muted });
+      ui.icon(`i:${out}`, cell.x + 65, cell.y + step * 0.37, step * 0.6, possible ? 1 : 0.4);
+      ui.text(recipeName(id, out), cell.x + 65, cell.y + step - 26, { size: 18, weight: 600, align: 'center', max: 120, color: possible ? C.cream : C.muted });
       if (qty > 1) ui.text(`×${qty}`, cell.x + 118, cell.y + 18, { size: 18, weight: 700, align: 'right', color: C.amber });
       if (station && !near.has(station)) ui.glyph('gear', cell.x + 18, cell.y + 20, 20, C.red);
     });
@@ -59,13 +64,15 @@ export class CraftScreen implements Screen {
   private drawRecipeDetail(ui: Ui, game: GameContext, area: Box, near: Set<StationId>): void {
     const { out, cost, station } = RECIPES[this.recipe];
     ui.rect({ x: area.x - 16, y: area.y, w: area.w + 16, h: area.h - 24 }, C.night, 6, 0.5);
-    ui.icon(`i:${out}`, area.x + area.w / 2 - 8, area.y + 140, 230);
-    ui.text(recipeName(this.recipe, out), area.x + area.w / 2 - 8, area.y + 292, { size: 32, font: 'display', align: 'center', max: area.w - 20 });
-    ui.paragraph(describeUse(out), area.x + area.w / 2 - 8, area.y + 326, area.w - 30, { size: 19, align: 'center', color: C.muted });
-    if (station) ui.text(fill(text.ui.needs, { s: text.station[station] }), area.x + 10, area.y + 384, { size: 20, weight: 600, color: near.has(station) ? C.green : C.red });
-    costRow(ui, cost, game.world.crafting.stock(), area.x + 6, area.y + 430, 48);
-    if (ui.button({ x: area.x + 10, y: area.y + 490, w: area.w - 36, h: 62 }, text.ui.make, { enabled: game.world.crafting.canCraft(this.recipe), size: 28 })) this.make(game, this.recipe);
-    ui.text(`${itemName(out)}: ${game.world.crafting.stock().count(out)}`, area.x + area.w / 2 - 8, area.y + 584, { size: 19, align: 'center', color: C.muted });
+    const less = missing(area);
+    ui.icon(`i:${out}`, area.x + area.w / 2 - 8, area.y + 140 - less / 2, 230 - less);
+    const top = area.y - less;
+    ui.text(recipeName(this.recipe, out), area.x + area.w / 2 - 8, top + 292, { size: 32, font: 'display', align: 'center', max: area.w - 20 });
+    ui.paragraph(describeUse(out), area.x + area.w / 2 - 8, top + 326, area.w - 30, { size: 19, align: 'center', color: C.muted });
+    if (station) ui.text(fill(text.ui.needs, { s: text.station[station] }), area.x + 10, top + 384, { size: 20, weight: 600, color: near.has(station) ? C.green : C.red });
+    costRow(ui, cost, game.world.crafting.stock(), area.x + 6, top + 430, 48);
+    if (ui.button({ x: area.x + 10, y: top + 490, w: area.w - 36, h: 62 }, text.ui.make, { enabled: game.world.crafting.canCraft(this.recipe), size: 28 })) this.make(game, this.recipe);
+    ui.text(`${itemName(out)}: ${game.world.crafting.stock().count(out)}`, area.x + area.w / 2 - 8, top + 584, { size: 19, align: 'center', color: C.muted });
   }
 
   /** The first click selects, the second crafts. */
@@ -81,21 +88,25 @@ export class CraftScreen implements Screen {
     // Must be read after the tabs: a click may have just changed the type, and its parts are not those of the other one.
     const chosen = this.choice[this.blueprint];
     const near = game.world.crafting.stations();
+    const { slots } = BLUEPRINTS[this.blueprint];
+    const rows = slots.reduce((sum, slot) => sum + Math.ceil(partsFor(this.blueprint, slot).length / 7), 0);
+    const step = Math.min(98, Math.floor((area.h - 82 - slots.length * 50) / rows));
+    const size = step - 8;
     let y = area.y + 82;
-    BLUEPRINTS[this.blueprint].slots.forEach((slot, index) => {
+    slots.forEach((slot, index) => {
       const ids = partsFor(this.blueprint, slot);
       ui.text(text.slot[slot as keyof typeof text.slot], area.x, y, { size: 22, font: 'display', color: C.amber });
       ids.forEach((id, i) => {
-        const cell = { x: area.x + (i % 7) * 98, y: y + 18 + Math.floor(i / 7) * 98, w: 90, h: 90 };
+        const cell = { x: area.x + (i % 7) * 98, y: y + 18 + Math.floor(i / 7) * step, w: 90, h: size };
         const { station, cost } = PARTS[id];
         const usable = game.world.crafting.stock().affords(cost) && (!station || near.has(station));
         if (ui.cell(cell, { active: chosen[index] === id })) chosen[index] = id;
-        if (id === 'none' || id === 'bare') ui.text('—', cell.x + 45, cell.y + 45, { size: 30, align: 'center', color: C.muted });
-        else ui.icon(`p:${id}`, cell.x + 45, cell.y + 45, 80, usable ? 1 : 0.42);
+        if (id === 'none' || id === 'bare') ui.text('—', cell.x + 45, cell.y + size / 2, { size: 30, align: 'center', color: C.muted });
+        else ui.icon(`p:${id}`, cell.x + 45, cell.y + size / 2, size * 0.89, usable ? 1 : 0.42);
         if (station && !near.has(station)) ui.glyph('gear', cell.x + 15, cell.y + 15, 18, C.red);
         if (ui.over(cell)) ui.tooltip(text.part[id], this.partNotes(id));
       });
-      y += 50 + Math.ceil(ids.length / 7) * 98;
+      y += 50 + Math.ceil(ids.length / 7) * step;
     });
     this.drawPreview(ui, game, { x: area.x + 716, y: area.y + 8, w: area.w - 716, h: area.h }, chosen);
   }
@@ -115,9 +126,11 @@ export class CraftScreen implements Screen {
     const stats = combineStats(this.blueprint, parts);
     const centre = area.x + area.w / 2 - 8;
     ui.rect({ x: area.x - 16, y: area.y, w: area.w + 16, h: area.h - 24 }, C.night, 6, 0.5);
-    ui.icon(`g:${[this.blueprint, ...parts].join('+')}`, centre, area.y + 112, 220);
-    ui.text(gearName({ parts }), centre, area.y + 234, { size: 25, font: 'display', align: 'center', max: area.w - 16 });
-    let y = area.y + 270;
+    const less = missing(area);
+    ui.icon(`g:${[this.blueprint, ...parts].join('+')}`, centre, area.y + 112 - less / 2, 220 - less);
+    const top = area.y - less;
+    ui.text(gearName({ parts }), centre, top + 234, { size: 25, font: 'display', align: 'center', max: area.w - 16 });
+    let y = top + 270;
     SHOWN[this.blueprint].forEach(([key, max]) => {
       ui.text(text.stat[key as keyof typeof text.stat], area.x + 6, y, { size: 18, color: C.muted });
       ui.bar({ x: area.x + 116, y: y - 6, w: area.w - 210, h: 12 }, stats[key] / max, key === 'noise' ? C.red : C.amber);
@@ -126,12 +139,12 @@ export class CraftScreen implements Screen {
     });
     const traits = [stats.build > 0 ? text.stat.build : '', stats.burn > 0 ? text.stat.burn : '', stats.shock > 0 ? text.stat.shock : '', PARTS[parts[0]].ammo ? `${text.stat.ammo}: ${itemName(PARTS[parts[0]].ammo ?? '')}` : ''].filter(Boolean);
     ui.text(traits.join('  ·  '), area.x + 6, y + 4, { size: 18, weight: 600, color: C.green, max: area.w - 20 });
-    const missing = assemblyStations(parts).filter((s) => !crafting.stations().has(s));
-    if (missing.length > 0) ui.text(fill(text.ui.needs, { s: missing.map((s) => text.station[s]).join(', ') }), area.x + 6, y + 30, { size: 18, weight: 600, color: C.red, max: area.w - 20 });
-    this.drawAssemblyCost(ui, game, area, parts);
+    const absent = assemblyStations(parts).filter((s) => !crafting.stations().has(s));
+    if (absent.length > 0) ui.text(fill(text.ui.needs, { s: absent.map((s) => text.station[s]).join(', ') }), area.x + 6, y + 30, { size: 18, weight: 600, color: C.red, max: area.w - 20 });
+    this.drawAssemblyCost(ui, game, { ...area, y: top }, parts);
     const full = player.gears.length >= MAX_GEARS;
     const label = full ? text.message.full : text.ui.assemble;
-    if (ui.button({ x: area.x + 10, y: area.y + 580, w: area.w - 36, h: 60 }, label, { enabled: crafting.canAssemble(parts), size: full ? 22 : 28 }) && crafting.assemble(this.blueprint, parts)) game.sound('craft');
+    if (ui.button({ x: area.x + 10, y: top + 580, w: area.w - 36, h: 60 }, label, { enabled: crafting.canAssemble(parts), size: full ? 22 : 28 }) && crafting.assemble(this.blueprint, parts)) game.sound('craft');
   }
 
   /** Up to six materials: two rows of three. */

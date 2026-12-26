@@ -28,7 +28,7 @@ export class HordePanel {
     const count = horde.active ? fill(text.ui.hordeLeft, { n: horde.remaining(game.world) }) : this.forecast(plan);
     const width = ui.text(count, box.x + box.w - 24, y + 24, { size: 18, weight: 700, align: 'right' });
     ui.text(`${name} · ${sidesLabel(plan)}`, left, y + 24, { size: 19, weight: 700, color, max: box.x + box.w - 36 - width - left });
-    ui.text(this.detail(plan, horde.active, hint), box.x + 24, y + 47, { size: 16, color: C.muted, max: box.w - 48 });
+    ui.text(this.detail(plan, horde.active, hint), box.x + 24, y + 47, { size: 18, color: C.muted, max: box.w - 48 });
     if (ui.over(box)) ui.tooltip(name, plan.known && !horde.active ? [hint, headcountLabel(plan)] : [hint]);
     return HEIGHT + 6;
   }

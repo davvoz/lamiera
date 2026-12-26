@@ -1,90 +1,115 @@
 # LAMIERA
 
-Sopravvivenza, costruzione e difesa in un mondo arrugginito. TypeScript, Three.js, Vite. Tutto è disegnato via codice: nessuna immagine, nessun modello e nessun suono da file. La pagina contiene solo due canvas (mondo WebGL e interfaccia 2D).
+Survival, building and defense in a world gone to rust. TypeScript, Three.js, Vite. Everything is drawn by code: no images, no models and no sounds come from files. The page holds only two canvases (the WebGL world and the 2D interface).
 
-## Avvio
+## Getting started
 
 ```
 npm install
 npm run dev        # http://localhost:5180
-npm run check      # lint, test, build in dist/
-npm run test:play  # partita di prova con tastiera e mouse veri, con `npm run dev` attivo
-npm run shots      # screenshot delle scene principali in shots/, con `npm run dev` attivo
+npm run check      # lint, tests, build in dist/
+npm run test:play  # test games with real keyboard and mouse, while `npm run dev` is running
+npm run shots      # screenshots of the main scenes in shots/, while `npm run dev` is running
+npm run build:crazygames   # the folder to upload to CrazyGames, dist-crazygames/
 ```
 
-## Come si gioca
+## How to play
 
-Un giorno dura 10 minuti. Dalla seconda notte, ogni due giorni alle 22 arriva un'orda sempre più grande. All'alba si sa già da che lato e di che carattere sarà; una radio accesa rivela anche chi arriva.
+A day lasts 10 minutes. From the second night on, every two days at 22:00 a horde arrives, larger each time. At dawn you already know which side it will come from and what kind it is; a working radio also reveals who is coming.
 
-| Orda | Dalla notte | Cosa cambia |
+| Horde | From night | What changes |
 | --- | --- | --- |
-| Normale | 2 | un po' di tutto |
-| Branco di corridori | 4 | meno, ma tutti veloci |
-| Nella nebbia | 4 | le torrette vedono al 60% |
-| Tenaglia | 6 | da due lati opposti |
-| Colosso | 10 | pochi, più un bestione corazzato che teme fuoco, mine e colpi pesanti |
+| Normal | 2 | a bit of everything |
+| Runner pack | 4 | fewer, but all fast |
+| In the fog | 4 | turrets see only 60% as far |
+| Pincer attack | 6 | from two opposite sides |
+| Colossus | 10 | few, plus an armored beast that fears fire, mines and heavy blows |
 
-Il **sabotatore** (dalla notte 6) punta generatori in moto e luci accese: spegnerli li nasconde. Il **gonfio** (dalla notte 8) scoppia contro i muri: meglio colpirlo da lontano, in mezzo ai suoi.
+The **saboteur** (from night 6) goes for running generators and lit lamps: turning them off hides them. The **bloater** (from night 8) bursts against walls: hit it from afar, while it is among its own.
 
-Dopo l'orda i caduti lasciano mucchi da raccogliere con un clic: più è grande l'orda, più ce ne sono, e i grossi lasciano una cassetta di pezzi pregiati. L'orda successiva spazza via ciò che resta. La mattina si apre il **resoconto**: chi ha abbattuto chi, cosa ha retto, cosa è andato distrutto. Da lì, o con T, si **ripara tutto** ciò che si è costruito pagando i materiali; se non bastano si comincia da muri e difese. Durante l'orda si ripara solo pezzo per pezzo.
+After a horde the fallen leave piles to pick up with a click: the larger the horde, the more there are, and the big ones leave a box of valuable parts. The next horde sweeps away whatever is left. In the morning the **report** opens: who killed whom, what held, what was destroyed. From there, or with T, you **repair everything** you built by paying the materials; if they are not enough, walls and defenses come first. During a horde you can only repair piece by piece.
 
-- **Muoviti col mouse**: il clic destro manda il personaggio dove si indica, girando attorno agli ostacoli; tenuto, lo fa seguire il cursore; due clic, di corsa. Su un oggetto ci va e lo usa, lo raccoglie o lo abbatte fino in fondo; su uno zombie lo insegue e lo attacca, poi passa a chi ha addosso. Anche il clic sinistro su una cosa lontana ci va, finché non ci sono morti vicini. Un anello a terra segna l'ordine in corso.
-- **Usa**: vicino a un oggetto compaiono le sue azioni, da cliccare; un clic sull'oggetto fa la prima. Con i morti addosso il clic torna a colpire e restano E e G.
-- **Raccogli**: rami e rottami a mano, alberi e carcasse a colpi, armadi e furgoni da perquisire. Un muro in rovina, cliccato, si smonta e dà macerie (serve il martello).
-- **Inventa**: attrezzi e armi si compongono a pezzi (testa + manico + modifica, oppure meccanismo + calcio + modifica).
-- **Costruisci**: 65 strutture su griglia, a strati (pavimento, muri e oggetti, tetto). Trascinando si posano file e superfici.
-- **Sposta, ruota, smonta**: in costruzione si clicca una cosa già costruita e accanto si apre un menu con tutto ciò che se ne può fare; se sulla casella ci sono anche pavimento o tetto, si passa dall'uno all'altro lì. Spostare è gratis, anche lontano, e tiene contenuto, danni e carica; non durante l'orda, e le rovine si smontano soltanto. Smontare rende parte dei materiali. Un muro girato a mano non segue più i vicini finché non lo si gira di nuovo o lo si sposta. Serve il martello. V, R e Canc sono scorciatoie facoltative per ciò che sta sotto il cursore.
-- **Riponi**: con una cassa o un armadio aperto, un clic passa oggetti e attrezzi da una parte all'altra. Ogni contenitore tiene sei attrezzi, che conservano l'usura.
-- **Orientati**: la mappa si fabbrica a mano (3 stoffa, 1 legno) e, tenuta nello zaino, accende la minimappa, girata come la visuale. M la apre grande: lì si piantano i segnaposto (1 rottame e 1 stoffa ne fanno 3), con quattro simboli. Quelli lontani restano sul bordo della minimappa e indicano la direzione.
-- **Alimenta**: generatori, sole e vento; i pali allungano la rete. Se la corrente non basta, le difese hanno la precedenza.
-- **Vivi**: fame, sete, energia e morale. Il morale alto velocizza il lavoro e i colpi; ripetere sempre lo stesso svago rende meno. Computer e cabinato contengono minigiochi veri.
-- **Fai silenzio**: rumore di spari, generatori e lavori attira i vaganti.
+- **Move with the mouse**: a right click sends the character there, around obstacles; held down, the character follows the cursor; two clicks, at a run. On an object, the character walks there and uses it, picks it up or takes it down completely; on a zombie, chases and attacks it, then turns to whoever is close. A left click on something far away also walks there, as long as no dead are near. A ring on the ground marks the current order.
+- **Use**: near an object its actions appear, ready to be clicked; a click on the object performs the first one. With the dead close by, a click goes back to striking, and E and G remain.
+- **Gather**: branches and scrap by hand, trees and wrecks with blows, cabinets and vans by searching them. A ruined wall, when clicked, is dismantled and gives rubble (you need the hammer).
+- **Invent**: tools and weapons are assembled from parts (head + handle + mod, or mechanism + stock + mod).
+- **Build**: 65 structures on a grid, in layers (floor, walls and objects, roof). Dragging lays rows and areas.
+- **Move, rotate, dismantle**: while building, click something you built and a menu opens next to it with everything you can do; if its tile also has a floor or a roof, you switch between them there. Moving is free, even far away, and keeps contents, damage and charge; not during a horde, and ruins can only be dismantled. Dismantling gives back part of the materials. A wall rotated by hand stops following its neighbours until it is rotated again or moved. You need the hammer. V, R and Del are optional shortcuts for what is under the cursor.
+- **Store**: with a crate or a locker open, a click passes items and tools from one side to the other. Each container holds six tools, which keep their wear.
+- **Find your way**: the map is crafted by hand (3 cloth, 1 wood) and, kept in the bag, turns on the minimap, rotated like the view. M opens it full size: that is where markers are pinned (1 scrap and 1 cloth make 3), with four symbols. Distant ones stay on the edge of the minimap and show the direction.
+- **Power**: generators, sun and wind; poles extend the grid. If there is not enough power, defenses come first.
+- **Live**: hunger, thirst, energy and morale. High morale speeds up work and blows; repeating the same pastime gives less and less. The computer and the arcade cabinet hold real minigames.
+- **Keep quiet**: the noise of shots, generators and work attracts wanderers.
 
-| Tasto | Azione | Tasto | Azione |
+| Key | Action | Key | Action |
 | --- | --- | --- | --- |
-| Clic destro, due volte per correre | vai lì, usa o attacca ciò che clicchi | B | costruisci |
-| Clic sinistro | usa ciò che clicchi, o colpisci verso il cursore | C | fabbrica e inventa |
-| WASD, Maiusc | cammina, corri (facoltativi) | I | zaino |
-| Spazio | schiva | R | ruota il pezzo in mano o l'oggetto indicato (in costruzione) |
-| E / G | usa (facoltativi) | F | torcia |
-| 1–6 | attrezzo in mano | Z / X, rotella premuta | ruota la visuale; la rotella girata fa lo zoom |
-| 7 / 8 / 9 | mangia, bevi, curati | T | ripara tutto il rifugio |
-| Esc / P | pausa | V / Canc | in costruzione: sposta / smonta ciò che si indica |
-| M | mappa e segnaposto | | |
+| Right click, twice to run | go there, use or attack what you click | B | build |
+| Left click | use what you click, or strike toward the cursor | C | craft and invent |
+| WASD, Shift | walk, run (optional) | I | bag |
+| Space | dodge | R | rotate the piece in hand or the object pointed at (while building) |
+| E / G | use (optional) | F | torch |
+| 1–6 | tool in hand | Z / X, wheel held down | turn the view; rolling the wheel zooms |
+| 7 / 8 / 9 | eat, drink, heal | T | repair the whole shelter |
+| P | pause, controls, language | V / Del | while building: move / dismantle what you point at |
+| M | map and markers | | |
 
-## Salvataggi
+## Saves
 
-Tre partite, una per posto, scelte dal titolo. Si salva da sola **all'alba**, e all'inizio di una partita nuova; se all'alba l'orda è ancora in corso, si salva appena è respinta. Morire o tornare al titolo riporta a quel punto. Chiudere o ricaricare la pagina no: la partita è messa da parte ogni pochi secondi (`SAVE.suspendEvery`) e quando la pagina si nasconde, e si riprende da dove era. Il momento lo decide `domain/systems/Checkpoint.ts`, i posti sono `SAVE.slots` in `config/balance.ts`.
+Three games, one per slot, chosen from the title. Whoever has none goes straight into the game, in the first slot. The game saves itself **at dawn**, and at the start of a new game; if the horde is still going on at dawn, it saves as soon as it is beaten back. Dying or going back to the title returns you to that point. Closing or reloading the page does not: the game is set aside every few seconds (`SAVE.suspendEvery`) and when the page is hidden, and resumes from where it was. `domain/systems/Checkpoint.ts` decides the moment, the slots are `SAVE.slots` in `config/balance.ts`.
 
-## Architettura
+## Language
 
-Le dipendenze vanno solo verso il dominio. ESLint blocca gli import nel verso opposto.
+Italian for those who speak Italian, English for everyone else, as CrazyGames requires. The player's language is the `locale` given by their SDK; if it is missing or makes no sense, `?lang=it` or `?lang=en` in the address, then the browser's language, and finally English (`infra/playerLocale.ts`). The button on the title and in the pause always wins, and the choice is saved. The texts are in `src/i18n/`: a new language is a file like `en.ts` plus an entry in `LANGUAGES`.
+
+## CrazyGames
+
+The game only knows the `Platform` interface (`infra/platform/`). `npm run dev` and `npm run build` use `LocalPlatform`: saves in the browser and no external server. The build for CrazyGames adds the script of their SDK to the page and uses `CrazyGamesPlatform`:
+
+- **Saves** only in the Data Module, compressed (the limit is 1 MB in all): each key is read once, and changes are written at most every 30 seconds, plus once when the page is hidden.
+- **Signals**: loading, start and stop of actual play (menus and pauses excluded), share of objectives reached, rare moments (`milestone` in `config/objectives.ts`).
+- **Mute** requested by the site wins over the volume.
+- If the SDK does not start, the game says so and does not begin: progress would be lost.
+- **No ads**: the first launch (Basic) does not allow them.
 
 ```
-src/config/    dati: oggetti, ricette, pezzi, strutture, zombie, bilanciamento, tasti
-src/domain/    regole pure, senza grafica: girano e si testano da sole
-  model/       giocatore, zombie, strutture, inventario, attrezzi
-  behaviors/   capacità componibili delle strutture (luce, generatore, letto, torretta, orto…)
-  systems/     orologio, meteo, energia, percorsi, combattimento, orde, costruzione, svago…
-  World.ts     aggregato: avanza a piccoli passi (al massimo circa 1/60 s) ed emette eventi
-src/view/      scena 3D: legge il mondo e reagisce agli eventi
-  figures/     personaggi scolpiti dal codice: creta, scheletro, andature, vestiti, folla
-src/ui/        interfaccia su canvas, schermate e minigiochi
-src/audio/     effetti e radio sintetizzati
-src/infra/     salvataggi dietro l'interfaccia SaveRepository
-src/app/       Input, modalità costruzione, GameController che collega tutto
+npm run build:crazygames && node tools/crazygames.mjs --real   # SDK calls, language, saves, folder to upload
+node tools/audit.mjs                                           # every screen at every required size, in both languages
+node tools/covers/covers.mjs && node tools/covers/video.mjs    # covers and videos in marketing/ (needs ffmpeg)
 ```
 
-## Come si estende
+`audit` and `covers` need `npm run dev` running. The texts for the submission form are in `marketing/submission.md`.
 
-| Per aggiungere | Si tocca |
+## Architecture
+
+Dependencies only point toward the domain. ESLint blocks imports in the opposite direction.
+
+```
+src/config/    data: items, recipes, parts, structures, zombies, balance, keys
+src/domain/    pure rules, no graphics: they run and are tested on their own
+  model/       player, zombies, structures, inventory, tools
+  behaviors/   composable abilities of structures (light, generator, bed, turret, garden…)
+  systems/     clock, weather, power, paths, combat, hordes, building, leisure…
+  World.ts     aggregate: advances in small steps (about 1/60 s at most) and emits events
+src/view/      3D scene: reads the world and reacts to its events
+  figures/     characters sculpted by code: clay, skeleton, gaits, clothes, crowd
+src/ui/        interface on canvas, screens and minigames
+src/audio/     synthesized effects and radio
+src/i18n/      texts, one file per language
+src/infra/     saves and settings behind their interfaces, player's language
+  platform/    where the game runs: on its own or on CrazyGames
+src/app/       Input, build mode, GameController that connects everything
+```
+
+## How to extend it
+
+| To add | Touch |
 | --- | --- |
-| una struttura | una voce in `config/structures.ts` (componendo behavior esistenti), i testi, un modello in `view/assets/structureModels.ts` |
-| una capacità nuova | una classe `Behavior`, il suo tipo in `config/types.ts`, la registrazione in `behaviors/registry.ts` |
-| un oggetto o una ricetta | `config/items.ts`, i testi, un modello in `view/assets/itemModels.ts` |
-| un pezzo d'arma | `config/gear.ts`, i testi, un modello del pezzo: le combinazioni nascono da sole |
-| uno zombie | `config/zombies.ts` (`spoils` per un mucchio speciale), la sua comparsa in `HORDES.mix`, i testi, il suo corpo in `view/figures/` registrato in `catalogue.ts`, la sua andatura in `wardrobe.ts` |
-| una variante di un morto | una funzione di scultura nel suo file di `view/figures/` (per i vaganti `walkers.ts`): basta aggiungerla all'elenco in fondo |
-| un simbolo per i segnaposto | `config/markers.ts`, i testi, il suo aspetto in `MARKER_LOOK` (`ui/map/mapView.ts`) |
-| un carattere d'orda | una voce in `config/hordes.ts` e i testi |
-| un edificio da esplorare | una mappa ASCII in `config/prefabs.ts` |
+| a structure | an entry in `config/structures.ts` (combining existing behaviors), the texts, a model in `view/assets/structureModels.ts` |
+| a new ability | a `Behavior` class, its type in `config/types.ts`, its registration in `behaviors/registry.ts` |
+| an item or a recipe | `config/items.ts`, the texts, a model in `view/assets/itemModels.ts` |
+| a weapon part | `config/gear.ts`, the texts, a model of the part: the combinations come by themselves |
+| a zombie | `config/zombies.ts` (`spoils` for a special pile), its appearance in `HORDES.mix`, the texts, its body in `view/figures/` registered in `catalogue.ts`, its gait in `wardrobe.ts` |
+| a variant of a zombie | a sculpting function in its file in `view/figures/` (`walkers.ts` for walkers): just add it to the list at the bottom |
+| a marker symbol | `config/markers.ts`, the texts, its look in `MARKER_LOOK` (`ui/map/mapView.ts`) |
+| a kind of horde | an entry in `config/hordes.ts` and the texts |
+| a building to explore | an ASCII map in `config/prefabs.ts` |

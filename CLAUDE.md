@@ -2,7 +2,7 @@
 
 Gioco di sopravvivenza, costruzione e difesa dagli zombie. Regole di gioco, comandi, architettura e guida all'estensione stanno in [README.md](README.md): leggilo per primo. Qui c'è solo ciò che lì manca.
 
-L'utente parla italiano: rispondi in italiano. I commenti nel codice, invece, vanno scritti in inglese (chiesto il 26 dicembre 2026).
+L'utente parla italiano: rispondi in italiano. I commenti nel codice e il README, invece, vanno scritti in inglese (chiesto il 26 dicembre 2026).
 
 ## Cosa vuole l'utente
 
@@ -27,13 +27,17 @@ L'utente parla italiano: rispondi in italiano. I commenti nel codice, invece, va
 - L'utente vuole poter smontare, spostare e ruotare **qualsiasi cosa abbia costruito**. Fatto: `view/world/ScenePicker.ts` prende ciò che si vede, anche per il clic sugli oggetti da usare (raggio sul modello vero, saltando il varco attorno al personaggio); `BuildMode.chosen` è la struttura cliccata e `stack` ciò che c'è sulla sua casella (oggetto, pavimento, tetto); `systems/orientation.ts` dà il verso ai pezzi di muro, e `Structure.turned` segna quelli girati a mano (nono campo facoltativo delle strutture salvate). Un test lo controlla per ogni struttura costruibile. Le rovine si smontano soltanto.
 - L'utente ha trovato i comandi poco intuitivi («uno non deve ricordare tutti sti tasti»): **tutto deve potersi fare col mouse**, i tasti sono scorciatoie facoltative. In costruzione niente più attrezzi da scegliere prima: si clicca la cosa costruita e si apre `ui/screens/StructureMenu.ts`. L'elenco dei comandi è diviso in `controls` (servono) e `shortcuts` (hanno un pulsante).
 - Anche le azioni sugli oggetti vanno col mouse: voci cliccabili (`Hud.drawPrompt`) o clic sull'oggetto (`GameController.useTouched`), solo se `handsOn` (nessuno zombie entro `CLICK_DANGER`; con un'arma a distanza, nessuna minaccia vicina). `intent.keepTarget` tiene fermo l'oggetto mentre il mouse raggiunge le voci. Un clic su ciò che si può perquisire lo perquisisce prima di romperlo.
-- Ordini col mouse aggiunti: `systems/Orders.ts` (cammina, usa, abbatti, attacca) scrive le stesse intenzioni dei tasti in `player.intent`; la strada la trova `systems/route.ts` (A* sulle caselle, porte comprese); `app/PointerOrders.ts` traduce il clic. Tasti e colpi a mano annullano l'ordine. La mira col destro tenuto non c'è più. In costruzione il destro cammina e non annulla: si annulla col pulsante, Q o Esc.
+- Ordini col mouse aggiunti: `systems/Orders.ts` (cammina, usa, abbatti, attacca) scrive le stesse intenzioni dei tasti in `player.intent`; la strada la trova `systems/route.ts` (A* sulle caselle, porte comprese); `app/PointerOrders.ts` traduce il clic. Tasti e colpi a mano annullano l'ordine. La mira col destro tenuto non c'è più. In costruzione il destro cammina e non annulla: si annulla col pulsante o Q.
 - Muri in rovina: si smontano con un clic anche fuori dalla costruzione (`salvagePrompt` in `systems/Interaction.ts`), perché l'utente non riusciva a ricavare macerie. `Prompt.problem` spiega perché un'azione è spenta. Nel menu della struttura il motivo in rosso dice a quale voce si riferisce.
 - Personaggi rifatti il 25 dicembre 2026, su richiesta dell'utente («più professionali, realistici, strafighi»). Non sono più pezzi rigidi: in `view/figures/` ogni corpo è scolpito con volumi fusi (`sdf.ts`, `Clay.ts`), trasformato in triangoli (`surfaceNets.ts`), legato a 19 ossa (`Sculptor.ts`, `rig.ts`) e deformato sulla scheda video (`FigureMaterial.ts`; `FigureCrowd.ts` disegna tutti gli individui di un modello insieme). La scultura gira in Web Worker (`Workshop.ts`): i 14 corpi sono pronti circa 2,5 secondi dopo l'avvio e fino ad allora `FigureLibrary.pick` può dare nulla.
 - Movimento: `gaits.ts` (andature), `Skeleton.ts` (passo con appoggio a terra), `arms.ts` (colpi, mira con le mani portate sull'arma), `falls.ts` (tre modi di cadere), `tasks.ts` (seduto, a letto, schivata, lavoro).
 - Costo misurato sulla RTX 3060 con 84 personaggi: 2 ms a fotogramma (prima 0,5). Le ombre usano una sagoma semplificata (`SHADOW_MESH`).
 - Ultime verifiche passate: 117 test, lint, build, partite automatiche in tutti gli scenari. Sul PC dell'utente, a 1600×900, 60 fotogrammi al secondo anche con 81 zombie in campo.
 - Tre posti di salvataggio aggiunti il 25 dicembre 2026 (l'utente: «come nei classici giochi, si salva al checkpoint, solo da lì si può riprendere»). Subito dopo ha voluto anche la ripresa automatica: ricaricando o chiudendo la pagina si riprende da dove si era (`suspend`, ogni 10 secondi e quando la pagina si nasconde), ma morire o tornare al titolo cancella la partita sospesa e riporta al checkpoint. `systems/Checkpoint.ts` emette `checkpoint` all'alba, o a fine orda se all'alba è ancora in corso (scelta mia, per non salvare un istante senza scampo). `infra/SaveRepository.ts` tiene i posti (`lamiera.slot1`–`3`, più `.suspended`) e porta nel primo le vecchie `lamiera.dawn` e `lamiera.auto`.
+
+- Lingua aggiunta il 26 dicembre 2026: italiano a chi ha il `locale` italiano, inglese a tutti gli altri, pulsante nel titolo e in pausa (`app/LanguageChoice.ts`, `infra/playerLocale.ts`, `infra/SettingsRepository.ts`). L'utente aveva chiesto «in Italia», poi ha voluto lo schema dei giochi già su CrazyGames, che per requisito usa il `locale` dell'SDK e non il Paese. `text` cambia contenuto quando cambia la lingua: va letto mentre si disegna, mai copiato in una costante di modulo.
+- Preparato per CrazyGames il 26 dicembre 2026 (l'utente: «facessi tutto quanto per CG»): vedi README, sezione CrazyGames. Tolto Esc; aggiunti il pulsante pausa, l'ingresso diretto per chi non ha partite (`LoadingScreen`, `GameController.enter`) e i tre comandi del mouse mostrati fino al primo obiettivo. Il distillato è diventato «Infuso calmante» per restare in PEGI 12, ma l'id `moonshine` resta perché è nei salvataggi. **Mancano**: la prova nel QA tool di CrazyGames, l'invio (riaprono il 10 gennaio 2027, un gioco alla volta: decide l'utente se prima questo o Candy Yoink) e, per il Full Launch, le pubblicità. Sangue e zombie potrebbero far discutere il PEGI 12: non toccati, decide l'utente.
+- Testi mai sotto `size: 18`: alla scala minima (0,62) sono 11 px, il minimo di CrazyGames a 800×450. Le finestre si restringono con `dialog`; dopo ogni modifica all'interfaccia lanciare `node tools/audit.mjs`.
 
 ### Mai verificato
 - Audio all'ascolto.
@@ -42,7 +46,7 @@ L'utente parla italiano: rispondi in italiano. I commenti nel codice, invece, va
 - Schermi oltre i 60 Hz e browser diversi da Chrome.
 
 ### Limiti attuali
-Un piano solo, solo tastiera e mouse. Italiano predefinito; inglese in prova con `?lang=en` (`src/i18n/en.ts`, stesse chiavi di `it.ts`, controllate da `tests/i18n.test.ts`), ancora senza scelta della lingua nel gioco. I due minigiochi si giocano ancora con WASD.
+Un piano solo, solo tastiera e mouse. I due minigiochi si giocano ancora con WASD.
 
 ## Prossimi passi proposti
 
@@ -63,7 +67,9 @@ Prima di dichiarare finito un lavoro:
 ```
 npm run check                                              # lint, test, build
 npm run dev                                                # in un altro terminale, serve ai due comandi sotto
-node tools/playtest.mjs giorno costruzione svago mouse ordini comandi vigilia mattino mappa fabbrica cassa tutto partite   # tastiera e mouse simulati, in parallelo
+node tools/playtest.mjs giorno costruzione svago mouse ordini comandi vigilia mattino mappa fabbrica cassa tutto partite lingua   # tastiera e mouse simulati, in parallelo
+node tools/audit.mjs                                       # testi e riquadri a ogni misura di finestra, in due lingue
+npm run build:crazygames; node tools/crazygames.mjs --real # la versione per CrazyGames
 node tools/playtest.mjs orda                               # da solo: misura i fotogrammi
 npm run shots                                              # poi guarda le immagini in shots/
 node tools/figures.mjs shots hero walkers giants           # personaggi da vicino, fronte e retro; senza nomi li fa tutti
@@ -72,7 +78,7 @@ node tools/figures.mjs shots hero walkers giants           # personaggi da vicin
 - Per ogni regola nuova aggiungi un test in `tests/domain.test.ts`; per ogni comando nuovo, un passo in `tools/playtest.mjs`.
 - Ogni modifica grafica va guardata negli screenshot, non solo compilata.
 - ESLint non controlla la cartella `tools/`.
-- Tutti gli scenari insieme sovraccaricano il PC e danno falsi errori: lanciarne al massimo otto alla volta. Il 25 dicembre 2026 «a mappa girata W» (scenario `comandi`) è fallito una volta su molte, causa non trovata: ora il controllo stampa spostamento e visuale.
+- Tutti gli scenari insieme sovraccaricano il PC e danno falsi errori: lanciarne al massimo otto alla volta. A volte «a mappa girata W» falliva perché, a PC carico, la visuale stava ancora girando: ora il test aspetta che si fermi. «due clic: di corsa» può ancora fallire sotto carico: ripeterlo da solo.
 - Gli script usano il Chrome installato e l'oggetto globale `window.lamiera` (`game`, `view`).
 - `tools/stage.mjs` prepara scene già avviate. Con `gear: true` lo zaino è sovraccarico e il personaggio va al 55% della velocità: svuotalo se misuri il movimento.
 

@@ -1,7 +1,7 @@
-// Test game with real keyboard and mouse. Usage: node tools/playtest.mjs [giorno|costruzione|svago|mouse|ordini|comandi|vigilia|mattino|mappa|fabbrica|cassa|tutto|partite|orda ...]  (needs `npm run dev`)
+// Test game with real keyboard and mouse. Usage: node tools/playtest.mjs [giorno|costruzione|svago|mouse|ordini|comandi|vigilia|mattino|mappa|fabbrica|cassa|tutto|partite|lingua|orda ...]  (needs `npm run dev`)
 // The domain is only read to know where to go; whatever is "given" for brevity is declared in the names of the steps.
 import { mkdirSync } from 'node:fs';
-import { launch, openGame, sculpted } from './lib.mjs';
+import { launch, openGame, sculpted, toEmptyTitle } from './lib.mjs';
 import { stage } from './stage.mjs';
 
 mkdirSync('shots', { recursive: true });
@@ -123,7 +123,7 @@ async function firstDay(browser) {
   await click(page, 'Costruisci');
   await page.waitForFunction(() => window.lamiera.game.world.player.hasHammer, null, { timeout: 9000 }).catch(() => undefined);
   check('assembla il martello (2,5 s di lavoro)', await read(page, () => window.lamiera.game.world.player.hasHammer));
-  await page.keyboard.press('Escape');
+  await page.keyboard.press('KeyQ');
   await page.keyboard.press('KeyB');
   await wait(page, 150);
   await click(page, 'Vita');
@@ -298,7 +298,7 @@ async function touching(browser) {
   await wait(page, 150);
   check('un clic sul falò apre la cucina', await read(page, () => window.lamiera.game.screen !== null));
   await page.screenshot({ path: 'shots/play-touchcook.png' });
-  await page.keyboard.press('Escape');
+  await page.keyboard.press('KeyQ');
   await read(page, () => { const { world } = window.lamiera.game; world.player.equipped = 0; window.swings = 0; world.events.on('swing', () => { window.swings += 1; }); });
   const strike = async (dx) => {
     await read(page, async (d) => { const { Zombie } = await import('/src/domain/model/Zombie.ts'); const { world } = window.lamiera.game; world.zombies.length = 0; world.zombies.push(new Zombie(world.nextId(), 'walker', world.player.x + d, world.player.y, false, 0.5)); window.swings = 0; }, dx);
@@ -313,7 +313,7 @@ async function touching(browser) {
   const away = await strike(9);
   check('con uno zombie lontano il clic usa ancora l\'oggetto', away.swings === 0 && away.screen, JSON.stringify(away));
   // A bush right behind a tree, both within reach.
-  await page.keyboard.press('Escape');
+  await page.keyboard.press('KeyQ');
   const plants = await read(page, () => {
     const { world } = window.lamiera.game;
     world.zombies.length = 0;
@@ -397,7 +397,7 @@ async function ordering(browser) {
   await page.waitForFunction(() => window.lamiera.game.screen !== null, null, { timeout: 6000 }).catch(() => undefined);
   check('un clic destro su una cassa ci va e la apre', await read(page, () => window.lamiera.game.screen?.constructor.name === 'StorageScreen'), `${JSON.stringify(spot)} ${await trail(page)}`);
   await page.screenshot({ path: 'shots/play-ordercrate.png' });
-  await page.keyboard.press('Escape');
+  await page.keyboard.press('KeyQ');
   await page.keyboard.press('KeyC', { delay: 40 });
   await wait(page, 200);
   const still = await me();
@@ -451,7 +451,7 @@ async function leisure(browser) {
   const score = await read(page, () => window.lamiera.game.screen?.game?.score ?? -1);
   await page.screenshot({ path: 'shots/play-snake.png' });
   check('il computer apre un gioco funzionante', score >= 1, `(punti ${score})`);
-  await page.keyboard.press('Escape');
+  await page.keyboard.press('KeyQ');
   await wait(page, 200);
   const after = await read(page, () => window.lamiera.game.world.player.vitals.morale);
   check('giocare alza il morale', after > before + 3, `(${before.toFixed(0)} → ${after.toFixed(0)})`);
@@ -493,6 +493,8 @@ async function handling(browser) {
   check('smesso di colpire torna a guardare avanti', (await state()).look > 0.95);
   await page.keyboard.up('KeyD');
   const yaw = () => read(page, () => window.lamiera.view.rig.yaw);
+  // On a loaded computer the view keeps gliding for a while: read halfway, it would give a wrong direction.
+  const steady = () => page.waitForFunction(() => { const { rig } = window.lamiera.view; return Math.abs(rig.yawGoal - rig.yaw) < 0.002; }, null, { timeout: 5000 });
   await page.keyboard.press('KeyX', { delay: 40 });
   await wait(page, 1000);
   const tapped = await yaw();
@@ -502,7 +504,7 @@ async function handling(browser) {
   await page.keyboard.up('KeyZ');
   const spun = await yaw();
   check('Z tenuto gira in continuo', spun < tapped - 1.6, `(${spun.toFixed(2)})`);
-  await wait(page, 700);
+  await steady();
   const rest = await yaw();
   await page.mouse.move(800, 450);
   await page.mouse.down({ button: 'middle' });
@@ -514,6 +516,7 @@ async function handling(browser) {
   const dragged = await yaw();
   await page.screenshot({ path: 'shots/play-spin.png' });
   check('la rotella premuta trascina la mappa', Math.abs(dragged - rest - 1.2) < 0.05, `(${(dragged - rest).toFixed(2)})`);
+  await steady();
   const start = await state();
   await page.keyboard.down('KeyW');
   await wait(page, 500);
@@ -521,12 +524,12 @@ async function handling(browser) {
   const [a, b, turn] = [start, await state(), await yaw()];
   const [mx, my] = [b.x - a.x, b.y - a.y];
   check('a mappa girata W va verso l\'alto dello schermo', (-mx * Math.sin(turn) - my * Math.cos(turn)) / Math.hypot(mx, my) > 0.98, `(${mx.toFixed(2)}, ${my.toFixed(2)}, visuale ${turn.toFixed(2)}) ${await trail(page)}`);
-  await page.keyboard.press('Escape');
+  await page.keyboard.press('KeyP');
   await wait(page, 200);
-  check('Esc apre la pausa', (await state()).paused);
-  await page.keyboard.press('Escape');
+  check('P apre la pausa', (await state()).paused);
+  await page.keyboard.press('KeyP');
   await wait(page, 200);
-  check('Esc la chiude', !(await state()).paused);
+  check('P la chiude', !(await state()).paused);
   check('nessun errore di pagina (comandi)', page.problems.length === 0);
   await page.context().close();
 }
@@ -696,7 +699,7 @@ async function mapping(browser) {
   await page.screenshot({ path: 'shots/play-mapcraft.png' });
   await page.waitForFunction(() => { const { cartography } = window.lamiera.game.world; return cartography.hasMap && cartography.spare === 3; }, null, { timeout: 12000 }).catch(() => undefined);
   check('mappa e tre segnaposto fabbricati', await count(page, 'map') === 1 && await count(page, 'marker') === 3);
-  await page.keyboard.press('Escape', { delay: 40 });
+  await page.keyboard.press('KeyQ', { delay: 40 });
   await wait(page, 300);
   await page.keyboard.press('KeyM', { delay: 40 });
   await wait(page, 200);
@@ -784,7 +787,7 @@ async function stowing(browser) {
   const stowed = await state();
   await page.screenshot({ path: 'shots/play-stow.png' });
   check('due clic ripongono fucile e sega, a mani nude', stowed.hand === null && stowed.mine.join() === 'hammer,spikes' && JSON.stringify(stowed.crate) === '[["scattergun",9],["sawblade",40]]', JSON.stringify(stowed));
-  await page.keyboard.press('Escape');
+  await page.keyboard.press('KeyQ');
   await read(page, () => window.lamiera.game.save());
   await page.reload();
   await page.waitForFunction(() => window.lamiera, null, { timeout: 30000 });
@@ -864,7 +867,7 @@ async function slots(browser) {
   await watchUi(page);
   const days = () => read(page, () => window.lamiera.game.slots.map((slot) => slot?.day ?? null).join());
   const give = (n) => read(page, (qty) => window.lamiera.game.world.player.bag.add('wood', qty), n);
-  const leave = async () => { await page.keyboard.press('Escape'); await wait(page, 150); await click(page, 'Torna al titolo'); await click(page, 'Perdi tutto dall’ultima alba. Esci?'); };
+  const leave = async () => { await page.keyboard.press('KeyP'); await wait(page, 150); await click(page, 'Torna al titolo'); await click(page, 'Perdi tutto dall’ultima alba. Esci?'); };
   await page.screenshot({ path: 'shots/play-slots-empty.png' });
   await click(page, 't:2');
   check('una partita nuova occupa il posto scelto', await days() === ',1,', await days());
@@ -884,7 +887,7 @@ async function slots(browser) {
   check('all\'alba si salva da sola', await days() === ',3,', await days());
   await page.screenshot({ path: 'shots/play-slots-dawn.png' });
   await give(20);
-  await page.keyboard.press('Escape');
+  await page.keyboard.press('KeyP');
   await wait(page, 150);
   await click(page, 'Torna al titolo');
   await page.screenshot({ path: 'shots/play-slots-pause.png' });
@@ -919,7 +922,40 @@ async function slots(browser) {
   check('nessun errore di pagina (partite)', page.problems.length === 0);
 }
 
-const SCENARIOS = { giorno: firstDay, costruzione: fortress, svago: leisure, mouse: touching, ordini: ordering, comandi: handling, vigilia: eve, mattino: morning, mappa: mapping, fabbrica: inventing, cassa: stowing, tutto: anything, partite: slots };
+/** Language: the player's own at first; the button changes it at once, on the title and in the pause, and the choice survives a reload. */
+async function languages(browser) {
+  const shown = (page, key) => read(page, (k) => performance.now() - (window.spots.get(k)?.at ?? -1e9) < 300, key);
+  const german = await openGame(browser, 'lingua', undefined, 'de-DE');
+  await watchUi(german);
+  await wait(german, 300);
+  check('un giocatore tedesco trova l\'inglese', await shown(german, 'Language: English') && await shown(german, 't:New game'));
+  await german.context().close();
+  const page = await openGame(browser, 'lingua', { width: 821, height: 462 }, 'it-IT');
+  await watchUi(page);
+  await wait(page, 300);
+  check('un giocatore italiano trova l\'italiano', await shown(page, 'Lingua: Italiano') && await shown(page, 't:Nuova partita'));
+  await page.screenshot({ path: 'shots/play-language-title.png' });
+  await click(page, 'Lingua: Italiano');
+  await wait(page, 400);
+  check('il pulsante passa subito all\'inglese, senza iniziare una partita', await shown(page, 't:New game') && !await shown(page, 't:Nuova partita') && await read(page, () => window.lamiera.game.slots.every((slot) => slot === null)));
+  await page.reload();
+  await sculpted(page);
+  check('chi non ha partite entra subito in gioco', await read(page, () => window.lamiera.game.playing && window.lamiera.game.screen === null));
+  await toEmptyTitle(page);
+  await watchUi(page);
+  await wait(page, 300);
+  check('ricaricando resta la lingua scelta', await shown(page, 'Language: English'));
+  await click(page, 't:1');
+  await page.keyboard.press('KeyP');
+  await click(page, 'Language: English');
+  await wait(page, 400);
+  check('dalla pausa si torna all\'italiano e la pausa resta aperta', await shown(page, 't:Pausa') && await shown(page, 'Torna al titolo'));
+  await page.screenshot({ path: 'shots/play-language-pause.png' });
+  check('nessun errore di pagina (lingua)', page.problems.length === 0);
+  await page.context().close();
+}
+
+const SCENARIOS = { giorno: firstDay, costruzione: fortress, svago: leisure, mouse: touching, ordini: ordering, comandi: handling, vigilia: eve, mattino: morning, mappa: mapping, fabbrica: inventing, cassa: stowing, tutto: anything, partite: slots, lingua: languages };
 const wanted = process.argv.slice(2);
 const chosen = (name) => wanted.length === 0 || wanted.includes(name);
 await Promise.all(Object.entries(SCENARIOS).filter(([name]) => chosen(name)).map(([name, run]) => guard(name, run)));

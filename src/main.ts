@@ -4,9 +4,14 @@ import '@fontsource/barlow-semi-condensed/latin-700.css';
 import '@fontsource/saira-stencil-one/latin-400.css';
 import { GameController } from './app/GameController';
 import { Input } from './app/Input';
-import { language } from './i18n';
+import { LanguageChoice } from './app/LanguageChoice';
+import { pickLanguage, setLanguage, text } from './i18n';
+import { createPlatform } from './infra/platform/createPlatform';
+import type { KeyValueStore, Platform } from './infra/platform/Platform';
+import { playerLocale } from './infra/playerLocale';
 import { LocalSaveRepository } from './infra/SaveRepository';
-import { BODY, DISPLAY } from './ui/kit/theme';
+import { LocalSettingsRepository } from './infra/SettingsRepository';
+import { BODY, C, DISPLAY } from './ui/kit/theme';
 import { GameView } from './view/GameView';
 
 function addCanvas(): HTMLCanvasElement {
@@ -15,14 +20,20 @@ function addCanvas(): HTMLCanvasElement {
   return canvas;
 }
 
-async function boot(): Promise<void> {
-  document.documentElement.lang = language;
+async function boot(platform: Platform): Promise<void> {
+  platform.loadingStart();
+  const storage = (): KeyValueStore => platform.storage;
+  const language = new LanguageChoice(new LocalSettingsRepository(storage), platform.locale);
   await Promise.all([`20px ${DISPLAY}`, `500 20px ${BODY}`, `600 20px ${BODY}`, `700 20px ${BODY}`].map((font) => document.fonts.load(font)));
   const view = new GameView(addCanvas());
-  const game = new GameController(view, addCanvas(), new Input(globalThis.window), new LocalSaveRepository());
+  const game = new GameController(view, addCanvas(), new Input(globalThis.window), { platform, saves: new LocalSaveRepository(storage), language });
   const resize = (): void => game.resize(window.innerWidth, window.innerHeight, Math.min(1.5, globalThis.devicePixelRatio));
   window.addEventListener('resize', resize);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) game.suspend(); });
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) return;
+    game.suspend();
+    platform.flush();
+  });
   resize();
   if (import.meta.env.DEV) Object.assign(globalThis, { lamiera: { game, view } });
 
@@ -37,4 +48,23 @@ async function boot(): Promise<void> {
   requestAnimationFrame(tick);
 }
 
-await boot();
+/** Without the platform there is nowhere to save: better to say so than to let someone play for nothing. */
+function showFailure(message: string): void {
+  const canvas = addCanvas();
+  const paint = (): void => {
+    [canvas.width, canvas.height] = [window.innerWidth, window.innerHeight];
+    const ctx = canvas.getContext('2d')!;
+    Object.assign(ctx, { fillStyle: C.cream, font: '20px sans-serif', textAlign: 'center' });
+    ctx.fillText(message, canvas.width / 2, canvas.height / 2, canvas.width - 40);
+  };
+  window.addEventListener('resize', paint);
+  paint();
+}
+
+try {
+  await boot(await createPlatform(import.meta.env.MODE === 'crazygames'));
+} catch (error) {
+  console.error(error);
+  setLanguage(pickLanguage(playerLocale()));
+  showFailure(text.ui.bootFailed);
+}

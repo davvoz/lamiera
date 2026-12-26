@@ -9,11 +9,15 @@ export const launch = () => chromium.launch({ channel: 'chrome', headless: true,
 export async function sculpted(page) {
   await page.waitForFunction(() => window.lamiera, null, { timeout: 30000 });
   await page.waitForFunction((count) => window.lamiera.view.characters.figures.ready.size >= count, FIGURE_COUNT, { timeout: 40000 });
+  await page.waitForFunction(() => window.lamiera.game.screen?.constructor.name !== 'LoadingScreen', null, { timeout: 10000 });
 }
 
+/** Whoever has no games is sent straight into one: this goes back to the title with the three slots free, where most checks start. */
+export const toEmptyTitle = (page) => page.evaluate(() => { const { game } = window.lamiera; if (game.playing) { game.quitToTitle(); game.eraseSlot(0); } });
+
 /** Opens the game and reports the errors of the page. */
-export async function openGame(browser, name, size = { width: 1600, height: 900 }) {
-  const context = await browser.newContext({ viewport: size, deviceScaleFactor: 1 });
+export async function openGame(browser, name, size = { width: 1600, height: 900 }, locale = process.env.GAME_LOCALE ?? 'it-IT') {
+  const context = await browser.newContext({ viewport: size, deviceScaleFactor: 1, locale });
   const page = await context.newPage();
   page.problems = [];
   const note = (text) => { if (page.problems.includes(text)) return; page.problems.push(text); console.log(`[${name}]`, text.slice(0, 900)); };
@@ -21,5 +25,6 @@ export async function openGame(browser, name, size = { width: 1600, height: 900 
   page.on('pageerror', (e) => note(`pageerror ${e.stack}`));
   await page.goto(URL);
   await sculpted(page);
+  await toEmptyTitle(page);
   return page;
 }

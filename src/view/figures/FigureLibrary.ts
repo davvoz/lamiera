@@ -22,6 +22,9 @@ export class FigureLibrary {
 
   constructor() { sculptAll(ALL_FIGURES, (order, sculpture) => this.ready.set(idOf(order), this.assemble(order, sculpture))); }
 
+  /** Share of the bodies already sculpted, from 0 to 1. */
+  get progress(): number { return this.ready.size / ALL_FIGURES.length; }
+
   /** The same `look` always gives the same body. Until its variant is ready another one is used; nothing if there is none. */
   pick(kind: string, look = 0): FigureModel | null {
     const { length } = FIGURES[kind];

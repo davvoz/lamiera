@@ -31,6 +31,8 @@ export class CharacterView {
   private time = 0;
   private phase = 0;
   private ready = 0;
+  /** Share of the characters that can already be drawn. */
+  get loaded(): number { return this.figures.progress; }
   private blows = 0;
   private world!: World;
 

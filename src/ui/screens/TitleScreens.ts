@@ -24,6 +24,11 @@ function controls(ui: Ui, entries: readonly [string, string][], x: number, y: nu
   });
 }
 
+/** Named in itself, so that whoever does not read the current language still finds it. */
+function languageButton(ui: Ui, game: GameContext, box: Box): void {
+  if (ui.button(box, text.ui.language, { size: 21, color: C.plateLight })) game.switchLanguage();
+}
+
 const CARD = { x: 110, y: 396, w: 470, h: 64, gap: 8 } as const;
 
 export class TitleScreen implements Screen {
@@ -35,14 +40,18 @@ export class TitleScreen implements Screen {
     veil(ui, ui.w * 0.62);
     ui.block({ x: 0, y: 0, w: ui.w, h: ui.h });
     const { x } = CARD;
-    ui.text(text.ui.title, x - 6, 230, { size: 168, font: 'display', shadow: true });
-    ui.rect({ x, y: 322, w: 96, h: 6 }, C.rust);
-    ui.text(text.ui.tagline, x, 362, { size: 30, color: C.muted, shadow: true });
-    controls(ui, text.controls, x, ui.h - 230, 2);
-    game.slots.forEach((summary, slot) => this.drawSlot(ui, game, summary, slot));
+    const controlsAt = ui.h - 230;
+    // In low windows everything above the controls moves up, so that they never touch.
+    const lift = Math.max(0, CARD.y + game.slots.length * (CARD.h + CARD.gap) + 24 - controlsAt);
+    ui.text(text.ui.title, x - 6, 230 - lift * 0.9, { size: 168 - lift * 0.3, font: 'display', shadow: true });
+    ui.rect({ x, y: 322 - lift, w: 96, h: 6 }, C.rust);
+    ui.text(text.ui.tagline, x, 362 - lift, { size: 30, color: C.muted, shadow: true });
+    controls(ui, text.controls, x, controlsAt, 2);
+    game.slots.forEach((summary, slot) => this.drawSlot(ui, game, summary, slot, lift));
+    languageButton(ui, game, { x: ui.w - 24 - 260, y: 24, w: 260, h: 52 });
   }
-  private drawSlot(ui: Ui, game: GameContext, summary: SlotSummary | null, slot: number): void {
-    const box = { x: CARD.x, y: CARD.y + slot * (CARD.h + CARD.gap), w: CARD.w, h: CARD.h };
+  private drawSlot(ui: Ui, game: GameContext, summary: SlotSummary | null, slot: number, lift: number): void {
+    const box = { x: CARD.x, y: CARD.y - lift + slot * (CARD.h + CARD.gap), w: CARD.w, h: CARD.h };
     const [title, info] = summary
       ? [fill(text.ui.day, { n: summary.day }), fill(summary.suspended ? text.ui.slotResume : text.ui.slotInfo, { kills: summary.kills, when: momentName(summary.savedAt) })]
       : [text.ui.newGame, text.ui.newGameHint];
@@ -68,6 +77,7 @@ export class PauseScreen implements Screen {
   draw(ui: Ui, game: GameContext): void {
     const { area, closed } = dialog(ui, 900, 560, text.ui.paused);
     if (closed) { game.open(null); return; }
+    languageButton(ui, game, { x: area.x + area.w - 314, y: area.y - 64, w: 260, h: 46 });
     ([[text.ui.essentials, text.controls], [text.ui.optional, text.shortcuts]] as const).forEach(([title, entries], i) => {
       ui.text(title, area.x + 8 + i * 400, area.y + 8, { size: 23, weight: 700 });
       controls(ui, entries, area.x + i * 400, area.y + 48);

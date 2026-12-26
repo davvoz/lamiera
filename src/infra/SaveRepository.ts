@@ -1,10 +1,13 @@
 import { SAVE } from '../config/balance';
 import type { SaveData } from '../domain/save';
 import { dayOf } from '../domain/systems/Clock';
+import type { KeyValueStore } from './platform/Platform';
 
 /** What is shown of a game without loading it. */
 export interface SlotSummary {
   day: number; kills: number; savedAt: number;
+  /** Objectives reached. */
+  goals: number;
   /** It resumes from where you were, not from the checkpoint. */
   suspended: boolean;
 }
@@ -35,7 +38,7 @@ export class LocalSaveRepository implements SaveRepository {
   /** Kept aside: rereading whole games at every frame of the title would cost too much. */
   readonly slots: (SlotSummary | null)[];
 
-  constructor(private readonly storage: () => Storage = () => localStorage) {
+  constructor(private readonly storage: () => KeyValueStore) {
     this.slots = Array.from({ length: SAVE.slots }, (_, slot) => this.summary(slot));
     this.adoptLegacyDawn();
     this.adoptLegacyAuto();
@@ -87,7 +90,7 @@ export class LocalSaveRepository implements SaveRepository {
 
   private summary(slot: number): SlotSummary | null {
     const stored = this.latest(slot);
-    return stored && { day: dayOf(stored.game.hours), kills: stored.game.player.kills, savedAt: stored.savedAt, suspended: stored.suspended };
+    return stored && { day: dayOf(stored.game.hours), kills: stored.game.player.kills, goals: stored.game.objective[0], savedAt: stored.savedAt, suspended: stored.suspended };
   }
 
   private write(key: string, game: SaveData): boolean {

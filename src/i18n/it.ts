@@ -3,7 +3,7 @@ export const it = {
   item: {
     wood: 'Legno', scrap: 'Rottame', rubble: 'Macerie', cloth: 'Stoffa', plastic: 'Plastica', glass: 'Vetro', electronics: 'Elettronica', chem: 'Reagenti', fuel: 'Benzina', seeds: 'Semi',
     nails: 'Chiodi', rope: 'Corda', sheet: 'Lamiera', pipe: 'Tubo', gear: 'Ingranaggio', circuit: 'Circuito', battery: 'Batteria',
-    dirtywater: 'Acqua sporca', water: 'Acqua pulita', can: 'Scatoletta', veg: 'Verdura', stew: 'Zuppa calda', coffee: 'Caffè', beans: 'Chicchi di caffè', moonshine: 'Distillato',
+    dirtywater: 'Acqua sporca', water: 'Acqua pulita', can: 'Scatoletta', veg: 'Verdura', stew: 'Zuppa calda', coffee: 'Caffè', beans: 'Chicchi di caffè', moonshine: 'Infuso calmante',
     bandage: 'Benda', medkit: 'Kit medico', bolt: 'Dardi', shell: 'Cartucce', map: 'Mappa', marker: 'Segnaposto',
   },
   /** What things that are not consumed are for. */
@@ -14,7 +14,7 @@ export const it = {
     place: 'Clic: pianta un segnaposto', change: 'Clic su un segnaposto: cambia simbolo', remove: 'Clic destro: riprendilo', none: 'Finiti: ne trovi altri in Fabbrica',
     legend: { mine: 'Costruito da te', ruin: 'Rovine', tree: 'Alberi', wreck: 'Auto, casse, rottami', road: 'Strada' },
   },
-  recipe: { soup: 'Zuppa di scatoletta', sheetx: 'Lamiera in serie', pyrolysis: 'Benzina dalla plastica', biofuel: 'Biocarburante', moonshine: 'Distillato' },
+  recipe: { soup: 'Zuppa di scatoletta', sheetx: 'Lamiera in serie', pyrolysis: 'Benzina dalla plastica', biofuel: 'Biocarburante', moonshine: 'Infuso calmante' },
   station: { campfire: 'Fuoco', workbench: 'Banco da lavoro', forge: 'Fornace', ebench: 'Banco elettronico', chem: 'Banco chimico' },
   category: { build: 'Struttura', defense: 'Difesa', power: 'Energia', living: 'Vita', work: 'Officina', leisure: 'Svago', decor: 'Arredo' },
   structure: {
@@ -31,7 +31,7 @@ export const it = {
     campfire: ['Falò', 'Scalda, cuoce, tiene compagnia. Va nutrito a legna.'], stove: ['Stufa', 'Cucina al chiuso e brucia lentamente.'], bedroll: ['Sacco a pelo', 'Meglio della terra nuda.'], bed: ['Letto', 'Dormirci è quasi un ricordo.'],
     raincollector: ['Raccogli pioggia', 'Si riempie quando piove, se sta all’aperto.'], well: ['Pozzo a pompa', 'Acqua sporca, ma sempre.'], purifier: ['Depuratore', 'Versa acqua sporca, raccogli acqua pulita.'], planter: ['Orto', 'Semi, acqua e pazienza.'],
     crate: ['Cassa', 'Costruzione e officina usano ciò che contiene, se è vicina.'], locker: ['Armadio blindato', 'Il doppio dello spazio, il triplo della pace.'],
-    workbench: ['Banco da lavoro', 'Lamiere, tubi, dardi e pezzi d’arma migliori.'], forge: ['Fornace', 'Ingranaggi, vetro, lamiera in serie.'], ebench: ['Banco elettronico', 'Circuiti e batterie.'], chembench: ['Banco chimico', 'Cartucce, medicine, benzina. E un distillato.'],
+    workbench: ['Banco da lavoro', 'Lamiere, tubi, dardi e pezzi d’arma migliori.'], forge: ['Fornace', 'Ingranaggi, vetro, lamiera in serie.'], ebench: ['Banco elettronico', 'Circuiti e batterie.'], chembench: ['Banco chimico', 'Cartucce, medicine, benzina. E un infuso per i nervi.'],
     radio: ['Radio', 'Musica finché c’è corrente. Annuncia anche le orde.'], computer: ['Computer', 'C’è ancora un gioco installato.'], arcade: ['Cabinato', 'Un gettone eterno. Attira sguardi e non solo.'], guitar: ['Chitarra', 'Tre accordi e la verità.'],
     couch: ['Divano', 'Sedersi senza guardare la porta.'], bookshelf: ['Libreria', 'Storie di quando il mondo era intero.'], punchbag: ['Sacco da boxe', 'Loro non restituiscono i colpi.'], dartboard: ['Freccette', 'Sempre centro, a memoria.'],
     bbq: ['Griglia', 'Domenica, se fosse ancora domenica.'], telescope: ['Telescopio', 'Di notte, le stelle non sono cambiate.'], hottub: ['Vasca idromassaggio', 'Pneumatici, telo e una pompa. Lusso assoluto.'],
@@ -94,13 +94,13 @@ export const it = {
     damaged: 'Da riparare: {n} pezzi', close: 'Al lavoro',
   },
   ui: {
-    title: 'LAMIERA', tagline: 'Costruisci. Resisti. Goditi la serata.', newGame: 'Nuova partita', newGameHint: 'Si salva da sola a ogni alba', slotInfo: '{kills} abbattuti · alba salvata il {when}', slotResume: '{kills} abbattuti · riprendi da dove eri', erase: 'Cancella', eraseSure: 'Sicuro?', toTitle: 'Torna al titolo', toTitleSure: 'Perdi tutto dall’ultima alba. Esci?', day: 'Giorno {n}', horde: 'Orda tra {h} h', hordeNow: 'ORDA IN CORSO', hordeSize: 'circa {n}', hordeCount: 'in {n}', hordeLeft: 'ancora {n}', askRadio: 'Ascolta una radio accesa per sapere chi arriva', and: ' E ', noise: 'Rumore', power: 'Energia {a}/{b} W',
-    sheltered: 'Al riparo', indoors: 'Al chiuso', outdoors: 'All’aperto', build: 'Costruisci', craft: 'Fabbrica', bag: 'Zaino', help: 'Comandi', recipes: 'Ricette', invent: 'Invenzioni', make: 'Fabbrica', assemble: 'Costruisci', needs: 'Serve: {s}', weight: '{a} / {b} kg', gears: 'Attrezzi e armi',
+    title: 'LAMIERA', language: 'Lingua: Italiano', tagline: 'Costruisci. Resisti. Goditi la serata.', newGame: 'Nuova partita', newGameHint: 'Si salva da sola a ogni alba', slotInfo: '{kills} abbattuti · alba salvata il {when}', slotResume: '{kills} abbattuti · riprendi da dove eri', erase: 'Cancella', eraseSure: 'Sicuro?', toTitle: 'Torna al titolo', toTitleSure: 'Perdi tutto dall’ultima alba. Esci?', day: 'Giorno {n}', horde: 'Orda tra {h} h', hordeNow: 'ORDA IN CORSO', hordeSize: 'circa {n}', hordeCount: 'in {n}', hordeLeft: 'ancora {n}', askRadio: 'Ascolta una radio accesa per sapere chi arriva', and: ' E ', noise: 'Rumore', power: 'Energia {a}/{b} W',
+    sheltered: 'Al riparo', indoors: 'Al chiuso', outdoors: 'All’aperto', build: 'Costruisci', craft: 'Fabbrica', bag: 'Zaino', help: 'Pausa, comandi, lingua', recipes: 'Ricette', invent: 'Invenzioni', make: 'Fabbrica', assemble: 'Costruisci', needs: 'Serve: {s}', weight: '{a} / {b} kg', gears: 'Attrezzi e armi',
     use: 'Clic: usa', drop: 'Clic destro: butta', move: 'Clic: sposta · Destro: tutto', deposit: 'Deposita i materiali', dead: 'NON CE L’HAI FATTA', deadStats: 'Giorno {day} · {kills} morti abbattuti', dawnRetry: 'Riprova dall’alba', place: 'Clic: costruisci', dragHint: 'Trascina per una fila', turnLater: 'Si attacca da solo ai muri vicini', mendAll: 'Ripara tutto (T)', dropClick: 'Clic: posa qui', carry: 'Clic destro: cammina', cancel: 'Annulla', gains: 'Smontando recuperi', pickHint: 'Clicca una cosa costruita per spostarla, ruotarla o smontarla', buildHelp: 'Come si fa', buildNew: 'Per costruire: clicca un pezzo qui a sinistra, poi il terreno.', buildOld: 'Per cambiare ciò che c’è già: cliccalo e scegli dal menu.',
-    fists: 'Mani nude', interest: 'voglia {n}%', sleeping: 'Stai dormendo. Muoviti per svegliarti', queue: 'In lavorazione', score: 'Punti {n}', essentials: 'I comandi', optional: 'Facoltativi: basta cliccare', minigameExit: 'Clic destro o Q: esci', paused: 'Pausa', snake: 'SERPE.EXE', breaker: 'SFONDAMURI', arrows: 'WASD per muoverti', volume: 'Volume', effect: 'Effetto', beauty: 'Bellezza', watts: '{n} W', hp: 'Resistenza {n}', close: 'Chiudi', click: 'Clic per continuare',
+    fists: 'Mani nude', interest: 'voglia {n}%', sleeping: 'Stai dormendo. Muoviti per svegliarti', queue: 'In lavorazione', score: 'Punti {n}', essentials: 'I comandi', optional: 'Facoltativi: basta cliccare', minigameExit: 'Clic destro o Q: esci', paused: 'Pausa', snake: 'SERPE.EXE', breaker: 'SFONDAMURI', arrows: 'WASD per muoverti', volume: 'Volume', effect: 'Effetto', beauty: 'Bellezza', watts: '{n} W', hp: 'Resistenza {n}', close: 'Chiudi', bootFailed: 'Il gioco non è riuscito a partire. Ricarica la pagina per riprovare.', click: 'Clic per continuare',
   },
   /** The controls you really need. */
-  controls: [['Destro', 'Vai lì, usa o attacca ciò che clicchi'], ['Destro ×2', 'Vacci di corsa'], ['Sinistro', 'Usa, o colpisci verso il mouse'], ['Spazio', 'Schivata'], ['F', 'Torcia'], ['Rotella', 'Zoom; premuta gira la visuale'], ['Esc', 'Pausa e comandi']] as [string, string][],
+  controls: [['Destro', 'Vai lì, usa o attacca ciò che clicchi'], ['Destro ×2', 'Vacci di corsa'], ['Sinistro', 'Usa, o colpisci verso il mouse'], ['Spazio', 'Schivata'], ['F', 'Torcia'], ['Rotella', 'Zoom; premuta gira la visuale'], ['P', 'Pausa e comandi']] as [string, string][],
   /** Optional keys: each already has its own button. */
   shortcuts: [['WASD', 'Cammina; con Maiusc corri'], ['E  /  G', 'Usa ciò che hai accanto'], ['1 – 6', 'Impugna'], ['7  8  9', 'Mangia, bevi, curati'], ['B  C  I', 'Costruisci, fabbrica, zaino'], ['M', 'Mappa e segnaposto'], ['T', 'Ripara tutto il rifugio'], ['Z  X', 'Gira la visuale'], ['V  R  Canc', 'Costruendo: sposta, ruota, smonta']] as [string, string][],
 };

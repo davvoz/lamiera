@@ -1,0 +1,121 @@
+// Checks every screen at every window size CrazyGames lists: texts that are too small, squeezed, cut or overlapping, panels one over the other.
+// Usage: node tools/audit.mjs [scene ...]  (needs `npm run dev`). Images of the smallest window in shots/audit/.
+import { mkdirSync } from 'node:fs';
+import { launch, openGame } from './lib.mjs';
+import { stage } from './stage.mjs';
+
+/** https://docs.crazygames.com/requirements/gameplay/, read on 26 December 2026. */
+const SIZES = [[800, 450], [821, 462], [907, 510], [1077, 606], [1080, 607], [1216, 684], [1280, 720], [1366, 768], [1536, 864], [1920, 1080]];
+/** Their minimum height for a text, in pixels, and how far a text may be squeezed to fit its box. */
+const LIMITS = { px: 11, squeeze: 0.72 };
+const OUT = 'shots/audit';
+mkdirSync(OUT, { recursive: true });
+
+const base = { hour: 10, base: true, at: [48.5, 59.9], gear: true };
+const SCENES = {
+  title: { play: false, filled: true },
+  newcomer: { hour: 8, at: [46.5, 56.5] },
+  hud: { ...base, day: 6, map: true, plan: { kind: 'pincer', sides: ['east', 'west'], size: 24, known: true, waves: [['walker', 'walker', 'brute', 'runner'], ['runner', 'bloated'], ['saboteur', 'screamer']] } },
+  horde: { ...base, hour: 23, zombies: 12, map: true },
+  craft: { ...base, screen: 'craft' },
+  invent: { ...base, screen: 'invent' },
+  bag: { ...base, screen: 'bag' },
+  crate: { ...base, open: 'crate' },
+  build: { ...base, build: 'defense' },
+  menu: { ...base, at: [46.5, 62], build: 'build', menu: true },
+  pause: { ...base, screen: 'pause' },
+  map: { ...base, map: true, open: 'map' },
+  snake: { ...base, open: 'snake' },
+  breaker: { ...base, open: 'breaker' },
+  report: { day: 7, hour: 6.2, base: true, at: [36.8, 63.5], gear: true, report: { slain: { player: 9, turret: 12, spikes: 6, bloated: 2, ballista: 1 }, absorbed: { woodwall: 1240, loophole: 310, wooddoor: 80 }, lost: { woodwall: 3, spikes: 2, barbedwire: 1 }, hurt: 34, spoils: 9 } },
+  dead: { hour: 20, dead: true },
+};
+
+/** What `stage` does not know: maps, screens opened from an object, filled slots. */
+const extras = (page, scene) => page.evaluate(async (s) => {
+  const { game } = window.lamiera;
+  const { world } = game;
+  // A minigame needs power, which comes with the first steps of the world, and nobody around.
+  world.zombies = world.zombies.filter((z) => z.horde);
+  if (s.open) await new Promise((done) => { setTimeout(done, 600); });
+  if (s.map) { world.player.bag.add('map', 1); world.player.bag.add('marker', 4); }
+  if (s.filled) { const { serialize } = await import('/src/domain/save.ts'); [0, 1, 2].forEach((slot) => { game.saves.store(slot, serialize(world)); }); game.saves.suspend(1, serialize(world)); }
+  if (s.open === 'map') game.toggleMap();
+  else if (s.open === 'crate') world.events.emit('openStorage', { structure: [...world.structures.values()].find((x) => x.defId === 'crate' && !x.wild) });
+  else if (s.open) world.events.emit('openMinigame', { id: s.open, structure: [...world.structures.values()].find((x) => x.defId === (s.open === 'snake' ? 'computer' : 'arcade')) });
+}, scene);
+
+/** Notes what each frame draws. A veil over the whole screen makes what lies under it irrelevant, and so does a plate over a whole text. */
+const watch = (page) => page.evaluate(() => {
+  const { ui } = window.lamiera.game;
+  const { text, block, plate, begin, end } = ui;
+  let frame;
+  ui.begin = () => { frame = { texts: [], boxes: [] }; begin.call(ui); };
+  ui.end = () => { end.call(ui); window.lastFrame = frame; };
+  ui.block = (b) => { if (b.w >= ui.w - 1 && b.h >= ui.h - 1) frame = { texts: [], boxes: [] }; else if (!ui.clip) frame.boxes.push({ ...b }); block.call(ui, b); };
+  ui.plate = (b, ...rest) => { frame.texts = frame.texts.filter((t) => t.x < b.x || t.y < b.y || t.x + t.w > b.x + b.w || t.y + t.h > b.y + b.h); plate.call(ui, b, ...rest); };
+  ui.text = (value, x, y, style = {}) => {
+    const natural = text.call(ui, value, x, y, style);
+    const { size = 20, align = 'left', max = Infinity, alpha = 1 } = style;
+    const w = Math.min(natural, max);
+    const left = x - w * { left: 0, center: 0.5, right: 1 }[align];
+    if (value.trim() && alpha > 0.05) frame.texts.push({ value, x: left, y: y - size * 0.36, w, h: size * 0.72, size, squeeze: w / natural, clipped: ui.clip !== null });
+    return natural;
+  };
+});
+
+const inspect = (page, limits) => page.evaluate(({ px, squeeze }) => {
+  const { ui } = window.lamiera.game;
+  const { texts, boxes } = window.lastFrame;
+  const crossing = (a, b, slack) => Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x) > slack && Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y) > slack;
+  const inside = (a, b) => a.x >= b.x - 1 && a.y >= b.y - 1 && a.x + a.w <= b.x + b.w + 1 && a.y + a.h <= b.y + b.h + 1;
+  const out = (b) => b.x < -1 || b.y < -1 || b.x + b.w > ui.w + 1 || b.y + b.h > ui.h + 1;
+  const found = [];
+  texts.forEach((t, i) => {
+    if (t.size * ui.scale < px) found.push(`piccolo ${(t.size * ui.scale).toFixed(1)} px: ${t.value}`);
+    if (t.squeeze < squeeze) found.push(`schiacciato al ${Math.round(t.squeeze * 100)}%: ${t.value}`);
+    if (!t.clipped && out(t)) found.push(`fuori dallo schermo: ${t.value}`);
+    if (!t.clipped) texts.slice(i + 1).filter((o) => !o.clipped && crossing(t, o, 2)).forEach((o) => found.push(`sovrapposti: "${t.value}" e "${o.value}"`));
+  });
+  // Tabs sit astride the top edge of their panel on purpose.
+  const tab = (o, b) => o.x >= b.x && o.x + o.w <= b.x + b.w && o.y < b.y;
+  boxes.forEach((b, i) => {
+    if (out(b)) found.push(`riquadro fuori dallo schermo: ${[b.x, b.y, b.w, b.h].map(Math.round)}`);
+    boxes.slice(i + 1).filter((o) => crossing(b, o, 2) && !inside(b, o) && !inside(o, b) && !tab(o, b) && !tab(b, o)).forEach((o) => found.push(`riquadri sovrapposti: ${[b.x, b.y, b.w, b.h].map(Math.round)} e ${[o.x, o.y, o.w, o.h].map(Math.round)}`));
+  });
+  return [...new Set(found)];
+}, limits);
+
+const problems = new Map();
+async function audit(browser, name) {
+  const scene = SCENES[name];
+  const page = await openGame(browser, name, { width: 1280, height: 720 });
+  await stage(page, scene);
+  await extras(page, scene);
+  await watch(page);
+  await page.waitForTimeout(1400);
+  // Nothing moves while the window changes, and passing messages are not part of the layout.
+  await page.evaluate(() => { const { game } = window.lamiera; game.world.step = () => undefined; game.hud.notify = () => undefined; game.hud.clear(); });
+  if (scene.open && await page.evaluate(() => window.lamiera.game.screen === null)) throw new Error('la schermata non si è aperta');
+  for (const language of ['it', 'en']) {
+    for (const [width, height] of SIZES) {
+      await page.setViewportSize({ width, height });
+      await page.waitForFunction(([w, h]) => { const { ui } = window.lamiera.game; return Math.abs(ui.w * ui.scale - w) < 1 && Math.abs(ui.h * ui.scale - h) < 1; }, [width, height]);
+      await page.evaluate(() => new Promise((done) => { requestAnimationFrame(() => requestAnimationFrame(done)); }));
+      for (const what of await inspect(page, LIMITS)) { const key = `${name} ${language}: ${what}`; problems.set(key, [...(problems.get(key) ?? []), `${width}×${height}`]); }
+      if (width === 800) await page.screenshot({ path: `${OUT}/${name}-${language}.png` });
+    }
+    await page.evaluate(() => window.lamiera.game.switchLanguage());
+  }
+  await page.context().close();
+}
+
+const wanted = process.argv.slice(2);
+const queue = Object.keys(SCENES).filter((name) => wanted.length === 0 || wanted.includes(name));
+const browser = await launch();
+const worker = async () => { while (queue.length > 0) { const name = queue.shift(); await audit(browser, name).catch((error) => problems.set(`${name}: ${error.message.split('\n')[0]}`, ['-'])); } };
+await Promise.all([worker(), worker(), worker(), worker()]);
+await browser.close();
+problems.forEach((sizes, what) => console.log(`FAIL ${what}  [${sizes.join(' ')}]`));
+console.log(problems.size === 0 ? 'Tutte le schermate a posto a ogni misura' : `Da sistemare: ${problems.size}`);
+process.exitCode = problems.size === 0 ? 0 : 1;

@@ -18,6 +18,8 @@ import { describeUse } from './Hud';
 const CELL = 104;
 /** With bag and crate side by side the cells are smaller: all the items fit and, below, the tools. */
 const SMALL_CELL = 80;
+/** Rows the items need at most with those cells. */
+const ROWS = 5;
 const byCategory = ([a]: [string, number], [b]: [string, number]): number => Object.keys(ITEMS).indexOf(a) - Object.keys(ITEMS).indexOf(b);
 
 function itemGrid(ui: Ui, bag: Inventory, area: Box, onLeft: (id: string) => void, onRight: (id: string) => void, size = CELL): void {
@@ -90,12 +92,14 @@ export class StorageScreen implements Screen {
     const crate = storage.inventory;
     const half = area.w / 2 - 16;
     const right = area.x + half + 32;
+    const gearsAt = area.h - 142;
+    const cell = Math.min(SMALL_CELL, Math.floor((gearsAt - 56) / ROWS) - 8);
     ui.text(text.ui.bag, area.x, area.y + 14, { size: 23, font: 'display', color: C.amber });
     weightLine(ui, player.bag, area.x + 260, area.y + 14, PLAYER.carry);
     weightLine(ui, crate, right + 260, area.y + 14, crate.capacity);
-    itemGrid(ui, player.bag, { x: area.x, y: area.y + 44, w: half, h: area.h }, (id) => player.bag.moveTo(crate, id, 5), (id) => player.bag.moveTo(crate, id, Infinity), SMALL_CELL);
-    itemGrid(ui, crate, { x: right, y: area.y + 44, w: half, h: area.h }, (id) => crate.moveTo(player.bag, id, 5), (id) => crate.moveTo(player.bag, id, Infinity), SMALL_CELL);
-    this.drawGears(ui, game, storage, { x: area.x, y: area.y + 498, w: half, h: 94 }, right);
+    itemGrid(ui, player.bag, { x: area.x, y: area.y + 44, w: half, h: area.h }, (id) => player.bag.moveTo(crate, id, 5), (id) => player.bag.moveTo(crate, id, Infinity), cell);
+    itemGrid(ui, crate, { x: right, y: area.y + 44, w: half, h: area.h }, (id) => crate.moveTo(player.bag, id, 5), (id) => crate.moveTo(player.bag, id, Infinity), cell);
+    this.drawGears(ui, game, storage, { x: area.x, y: area.y + gearsAt, w: half, h: 94 }, right);
     if (ui.button({ x: right, y: area.y + area.h - 40, w: 270, h: 50 }, text.ui.deposit, { size: 20 })) {
       player.bag.entries().filter(([id]) => ['raw', 'part'].includes(ITEMS[id].cat)).forEach(([id]) => player.bag.moveTo(crate, id, Infinity));
     }

@@ -21,7 +21,7 @@ export class BuildPanel {
     const { build } = game;
     const box = { x: 24, y: ui.h - 222, w: ui.w - 48, h: 198 };
     ui.plate(box);
-    const category = tabs(ui, box.x + 24, box.y - 34, CATEGORIES.map((id) => [id, text.category[id]] as [StructureCategory, string]), build.category, 132);
+    const category = tabs(ui, box.x + 24, box.y - 34, CATEGORIES.map((id) => [id, text.category[id]] as [StructureCategory, string]), build.category, Math.min(132, (box.w - 424) / CATEGORIES.length - 8));
     if (category !== build.category) { build.category = category; this.scroll = 0; }
     this.drawMendAll(ui, game, { x: box.x + box.w - 392, y: box.y - 34, w: 230, h: 44 });
     const closed = ui.button({ x: box.x + box.w - 154, y: box.y - 34, w: 130, h: 44 }, text.ui.close, { size: 20 });
@@ -57,7 +57,7 @@ export class BuildPanel {
       if (ui.cell(card, { active: build.selected === id })) build.choose(id);
       if (ui.over(card)) this.hovered = id;
       ui.icon(`s:${id}`, card.x + CARD / 2, card.y + 54, 96, affordable ? 1 : 0.42);
-      ui.text(text.structure[id][0], card.x + CARD / 2, card.y + 121, { size: 16, weight: 600, align: 'center', max: CARD - 10, color: affordable ? C.cream : C.faint });
+      ui.caption(text.structure[id][0], card.x + CARD / 2, card.y + 119, CARD - 10, { size: 18, weight: 600, color: affordable ? C.cream : C.faint });
     }));
     if (overflow > 0) {
       const track = { x: area.x, y: area.y + area.h + 1, w: area.w, h: 5 };
@@ -79,7 +79,7 @@ export class BuildPanel {
     ui.text(name, area.x, area.y + 12, { size: 25, weight: 700, color: C.amber, max: area.w });
     const height = ui.paragraph(description, area.x, area.y + 42, area.w, { size: 18, color: C.cream });
     const facts = [fill(text.ui.hp, { n: def.hp }), def.watts ? fill(text.ui.watts, { n: def.watts }) : '', def.beauty ? `${text.ui.beauty} +${def.beauty}` : ''].filter(Boolean).join('  ·  ');
-    ui.text(facts, area.x, area.y + 46 + height, { size: 17, color: C.muted });
+    ui.text(facts, area.x, area.y + 46 + height, { size: 18, color: C.muted });
     costRow(ui, def.cost, game.world.crafting.stock(), area.x - 4, area.y + 136);
   }
 

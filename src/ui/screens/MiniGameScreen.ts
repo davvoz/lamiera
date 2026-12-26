@@ -30,8 +30,9 @@ export class MiniGameScreen implements Screen {
     }
     game.update(ui.input, dt);
     if (game.score !== this.lastScore) { this.lastScore = game.score; context.sound('blip'); }
-    const w = 880;
-    const h = 760;
+    const h = Math.min(760, ui.h - 16);
+    const tube = { w: ((h - 190) * 4) / 3, h: h - 190 };
+    const w = tube.w + 120;
     const x = (ui.w - w) / 2;
     const y = (ui.h - h) / 2;
     ui.rect({ x: 0, y: 0, w: ui.w, h: ui.h }, '#070504', 0, 0.62);
@@ -39,7 +40,7 @@ export class MiniGameScreen implements Screen {
     ui.plate({ x, y, w, h });
     ui.text(game.title, x + 46, y + 44, { size: 32, font: 'display', color: C.amber });
     ui.text(fill(text.ui.score, { n: game.score }), x + w - 46, y + 44, { size: 28, font: 'display', align: 'right' });
-    this.drawTube(ui, x + 60, y + 82, 760, 570);
+    this.drawTube(ui, x + 60, y + 82, tube.w, tube.h);
     ui.text(`${text.ui.arrows}   ·   ${text.ui.minigameExit}`, ui.w / 2, y + h - 40, { size: 20, align: 'center', color: C.muted });
     if (game.over && ui.input.mouse.clicked) context.open(null);
   }

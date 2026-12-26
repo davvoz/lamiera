@@ -10,6 +10,12 @@ export interface GameContext {
   /** The saved games, one per slot; null if the slot is free. */
   readonly slots: readonly (SlotSummary | null)[];
   volume: number;
+  /** Share of the game that is ready, from 0 to 1. */
+  readonly loaded: number;
+  /** The loading is over: whoever has no games starts one at once, the others choose theirs. */
+  enter(): void;
+  /** Moves on to the next language and remembers it. */
+  switchLanguage(): void;
   open(screen: Screen | null): void;
   /** Resumes that slot's game from where it was left, or from its checkpoint, or starts a new one if the slot is free. */
   playSlot(slot: number): void;

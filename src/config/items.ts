@@ -25,6 +25,7 @@ export const ITEMS: Readonly<Record<string, ItemDef>> = {
   stew: { cat: 'food', weight: 0.5, use: { hunger: 55, thirst: 10, morale: 6 } },
   coffee: { cat: 'food', weight: 0.3, use: { energy: 22, thirst: 10, morale: 5 } },
   beans: { cat: 'raw', weight: 0.1 },
+  // Shown as a calming tea: alcohol would cost the PEGI 12 rating CrazyGames asks for. The id stays, because it is in the saves.
   moonshine: { cat: 'food', weight: 0.4, use: { morale: 18, thirst: -6, energy: -8 } },
   bandage: { cat: 'med', weight: 0.1, use: { health: 22 } },
   medkit: { cat: 'med', weight: 0.4, use: { health: 65, morale: 3 } },

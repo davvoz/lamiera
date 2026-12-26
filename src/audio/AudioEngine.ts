@@ -7,6 +7,7 @@ export class AudioEngine {
   private noise!: AudioBuffer;
   private readonly loops = new Map<LoopId, GainNode>();
   private level = 0.7;
+  private hushed = false;
   private readonly recent = new Map<string, number>();
 
   start(): void {
@@ -15,7 +16,7 @@ export class AudioEngine {
     const context = new AudioContext();
     this.context = context;
     this.master = context.createGain();
-    this.master.gain.value = this.level;
+    this.master.gain.value = this.loudness;
     const limiter = context.createDynamicsCompressor();
     this.master.connect(limiter).connect(context.destination);
     this.noise = context.createBuffer(1, context.sampleRate * 2, context.sampleRate);
@@ -25,7 +26,11 @@ export class AudioEngine {
   }
 
   get volume(): number { return this.level; }
-  set volume(v: number) { this.level = v; if (this.context) this.master.gain.setTargetAtTime(v, this.context.currentTime, 0.05); }
+  set volume(v: number) { this.level = v; this.applyLoudness(); }
+  /** Silence imposed from outside: the chosen volume stays, and comes back afterwards. */
+  set muted(muted: boolean) { this.hushed = muted; this.applyLoudness(); }
+  private get loudness(): number { return this.hushed ? 0 : this.level; }
+  private applyLoudness(): void { if (this.context) this.master.gain.setTargetAtTime(this.loudness, this.context.currentTime, 0.05); }
   get time(): number { return this.context?.currentTime ?? 0; }
   get running(): boolean { return this.context?.state === 'running'; }
 

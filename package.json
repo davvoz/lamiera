@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite --host --port 5180",
     "build": "tsc --noEmit && vite build",
+    "build:crazygames": "tsc --noEmit && vite build --mode crazygames && node tools/checkUpload.mjs",
     "preview": "vite preview --host",
     "test": "vitest run",
     "shots": "node tools/shots.mjs",
@@ -16,6 +17,7 @@
   "dependencies": {
     "@fontsource/barlow-semi-condensed": "^5.0.0",
     "@fontsource/saira-stencil-one": "^5.0.0",
+    "lz-string": "^1.5.0",
     "three": "^0.188.0"
   },
   "devDependencies": {
