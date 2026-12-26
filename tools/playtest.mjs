@@ -1,4 +1,4 @@
-// Test game with real keyboard and mouse. Usage: node tools/playtest.mjs [giorno|costruzione|svago|mouse|ordini|comandi|vigilia|mattino|mappa|fabbrica|cassa|tutto|partite|lingua|orda ...]  (needs `npm run dev`)
+// Test game with real keyboard and mouse. Usage: node tools/playtest.mjs [giorno|costruzione|svago|mouse|ordini|comandi|portatile|vigilia|mattino|mappa|fabbrica|cassa|tutto|partite|lingua|orda ...]  (needs `npm run dev`)
 // The domain is only read to know where to go; whatever is "given" for brevity is declared in the names of the steps.
 import { mkdirSync } from 'node:fs';
 import { launch, openGame, sculpted, toEmptyTitle } from './lib.mjs';
@@ -462,6 +462,79 @@ async function leisure(browser) {
   await page.screenshot({ path: 'shots/play-breaker.png' });
   check('il cabinato apre un gioco funzionante', await read(page, () => window.lamiera.game.screen?.game?.score > 0));
   check('nessun errore di pagina (svago)', page.problems.length === 0);
+  await page.context().close();
+}
+
+/** A laptop: small window, and a touchpad instead of the wheel. */
+async function touchpad(browser) {
+  const page = await openGame(browser, 'portatile', { width: 800, height: 450 });
+  await stage(page, { hour: 10, at: [46.5, 56.5], gear: true });
+  await read(page, () => { const { world } = window.lamiera.game; world.zombies.length = 0; world.step = () => undefined; });
+  const rig = () => read(page, () => { const { rig: r } = window.lamiera.view; return { zoom: r.zoomGoal, yaw: r.yawGoal }; });
+  const settled = async () => { await wait(page, 100); await page.waitForFunction(() => { const { rig: r } = window.lamiera.view; return Math.abs(r.yawGoal - r.yaw) < 0.002; }, null, { timeout: 5000 }); };
+  /** Many small steps, as fingers do. */
+  const swipe = async (dx, dy, steps = 20) => { for (let i = 0; i < steps; i++) await page.mouse.wheel(dx, dy); await wait(page, 120); };
+  await page.mouse.move(400, 250);
+  const start = await rig();
+  await swipe(0, 10);
+  const away = await rig();
+  check('due dita: la visuale si allontana senza salti', away.zoom > start.zoom * 1.08 && away.zoom < start.zoom * 1.25, `(${start.zoom.toFixed(1)} → ${away.zoom.toFixed(1)})`);
+  await swipe(0, -10);
+  check('due dita indietro: torna dov\'era', Math.abs((await rig()).zoom - start.zoom) < 0.05);
+  await page.keyboard.down('Control');
+  await swipe(0, -2);
+  await page.keyboard.up('Control');
+  const near = await rig();
+  check('pizzico: la mappa cresce quanto le dita si aprono', Math.abs(start.zoom / near.zoom - Math.exp(0.4)) < 0.05, `(×${(start.zoom / near.zoom).toFixed(2)})`);
+  check('il pizzico non ingrandisce la pagina', await read(page, () => window.visualViewport.scale === 1 && window.innerWidth === 800));
+  await swipe(10, 1);
+  check('di lato non cambia lo zoom', Math.abs((await rig()).zoom - near.zoom) < 0.01);
+
+  const beside = (side) => read(page, (s) => { const { ui } = window.lamiera.game; return [(ui.w / 2 + s * 216) * ui.scale, 56 * ui.scale]; }, side);
+  /** Where a thing to the right of the player is seen: below if the map turned clockwise. */
+  const eastBelow = () => read(page, () => { const { game } = window.lamiera; const { player } = game.world; return game.locate(player.x + 3, 0, player.y).y > game.locate(player.x, 0, player.y).y + 20; });
+  await page.mouse.click(...await beside(1));
+  await settled();
+  check('la freccia destra gira la mappa di 45 gradi in senso orario', Math.abs((await rig()).yaw - Math.PI / 4) < 0.02 && await eastBelow());
+  check('il clic sulla freccia non manda a spasso il personaggio', await read(page, () => window.lamiera.game.world.orders.current === null));
+  await page.mouse.click(...await beside(-1));
+  await settled();
+  check('la freccia sinistra torna indietro', Math.abs((await rig()).yaw) < 0.02);
+  await page.mouse.down();
+  await wait(page, 1200);
+  await page.mouse.up();
+  const spun = await rig();
+  check('tenuta premuta gira in continuo', spun.yaw < -1.6, `(${spun.yaw.toFixed(2)})`);
+  await wait(page, 200);
+  check('lasciata, si ferma', Math.abs((await rig()).yaw - spun.yaw) < 0.1);
+  await page.mouse.move(400, 250);
+  await page.screenshot({ path: 'shots/play-laptop.png' });
+
+  await page.keyboard.press('KeyB');
+  await wait(page, 300);
+  const { yaw } = await rig();
+  await page.mouse.click(...await beside(1));
+  await wait(page, 100);
+  check('le frecce funzionano anche costruendo', (await rig()).yaw > yaw + 0.3);
+  const scroll = () => read(page, () => window.lamiera.game.buildPanel.scroll);
+  await page.mouse.move(150, 390);
+  await swipe(15, 1);
+  const along = await scroll();
+  check('l\'elenco scorre di lato con due dita', along > 100, `(${along.toFixed(0)})`);
+  await swipe(0, -15);
+  check('e anche su e giù', await scroll() < along - 100);
+  await page.screenshot({ path: 'shots/play-laptop-build.png' });
+  await page.keyboard.press('KeyB');
+
+  await read(page, () => { const { game } = window.lamiera; window.eaten = 0; game.consume = () => { window.eaten++; }; });
+  await page.keyboard.press('KeyC');
+  await wait(page, 200);
+  const before = await rig();
+  const [x, y] = await read(page, () => { const { ui } = window.lamiera.game; return [ui.w * ui.scale, ui.h * ui.scale]; });
+  for (let at = 0.54; at < 0.7; at += 0.02) { await page.mouse.click(x * at, y - 40); await wait(page, 60); }
+  await wait(page, 100);
+  check('un clic in una finestra non preme ciò che copre', await read(page, () => window.eaten === 0) && Math.abs((await rig()).yaw - before.yaw) < 0.01);
+  check('nessun errore di pagina (portatile)', page.problems.length === 0);
   await page.context().close();
 }
 
@@ -955,7 +1028,7 @@ async function languages(browser) {
   await page.context().close();
 }
 
-const SCENARIOS = { giorno: firstDay, costruzione: fortress, svago: leisure, mouse: touching, ordini: ordering, comandi: handling, vigilia: eve, mattino: morning, mappa: mapping, fabbrica: inventing, cassa: stowing, tutto: anything, partite: slots, lingua: languages };
+const SCENARIOS = { giorno: firstDay, costruzione: fortress, svago: leisure, mouse: touching, ordini: ordering, comandi: handling, portatile: touchpad, vigilia: eve, mattino: morning, mappa: mapping, fabbrica: inventing, cassa: stowing, tutto: anything, partite: slots, lingua: languages };
 const wanted = process.argv.slice(2);
 const chosen = (name) => wanted.length === 0 || wanted.includes(name);
 await Promise.all(Object.entries(SCENARIOS).filter(([name]) => chosen(name)).map(([name, run]) => guard(name, run)));

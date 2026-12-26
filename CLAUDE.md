@@ -39,7 +39,11 @@ L'utente parla italiano: rispondi in italiano. I commenti nel codice e il README
 - Preparato per CrazyGames il 26 dicembre 2026 (l'utente: «facessi tutto quanto per CG»): vedi README, sezione CrazyGames. Tolto Esc; aggiunti il pulsante pausa, l'ingresso diretto per chi non ha partite (`LoadingScreen`, `GameController.enter`) e i tre comandi del mouse mostrati fino al primo obiettivo. Il distillato è diventato «Infuso calmante» per restare in PEGI 12, ma l'id `moonshine` resta perché è nei salvataggi. **Mancano**: la prova nel QA tool di CrazyGames, l'invio (riaprono il 10 gennaio 2027, un gioco alla volta: decide l'utente se prima questo o Candy Yoink) e, per il Full Launch, le pubblicità. Sangue e zombie potrebbero far discutere il PEGI 12: non toccati, decide l'utente.
 - Testi mai sotto `size: 18`: alla scala minima (0,62) sono 11 px, il minimo di CrazyGames a 800×450. Le finestre si restringono con `dialog`; dopo ogni modifica all'interfaccia lanciare `node tools/audit.mjs`.
 
+- Portatili sistemati il 26 dicembre 2026: `app/wheel.ts` distingue rotella, due dita e pizzico; le frecce accanto all'orologio girano la visuale (`Hud.drawTurns`), perché sul touchpad la rotella non si può premere. **Niente telefono**: l'utente ha scelto di lasciarlo stare. Sotto una finestra aperta l'interfaccia è inerte (`Ui.inert`): in finestra piccola un clic nella fabbrica mangiava il cibo della barra coperta.
+- GitHub Pages: ogni push su `main` pubblica la versione normale (`.github/workflows/pages.yml`, vedi README).
+
 ### Mai verificato
+- Gesti su un touchpad vero (provati solo simulati) e il pizzico su Safari.
 - Audio all'ascolto.
 - Equilibrio su molti giorni di fila.
 - Prestazioni su PC meno potenti.
@@ -67,7 +71,7 @@ Prima di dichiarare finito un lavoro:
 ```
 npm run check                                              # lint, test, build
 npm run dev                                                # in un altro terminale, serve ai due comandi sotto
-node tools/playtest.mjs giorno costruzione svago mouse ordini comandi vigilia mattino mappa fabbrica cassa tutto partite lingua   # tastiera e mouse simulati, in parallelo
+node tools/playtest.mjs giorno costruzione svago mouse ordini comandi portatile vigilia mattino mappa fabbrica cassa tutto partite lingua   # tastiera e mouse simulati, in parallelo
 node tools/audit.mjs                                       # testi e riquadri a ogni misura di finestra, in due lingue
 npm run build:crazygames; node tools/crazygames.mjs --real # la versione per CrazyGames
 node tools/playtest.mjs orda                               # da solo: misura i fotogrammi

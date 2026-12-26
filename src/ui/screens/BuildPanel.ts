@@ -48,7 +48,7 @@ export class BuildPanel {
     const ids = Object.keys(STRUCTURES).filter((id) => STRUCTURES[id].cat === build.category && !STRUCTURES[id].hidden);
     const stock = world.crafting.stock();
     const overflow = Math.max(0, ids.length * (CARD + 8) - area.w);
-    if (ui.over(area)) this.scroll += ui.input.mouse.wheel * 0.9;
+    if (ui.over(area)) this.scroll += ui.input.mouse.scroll * 0.9;
     this.scroll = Math.min(overflow, Math.max(0, this.scroll));
     this.hovered = null;
     ui.within(area, () => ids.forEach((id, i) => {

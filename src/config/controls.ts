@@ -16,6 +16,13 @@ export const CLICK_DANGER = 5;
 /** View rotation: step of one tap, delay before continuous turning, its speed (rad/s) and radians per dragged pixel. */
 export const VIEW_TURN = { step: Math.PI / 4, holdDelay: 0.28, holdSpeed: 1.9, perPixel: 0.006 } as const;
 
+/**
+ * Wheel and touchpad. `units`: pixels per pixel, line and page, the three ways browsers count.
+ * `notch`: the most a single event can weigh. Below `fine` it is a touchpad, which sends many small steps: they weigh `fineGain`.
+ * `pinch`: with this gain the map grows exactly as much as the fingers spread.
+ */
+export const WHEEL = { units: [1, 33, 400], notch: 120, fine: 40, fineGain: 0.6, pinch: 9, zoomPerPixel: 0.0011 } as const;
+
 /** Physical key codes: they work with any keyboard layout. Esc is missing on purpose: in the browser it leaves full screen, and CrazyGames does not want games to use it. */
 export const KEYS: Readonly<Record<string, Action>> = {
   KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right',

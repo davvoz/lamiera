@@ -11,6 +11,19 @@ const disc = (c: CanvasRenderingContext2D, x: number, y: number, r: number): voi
   c.fill();
 };
 
+/** Clockwise arrow. */
+const turnArrow: Draw = (c) => {
+  c.lineWidth = 2.6;
+  c.beginPath();
+  c.arc(0, 0, 6.4, -0.5, 4.4);
+  c.stroke();
+  c.beginPath();
+  c.moveTo(-2.6, -10.4);
+  c.lineTo(3.8, -6.4);
+  c.lineTo(-2.4, -2.2);
+  c.fill();
+};
+
 /** Vector symbols in a box from -10 to 10. */
 export const GLYPHS = {
   pause: (c) => { for (const x of [-7, 2]) c.fillRect(x, -8, 5, 16); },
@@ -109,17 +122,8 @@ export const GLYPHS = {
     c.fillRect(-6, -9.5, 2.2, 19);
     poly(c, [-3.8, -9, 8, -4.6, -3.8, 0.6]);
   },
-  rotate: (c) => {
-    c.lineWidth = 2.6;
-    c.beginPath();
-    c.arc(0, 0, 6.4, -0.5, 4.4);
-    c.stroke();
-    c.beginPath();
-    c.moveTo(-2.6, -10.4);
-    c.lineTo(3.8, -6.4);
-    c.lineTo(-2.4, -2.2);
-    c.fill();
-  },
+  rotate: turnArrow,
+  rotateBack: (c) => { c.scale(-1, 1); turnArrow(c); },
   relocate: (c) => {
     c.lineWidth = 2.4;
     c.beginPath();

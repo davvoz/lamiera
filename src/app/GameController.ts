@@ -202,6 +202,7 @@ export class GameController implements GameContext {
     return { x: at.x / this.ui.scale, y: at.y / this.ui.scale };
   }
   get viewYaw(): number { return this.view.rig.yaw; }
+  turnView(side: number): void { this.viewTurn.press(side); }
   toggleMap(): void {
     if (this.world.cartography.hasMap) this.toggle(MapScreen, () => new MapScreen());
     else this.say(text.map.missing, 'warn');
@@ -335,7 +336,7 @@ export class GameController implements GameContext {
     (['slot1', 'slot2', 'slot3', 'slot4', 'slot5', 'slot6'] as const).forEach((slot, i) => { if (input.wasPressed(slot)) player.equip(i); });
     ([['eat', 'hunger'], ['drink', 'thirst'], ['heal', 'health']] as const).forEach(([action, vital]) => { if (input.wasPressed(action)) this.quickUse(vital); });
     (['interact', 'second'] as const).forEach((action, i) => { if (input.wasPressed(action)) this.interact(i); });
-    if (input.mouse.wheel !== 0 && !this.ui.covered) this.view.rig.zoomBy(input.mouse.wheel);
+    if (input.mouse.zoom !== 0 && !this.ui.covered) this.view.rig.zoomBy(input.mouse.zoom);
   }
 
   private quickUse(vital: VitalId): void {
@@ -407,8 +408,11 @@ export class GameController implements GameContext {
   private drawUi(dt: number): void {
     const { ui } = this;
     ui.begin();
+    // What lies under a window is only looked at: in small ones the window covers the buttons, and a click would press both.
+    ui.inert = this.screen?.modal === true;
     if (this.playing) this.hud.draw(ui, this, dt);
     if (this.build.active) this.buildPanel.draw(ui, this);
+    ui.inert = false;
     this.screen?.draw(ui, this, dt);
     ui.end();
   }

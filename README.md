@@ -48,7 +48,7 @@ After a horde the fallen leave piles to pick up with a click: the larger the hor
 | WASD, Shift | walk, run (optional) | I | bag |
 | Space | dodge | R | rotate the piece in hand or the object pointed at (while building) |
 | E / G | use (optional) | F | torch |
-| 1–6 | tool in hand | Z / X, wheel held down | turn the view; rolling the wheel zooms |
+| 1–6 | tool in hand | Z / X, wheel held down, arrows beside the clock | turn the view; the wheel, two fingers or a pinch on a touchpad zoom |
 | 7 / 8 / 9 | eat, drink, heal | T | repair the whole shelter |
 | P | pause, controls, language | V / Del | while building: move / dismantle what you point at |
 | M | map and markers | | |

@@ -25,6 +25,8 @@ export class Ui {
   private tip: { lines: string[]; title: string } | null = null;
   private readonly plates = new Map<string, HTMLCanvasElement>();
   private clip: Box | null = null;
+  /** While it is on, what is drawn does not respond to the mouse. */
+  inert = false;
   onPress: () => void = () => undefined;
 
   constructor(private readonly canvas: HTMLCanvasElement, readonly input: Input, readonly icons: IconForge) { this.ctx = canvas.getContext('2d')!; }
@@ -62,7 +64,7 @@ export class Ui {
 
   over(b: Box): boolean {
     const { x, y } = this.mouse;
-    return contains(b, x, y) && (this.clip === null || contains(this.clip, x, y));
+    return !this.inert && contains(b, x, y) && (this.clip === null || contains(this.clip, x, y));
   }
   /** Marks an area that stops clicks meant for the world. Whatever is clipped is already inside a panel. */
   block(b: Box): void { if (this.clip === null) this.collecting.push(b); }
@@ -70,6 +72,11 @@ export class Ui {
     const hit = this.input.mouse.clicked && this.over(b);
     if (hit) this.onPress();
     return hit;
+  }
+  /** True for as long as a click started on the box lasts. */
+  held(b: Box): boolean {
+    const { down, clicked, pressX, pressY } = this.input.mouse;
+    return (down || clicked) && this.over(b) && contains(b, pressX / this.scale, pressY / this.scale);
   }
   rightClicked(b: Box): boolean { return this.input.mouse.right && this.over(b); }
 

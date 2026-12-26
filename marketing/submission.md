@@ -17,7 +17,7 @@ There is more to life than fighting: cook, grow vegetables, play the guitar, bui
 **Controls:**
 - Right click: go there, use or attack what you click (double click: run)
 - Left click: use, or strike toward the mouse
-- Space: dodge; F: torch; mouse wheel: zoom, hold it to turn the view
+- Space: dodge; F: torch; mouse wheel, or two fingers on a touchpad: zoom; arrows beside the clock: turn the view
 - P: pause, controls and language
 - Everything else has a button on screen. Optional keys: WASD, B build, C craft, I bag, M map
 

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { VIEW_TURN } from '../../config/controls';
+import { VIEW_TURN, WHEEL } from '../../config/controls';
 import { clamp, type Point } from '../../domain/core/math';
 import type { Stage } from './Stage';
 
@@ -18,7 +18,8 @@ export class CameraRig {
   constructor(private readonly stage: Stage) {}
 
   shake(amount: number): void { this.trauma = Math.min(1, this.trauma + amount); }
-  zoomBy(delta: number): void { this.zoomGoal = clamp(this.zoomGoal * (1 + delta * 0.0011), 9, 27); }
+  /** In and out by the same amount come back to where they started. */
+  zoomBy(delta: number): void { this.zoomGoal = clamp(this.zoomGoal * Math.exp(delta * WHEEL.zoomPerPixel), 9, 27); }
   /** One step; after a free turn it goes back to the regular angles. */
   turn(side: number): void { this.yawGoal = (Math.round(this.yawGoal / VIEW_TURN.step) + side) * VIEW_TURN.step; }
   /** Free turn, without lag: the map stays under the mouse that drags it. */

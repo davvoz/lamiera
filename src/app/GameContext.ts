@@ -29,6 +29,8 @@ export interface GameContext {
   locate(x: number, height: number, y: number): { x: number; y: number };
   /** How far the view is turned, in radians. */
   readonly viewYaw: number;
+  /** Turns the view to one side, like its keys: to be repeated at every frame while the button is down. */
+  turnView(side: number): void;
   /** Opens or closes the full-size map; without a map, says how to get one. */
   toggleMap(): void;
   /** Repairs everything the materials allow, and reports how it went. */

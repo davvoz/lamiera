@@ -24,6 +24,10 @@ const FOOT = 40;
 const VITALS_BOX = { x: 24, w: 300, h: 190 } as const;
 const MENU = { step: 92, w: 84, h: 86, count: 4 } as const;
 const HOTBAR = { cell: 78, gap: 8, split: 24, margin: 16 } as const;
+/** On either side of the clock, in the room left between the panels of the narrowest window. */
+const CLOCK = { w: 380, h: 76 } as const;
+const TURN = { w: 40, gap: 6 } as const;
+const TURNS: readonly { side: number; key: string; glyph: Glyph }[] = [{ side: -1, key: 'Z', glyph: 'rotateBack' }, { side: 1, key: 'X', glyph: 'rotate' }];
 const QUICK: readonly { vital: VitalId; key: string }[] = [{ vital: 'hunger', key: '7' }, { vital: 'thirst', key: '8' }, { vital: 'health', key: '9' }];
 
 /** Best item to consume for a need, without waste. */
@@ -73,6 +77,7 @@ export class Hud {
     this.drawFloaters(ui, game, dt);
     if (game.world.player.alive) { this.drawPrompt(ui, game); this.drawTask(ui, game); }
     this.drawClock(ui, game);
+    this.drawTurns(ui, game);
     const below = this.hordePanel.draw(ui, game, 98);
     this.drawObjective(ui, game);
     // The menu of a clicked structure needs the room.
@@ -169,7 +174,7 @@ export class Hud {
 
   private drawClock(ui: Ui, game: GameContext): void {
     const { clock, horde, weather } = game.world;
-    const box = { x: ui.w / 2 - 190, y: 18, w: 380, h: 76 };
+    const box = { x: (ui.w - CLOCK.w) / 2, y: 18, ...CLOCK };
     ui.plate(box);
     const hour = Math.floor(clock.hour);
     const minute = Math.floor((clock.hour % 1) * 6) * 10;
@@ -183,6 +188,19 @@ export class Hud {
     ui.glyph('skull', box.x + 40, box.y + 55, 20, near ? C.red : C.muted);
     ui.bar({ x: box.x + 58, y: box.y + 49, w: 200, h: 12 }, 1 - Math.min(1, left / 38), near ? C.red : C.rust);
     ui.text(horde.active ? text.ui.hordeNow : fill(text.ui.horde, { h: Math.ceil(left) }), box.x + 268, box.y + 56, { size: 18, weight: 600, color: pulse || horde.active ? C.red : C.cream, max: 102 });
+  }
+
+  /** Turns the view without a wheel to hold down, which touchpads do not have. Like the menu, it makes way for the horde. */
+  private drawTurns(ui: Ui, game: GameContext): void {
+    if (game.world.horde.active) return;
+    TURNS.forEach(({ side, key, glyph }) => {
+      const box = { x: ui.w / 2 + side * (CLOCK.w / 2 + TURN.gap + TURN.w / 2) - TURN.w / 2, y: 18, w: TURN.w, h: CLOCK.h };
+      ui.plate(box);
+      if (ui.over(box)) { ui.rect({ x: box.x + 3, y: box.y + 3, w: box.w - 6, h: box.h - 6 }, C.amber, 6, 0.13); ui.tooltip(`${text.ui.turnView} (${key})`); }
+      ui.glyph(glyph, box.x + TURN.w / 2, box.y + 29, 27, C.cream);
+      ui.text(key, box.x + TURN.w / 2, box.y + 57, { size: 18, weight: 700, align: 'center', color: C.amber });
+      if (ui.held(box)) game.turnView(side);
+    });
   }
 
   private drawObjective(ui: Ui, game: GameContext): void {
