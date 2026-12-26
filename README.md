@@ -79,6 +79,10 @@ node tools/covers/covers.mjs && node tools/covers/video.mjs    # covers and vide
 
 `audit` and `covers` need `npm run dev` running. The texts for the submission form are in `marketing/submission.md`.
 
+## GitHub Pages
+
+Every push on `main` runs `npm run check` and, if it passes, publishes the normal build, without the CrazyGames SDK, at https://davvoz.github.io/lamiera/ (`.github/workflows/pages.yml`). It needs one setting in the repository, only once: Settings > Pages > Source > GitHub Actions.
+
 ## Architecture
 
 Dependencies only point toward the domain. ESLint blocks imports in the opposite direction.
