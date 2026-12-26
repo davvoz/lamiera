@@ -5,45 +5,45 @@ import { type Bone, BONES, boneIndex, type Build, PARENT, restPose } from './rig
 import { type Field, melt, mix, ramp } from './sdf';
 import { type Mesh, polygonise } from './surfaceNets';
 
-/** Parti che prendono il colore dell'individuo: pelle, due stoffe, capelli, lampada accesa o spenta. */
+/** Parts that take the individual's color: skin, two fabrics, hair, lamp on or off. */
 export const DYES = ['none', 'skin', 'cloth', 'trousers', 'hair', 'lamp'] as const;
 export type Dye = (typeof DYES)[number];
-/** Osso principale, secondo osso e quanto pesa. */
+/** Main bone, second bone and how much it weighs. */
 export type Binding = readonly [Bone, Bone, number];
 
 export interface LayerOptions {
-  /** Finezza della pelle, in metri. */
+  /** Fineness of the skin, in meters. */
   readonly cell?: number;
-  /** Quanto si raccordano i volumi aggiunti e i bordi di quelli scavati. */
+  /** How smoothly the added volumes and the edges of the carved ones blend. */
   readonly blend?: number;
   readonly crisp?: number;
-  /** Larghezza della piega alle giunture; 0 per i pezzi rigidi. */
+  /** Width of the fold at the joints; 0 for rigid pieces. */
   readonly soft?: number;
   readonly dye?: Dye;
-  /** Rilievo aggiunto alla superficie: pieghe, vene, strappi. */
+  /** Relief added to the surface: folds, veins, tears. */
   readonly relief?: Field;
-  /** Dove è positivo la stoffa manca. */
+  /** Where it is positive the fabric is missing. */
   readonly torn?: Field;
-  /** Sangue secco, da 0 a 1. */
+  /** Dried blood, from 0 to 1. */
   readonly gore?: Field;
   readonly bind?: (x: number, y: number, z: number) => Binding;
 }
 interface Layer { readonly surface: Surface; readonly options: LayerOptions; readonly lumps: readonly Lump[]; readonly field: Field; readonly box: THREE.Box3 }
 
-/** Dati per vertice e quanti numeri occupano. */
+/** Data per vertex and how many numbers each takes. */
 export const SIZES = { position: 3, normal: 3, uv: 2, color: 3, aMat: 4, aBind: 4, aGore: 1 } as const;
 export type SkinAttribute = keyof typeof SIZES;
-/** Un personaggio finito, in vettori semplici: si può passare da un processo all'altro. */
+/** A finished character, in plain arrays: it can be passed from one worker to another. */
 export interface Skin { readonly attributes: Record<SkinAttribute, Float32Array<ArrayBuffer>>; readonly index: Uint32Array<ArrayBuffer> }
 
 const FAR = 9;
 const RELATED = BONES.map((bone) => BONES.map((other) => PARENT[bone] === other || PARENT[other] === bone));
-/** Distanze a cui si guarda attorno per capire quanto un punto è in ombra. */
+/** Distances at which it looks around to tell how much a point is in shadow. */
 const PROBES = [0.025, 0.07, 0.16];
 const REACH = 0.32;
 const DEEP = 0.014;
 
-/** Rilievi e strappi contano solo vicino alla superficie. */
+/** Reliefs and tears matter only near the surface. */
 const SHALLOW = 0.05;
 
 function layerField(clay: Clay, { blend = 0.03, crisp = 0.008, relief, torn }: LayerOptions): Field {
@@ -61,13 +61,13 @@ function layerField(clay: Clay, { blend = 0.03, crisp = 0.008, relief, torn }: L
   };
 }
 
-/** `coarse`: quanto allargare la maglia. `silhouette`: basta la sagoma, senza i pezzi minuti. */
+/** `coarse`: how much to widen the mesh. `silhouette`: the outline is enough, without the small pieces. */
 export interface Weave { readonly coarse: number; readonly silhouette?: boolean }
 const FINE: Weave = { coarse: 1 };
-/** Un pezzo rigido più piccolo di così non lascia un'ombra riconoscibile. */
+/** A rigid piece smaller than this does not leave a recognizable shadow. */
 const NOTICEABLE = 0.14;
 
-/** Compone un personaggio: strati di creta che si piegano con le ossa, più pezzi rigidi fissati sopra. */
+/** Assembles a character: layers of clay that bend with the bones, plus rigid pieces fixed on top. */
 export class Sculptor {
   private readonly rest: THREE.Matrix4[];
   private readonly layers: Layer[] = [];
@@ -85,7 +85,7 @@ export class Sculptor {
     return this;
   }
 
-  /** Metallo, cuoio, vetro: pezzi del costruttore di modelli, nel sistema di riferimento dell'osso. */
+  /** Metal, leather, glass: pieces from the model builder, in the bone's frame of reference. */
   fix(bone: Bone, draw: (m: ModelBuilder) => void, dye: Dye = 'none'): this {
     const builder = new ModelBuilder(this.seed + this.rigid.length * 13, false);
     draw(builder);
@@ -103,7 +103,7 @@ export class Sculptor {
   private skinLayer(layer: Layer): void {
     const { box, field, options } = layer;
     const cell = (options.cell ?? 0.027) * this.mesh.coarse;
-    // Nella sagoma le stoffe si ingrossano un poco: più sottili di una cella sparirebbero.
+    // In the silhouette fabrics get a little thicker: thinner than a cell, they would disappear.
     const swell = this.mesh.silhouette ? cell * 0.25 : 0;
     const mesh = polygonise((x, y, z) => field(x, y, z) - swell, box.min.toArray(), box.max.toArray(), cell);
     const others = this.layers.filter((other) => other !== layer && other.box.intersectsBox(box));
@@ -127,7 +127,7 @@ export class Sculptor {
 
   private point(list: readonly number[], i: number): Triple { return [list[i * 3], list[i * 3 + 1], list[i * 3 + 2]]; }
 
-  /** Ciò che sta ben sotto un altro strato non si vedrà mai: inutile disegnarlo. */
+  /** What lies well beneath another layer will never be seen: no point in drawing it. */
   private isBuried(others: readonly Layer[], [x, y, z]: Triple): boolean {
     return others.some((layer) => this.boxGap(layer, x, y, z) <= 0 && layer.field(x, y, z) < -DEEP);
   }
@@ -136,7 +136,7 @@ export class Sculptor {
     return Math.hypot(Math.max(box.min.x - x, 0, x - box.max.x), Math.max(box.min.y - y, 0, y - box.max.y), Math.max(box.min.z - z, 0, z - box.max.z));
   }
 
-  /** L'asse verso cui guarda il triangolo: la grana si stende sugli altri due. */
+  /** The axis the triangle faces: the grain is spread over the other two. */
   private grainAxis(mesh: Mesh, corners: readonly number[]): number {
     const facing = [0, 1, 2].map((axis) => Math.abs(corners.reduce((sum, v) => sum + mesh.normals[v * 3 + axis], 0)));
     return facing.indexOf(Math.max(...facing));
@@ -147,7 +147,7 @@ export class Sculptor {
     const p = this.point(mesh.positions, v);
     const n = this.point(mesh.normals, v);
     const [first, second, weight] = this.bindingAt(layer, p);
-    // Gli spigoli sporgenti si consumano e prendono luce; le cavità trattengono sporco e ombra.
+    // Protruding edges wear down and catch the light; hollows hold dirt and shadow.
     const ridge = Math.max(0, 1 + field(p[0] - n[0] * 0.014, p[1] - n[1] * 0.014, p[2] - n[2] * 0.014) / 0.014);
     const mud = mix(0.66, 1, ramp(0, 0.55, p[1]));
     const shade = surface.glow > 0 || this.mesh.silhouette ? 1 : this.openness(p, n) * mud * (1 + Math.min(1, ridge) * 0.35);
@@ -162,7 +162,7 @@ export class Sculptor {
     return this.out.position.length / 3 - 1;
   }
 
-  /** Quanto cielo vede il punto: si cammina lungo la normale e si guarda quanto è vicino il resto del corpo. */
+  /** How much sky the point sees: walk along the normal and check how near the rest of the body is. */
   private openness([x, y, z]: Triple, [nx, ny, nz]: Triple): number {
     let hidden = 0;
     const around = this.layers.filter((layer) => this.boxGap(layer, x, y, z) < REACH);

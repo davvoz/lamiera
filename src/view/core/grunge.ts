@@ -3,7 +3,7 @@ import { Rng } from '../../domain/core/Rng';
 
 const SIZE = 512;
 
-/** Rumore a valori che si ripete senza giunture. */
+/** Value noise that repeats seamlessly. */
 function layer(rng: Rng, cellsX: number, cellsY: number): (u: number, v: number) => number {
   const lattice = Float32Array.from({ length: cellsX * cellsY }, () => rng.next());
   const smooth = (t: number): number => t * t * (3 - 2 * t);
@@ -27,7 +27,7 @@ function octaves(rng: Rng, cellsX: number, cellsY: number, count: number): (u: n
   return (u, v) => layers.reduce((sum, sample, i) => sum + sample(u, v) / 2 ** i, 0) / total;
 }
 
-/** Un'unica texture di sporco: R macchie larghe, G grana fine, B crepe, A venature. Tutti i materiali nascono da qui. */
+/** A single grime texture: R broad stains, G fine grain, B cracks, A veining. All materials are born from here. */
 export function createGrunge(): THREE.DataTexture {
   const rng = new Rng(4711);
   const blotch = octaves(rng, 5, 5, 5);

@@ -4,7 +4,7 @@ import type { Input } from './Input';
 
 const KEYS: readonly (readonly [Action, number])[] = [['turnLeft', -1], ['turnRight', 1]];
 
-/** Gira la visuale: un tocco fa uno scatto, il tasto tenuto un giro continuo, la rotella premuta segue il mouse. */
+/** Turns the view: a tap makes one step, a held key turns continuously, the pressed wheel follows the mouse. */
 export class ViewTurn {
   private held = 0;
 

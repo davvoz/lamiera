@@ -26,11 +26,11 @@ export class Structure {
     this.behaviors = (this.def.behaviors ?? []).map((config) => createBehavior(this, config));
   }
   get rect(): Rect { return this.area; }
-  /** Quarti di giro, 0..3. */
+  /** Quarter turns, 0..3. */
   get rot(): number { return this.quarter; }
-  /** Un pezzo di muro girato a mano non segue più i vicini. */
+  /** A wall piece rotated by hand no longer follows its neighbours. */
   get turned(): boolean { return this.byHand; }
-  /** Solo `World.relocateStructure` la usa: anche le griglie devono saperlo. */
+  /** Used only by `World.relocateStructure`: the grids must know about it too. */
   settle(x: number, y: number, rot: number, turned: boolean): void {
     this.quarter = rot;
     this.byHand = turned;
@@ -38,7 +38,7 @@ export class Structure {
   }
   get x(): number { return this.rect.x + this.rect.w / 2; }
   get y(): number { return this.rect.y + this.rect.h / 2; }
-  /** Acceso, alimentato e con il fuoco vivo, per ciò che ne ha bisogno. */
+  /** Switched on, powered and with its fire alive, for whatever needs it. */
   get active(): boolean { return this.on && (this.def.watts === undefined || this.powered) && this.behaviors.every((b) => b.sustains); }
   get solid(): boolean { return this.def.solid && this.behaviors.every((b) => b.blocks); }
   has(type: abstract new (...args: never[]) => Behavior): boolean { return this.behaviors.some((behavior) => behavior instanceof type); }

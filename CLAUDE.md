@@ -2,7 +2,7 @@
 
 Gioco di sopravvivenza, costruzione e difesa dagli zombie. Regole di gioco, comandi, architettura e guida all'estensione stanno in [README.md](README.md): leggilo per primo. Qui c'è solo ciò che lì manca.
 
-L'utente parla italiano: rispondi in italiano.
+L'utente parla italiano: rispondi in italiano. I commenti nel codice, invece, vanno scritti in inglese (chiesto il 26 dicembre 2026).
 
 ## Cosa vuole l'utente
 
@@ -42,7 +42,7 @@ L'utente parla italiano: rispondi in italiano.
 - Schermi oltre i 60 Hz e browser diversi da Chrome.
 
 ### Limiti attuali
-Un piano solo, solo tastiera e mouse, solo italiano. I due minigiochi si giocano ancora con WASD.
+Un piano solo, solo tastiera e mouse. Italiano predefinito; inglese in prova con `?lang=en` (`src/i18n/en.ts`, stesse chiavi di `it.ts`, controllate da `tests/i18n.test.ts`), ancora senza scelta della lingua nel gioco. I due minigiochi si giocano ancora con WASD.
 
 ## Prossimi passi proposti
 

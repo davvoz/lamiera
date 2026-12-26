@@ -6,12 +6,12 @@ import { type Dye, DYES } from './Sculptor';
 import type { Skeleton } from './Skeleton';
 
 export type Palette = Partial<Record<Dye, THREE.Color>>;
-/** `glow`: quanto brillano occhi e lampade; `damage` annerisce, `flash` sbianca, `grain` sposta macchie e trama. */
+/** `glow`: how brightly eyes and lamps shine; `damage` blackens, `flash` whitens, `grain` shifts stains and texture. */
 export interface Look { readonly glow: number; readonly damage: number; readonly flash: number; readonly grain: number; readonly palette: Palette }
 
 const START_ROWS = 24;
 
-/** Tutti gli individui con lo stesso modello, disegnati in un colpo solo. */
+/** All the individuals with the same model, drawn in one go. */
 class Crowd {
   private readonly body: THREE.Mesh<THREE.InstancedBufferGeometry>;
   private readonly shadow: THREE.Mesh<THREE.InstancedBufferGeometry>;
@@ -23,7 +23,7 @@ class Crowd {
     this.table = { value: this.newTable(START_ROWS) };
     this.body = new THREE.Mesh(model.body, new FigureMaterial(this.table));
     this.body.receiveShadow = true;
-    // La sagoma esiste solo per la mappa delle ombre: nell'immagine non scrive nulla.
+    // The silhouette exists only for the shadow map: it writes nothing to the image.
     this.shadow = new THREE.Mesh(model.shadow, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }));
     this.shadow.customDepthMaterial = figureShadow(this.table);
     this.shadow.castShadow = true;
@@ -76,7 +76,7 @@ class Crowd {
   }
 }
 
-/** Un gruppo per modello, creato al primo individuo. */
+/** One group per model, created with the first individual. */
 export class FigureCrowd {
   private readonly crowds = new Map<string, Crowd>();
   constructor(private readonly parent: THREE.Object3D) {}

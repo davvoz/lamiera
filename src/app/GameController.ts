@@ -36,7 +36,7 @@ const MAX_STEPS = 60;
 const HANDLING_KEYS = ['relocate', 'rotate', 'dismantle'] as const satisfies readonly Handling[];
 const TONES = { info: C.cream, good: C.green, warn: C.amber, bad: C.red } as const;
 
-/** Collega dominio, vista, interfaccia e audio. Le regole del gioco non stanno qui. */
+/** Connects domain, view, interface and audio. The rules of the game do not live here. */
 export class GameController implements GameContext {
   world!: World;
   readonly build = new BuildMode();
@@ -49,9 +49,9 @@ export class GameController implements GameContext {
   private readonly ui: Ui;
   private screen: Screen | null = new TitleScreen();
   private playing = false;
-  /** Il clic in corso è iniziato sul mondo, non su un pulsante. */
+  /** The current click started on the world, not on a button. */
   private worldPress = false;
-  /** Il posto della partita in corso. */
+  /** The slot of the game in progress. */
   private slot = 0;
   private sinceSuspend = 0;
 
@@ -69,7 +69,7 @@ export class GameController implements GameContext {
     const saved = this.saves.load(slot);
     return saved ? deserialize(saved) : this.freshWorld();
   }
-  /** Dietro al titolo si vede l'ultima partita salvata. */
+  /** Behind the title you see the last saved game. */
   private titleWorld(): World {
     const times = this.slots.map((slot) => slot?.savedAt ?? 0);
     return this.worldIn(times.indexOf(Math.max(...times)));
@@ -84,7 +84,7 @@ export class GameController implements GameContext {
     this.ui.resize(width, height, ratio);
   }
 
-  /** Collega un mondo a tutto ciò che lo osserva. */
+  /** Connects a world to everything that observes it. */
   adopt(world: World): void {
     this.world = world;
     this.build.exit();
@@ -126,11 +126,11 @@ export class GameController implements GameContext {
     events.on('openStation', ({ id }) => this.open(new CraftScreen('recipes', id)));
     events.on('openStorage', ({ structure }) => this.open(new StorageScreen(structure)));
     events.on('openMinigame', ({ id, structure }) => this.open(new MiniGameScreen(id, structure)));
-    // Chi muore torna al checkpoint: ricaricare la pagina non deve salvarlo.
+    // Whoever dies goes back to the checkpoint: reloading the page must not save them.
     events.on('playerDied', () => { this.saves.dropSuspended(this.slot); this.open(new DeathScreen()); });
   }
 
-  // ── Richieste delle schermate ───────────────────────────────
+  // ── Requests from the screens ───────────────────────────────
   open(screen: Screen | null): void {
     const previous = this.screen;
     this.screen = screen;
@@ -145,7 +145,7 @@ export class GameController implements GameContext {
     this.slot = slot;
     this.adopt(this.worldIn(slot));
     this.startPlaying();
-    // L'inizio è il primo checkpoint: chi muore prima dell'alba riparte da qui.
+    // The start is the first checkpoint: whoever dies before dawn restarts from here.
     if (!this.slots[slot]) this.save();
   }
   eraseSlot(slot: number): void { this.saves.erase(slot); }
@@ -179,7 +179,7 @@ export class GameController implements GameContext {
   }
   get handsOn(): boolean {
     const { world } = this;
-    // Con un'arma a distanza si combatte anche chi è lontano.
+    // With a ranged weapon you also fight those who are far away.
     const fighting = world.player.gear?.blueprint === 'ranged' ? world.threatNear() : world.zombiesNear(world.player, CLICK_DANGER).length > 0;
     return this.screen === null && !this.build.active && !fighting;
   }
@@ -192,7 +192,7 @@ export class GameController implements GameContext {
       if (prompt.problem) this.say(text.problem[prompt.problem], 'warn');
       return;
     }
-    // Lo stesso clic non deve premere anche la schermata che si apre.
+    // The same click must not also press the screen that is opening.
     this.input.mouse.clicked = false;
     prompt.run();
   }
@@ -209,19 +209,19 @@ export class GameController implements GameContext {
     player.drop(player.gears[index]);
   }
 
-  /** Mette da parte la partita com'è, per ritrovarla se la pagina si ricarica o si chiude. */
+  /** Sets the game aside as it is, to find it again if the page is reloaded or closed. */
   suspend(): void {
     this.sinceSuspend = 0;
     if (this.playing && this.world.player.alive) this.saves.suspend(this.slot, serialize(this.world));
   }
-  /** Scrive il checkpoint. Lo chiedono solo l'inizio e l'alba. */
+  /** Writes the checkpoint. Only the start and dawn ask for it. */
   save(): boolean {
     const done = this.saves.store(this.slot, serialize(this.world));
     if (!done) this.say(text.message.saveFailed, 'bad');
     return done;
   }
 
-  // ── Ciclo ───────────────────────────────────────────────────
+  // ── Loop ────────────────────────────────────────────────────
   frame(elapsed: number): void {
     const dt = Math.min(0.1, elapsed);
     this.handleKeys(dt);
@@ -239,7 +239,7 @@ export class GameController implements GameContext {
     this.input.endFrame();
   }
 
-  /** Il resoconto aspetta un momento tranquillo: niente zombie addosso, mani e schermo liberi. */
+  /** The report waits for a quiet moment: no zombies close by, hands and screen free. */
   private reportNight(): void {
     const { world, input } = this;
     const busy = this.screen !== null || this.build.active || world.player.task !== null || world.orders.current !== null || input.mouse.down || input.mouse.rightDown;
@@ -248,7 +248,7 @@ export class GameController implements GameContext {
     if (report) this.open(new NightReportScreen(report));
   }
 
-  /** Passi piccoli che riempiono esattamente il fotogramma: niente scatti su schermi non a 60 Hz. */
+  /** Small steps that fill the frame exactly: no stutter on screens that are not 60 Hz. */
   private simulate(dt: number): void {
     const span = dt * this.world.leisure.timeScale;
     const steps = Math.min(MAX_STEPS, Math.max(1, Math.ceil(span / STEP - 0.1)));
@@ -288,7 +288,7 @@ export class GameController implements GameContext {
     }
     if (screen.ownsRightClick && mouse.right) return;
     this.open(null);
-    // Lo stesso clic non deve anche mandare in giro il personaggio.
+    // The same click must not also send the character walking.
     mouse.right = false;
   }
 
@@ -320,9 +320,9 @@ export class GameController implements GameContext {
     const hands = free && !this.build.active;
     intent.keepTarget = hands && this.hud.promptHovered(this.ui);
     if (input.mouse.clicked) this.worldPress = hands && !this.ui.covered && !this.useClicked();
-    // Un clic può cominciare e finire nello stesso fotogramma: vale comunque un colpo.
+    // A click can start and end within the same frame: it still counts as a strike.
     const attack = hands && (input.mouse.down || input.mouse.clicked) && this.worldPress;
-    // Tasti e colpi a mano hanno la precedenza su ciò che si era ordinato.
+    // Keys and manual strikes take precedence over what had been ordered.
     if (move.x !== 0 || move.y !== 0 || attack) world.orders.cancel();
     else this.pointer.update(world, input, { free: free && !this.ui.covered, building: this.build.active }, dt);
     Object.assign(intent, { moveX: move.x, moveY: move.y, attack, sprint: input.isHeld('sprint') });
@@ -330,7 +330,7 @@ export class GameController implements GameContext {
     if (free) this.aimAt(view.rig.toGround(input.mouse.x, input.mouse.y, AIM.height));
   }
 
-  /** Un clic su una cosa la usa, andandoci se è lontana. Coi morti addosso, si colpisce. */
+  /** Clicking a thing uses it, walking there if it is far. With the dead close by, it strikes. */
   private useClicked(): boolean {
     if (!this.handsOn) return false;
     const touched = this.touched();
@@ -340,7 +340,7 @@ export class GameController implements GameContext {
     return true;
   }
 
-  /** Conta ciò che si vede; dove il cursore passa tra i rami o accanto a un oggetto sottile, basta la sua casella. */
+  /** What you see is what counts; where the cursor passes between branches or beside a thin object, its tile is enough. */
   private touched(): Interaction | null {
     const { input: { mouse }, world: { interaction }, world, view: { rig, picker } } = this;
     const seen = picker.seen(world, mouse.x, mouse.y);

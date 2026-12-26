@@ -3,10 +3,10 @@ import type { Skeleton } from './Skeleton';
 
 type Collapse = (s: Skeleton, t: number, side: number) => void;
 const LYING = Math.PI / 2;
-/** Un piccolo rimbalzo quando il corpo tocca terra. */
+/** A small bounce when the body hits the ground. */
 const bounce = (t: number, at: number): number => (t > at ? Math.exp(-(t - at) * 9) * Math.sin((t - at) * 22) * 0.05 : 0);
 
-/** Sbalzato all'indietro. */
+/** Thrown backwards. */
 const backwards: Collapse = ({ bones, build, height }, t, side) => {
   const down = ramp(0, 0.52, t) ** 1.4;
   bones.hips.rotation.set(-down * (LYING - 0.04), side * down * 0.5, side * down * 0.35);
@@ -20,7 +20,7 @@ const backwards: Collapse = ({ bones, build, height }, t, side) => {
   bones.footL.rotation.set(0.5 * down, 0.4, 0); bones.footR.rotation.set(0.6 * down, -0.6, 0);
 };
 
-/** Cede sulle ginocchia, poi cade di faccia. */
+/** Buckles at the knees, then falls face down. */
 const forwards: Collapse = ({ bones, build, height }, t, side) => {
   const kneel = ramp(0, 0.4, t);
   const down = ramp(0.34, 0.86, t) ** 1.3;
@@ -35,7 +35,7 @@ const forwards: Collapse = ({ bones, build, height }, t, side) => {
   bones.footL.rotation.set(1.1 * kneel, 0.3, 0); bones.footR.rotation.set(1.1 * kneel, -0.3, 0);
 };
 
-/** Gira su se stesso e si accascia su un fianco. */
+/** Spins around and slumps onto one side. */
 const sideways: Collapse = ({ bones, build, height }, t, side) => {
   const down = ramp(0, 0.7, t) ** 1.3;
   const way = side < 0 ? -1 : 1;
@@ -51,7 +51,7 @@ const sideways: Collapse = ({ bones, build, height }, t, side) => {
 
 const STYLES = [backwards, forwards, sideways];
 
-/** Mette in posa un corpo che cade da `seconds` secondi. */
+/** Poses a body that has been falling for `seconds` seconds. */
 export function fall(s: Skeleton, seconds: number, style: number, side: number): void {
   s.bones.skirt.rotation.set(0.05, 0, 0);
   s.bones.tail.rotation.set(0, 0, 0);

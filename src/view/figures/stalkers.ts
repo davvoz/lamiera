@@ -7,7 +7,7 @@ import type { Sculptor } from './Sculptor';
 import { T } from './tones';
 
 const HALF = Math.PI / 2;
-/** Braccia lunghe, torace magro, testa protesa: si riconosce da come sta. */
+/** Long arms, thin chest, head thrust forward: you recognize it by its stance. */
 const RUNNER: Build = { ...HUMAN, upper: 0.31, fore: 0.3, thigh: 0.43, shin: 0.42, shoulder: 0.18, neck: 0.31, headForward: 0.07 };
 const LEAN: Body = { build: RUNNER, limbs: 0.84, chest: 0.98, belly: 0.74, claws: 1.3 };
 
@@ -15,7 +15,7 @@ function vertebrae(s: Sculptor): void {
   s.layer(T.flesh, { cell: 0.014, blend: 0.02, dye: 'skin', soft: 0.03 }, (c) => {
     for (let i = 0; i < 6; i++) c.on('chest').ball([0, -0.02 + i * 0.05, -0.108 + Math.abs(i - 2) * 0.007], [0.014, 0.017, 0.024]);
     for (let i = 0; i < 3; i++) c.on('spine').ball([0, 0.02 + i * 0.045, -0.078 - i * 0.008], [0.013, 0.016, 0.022]);
-    // Costole che tendono la pelle.
+    // Ribs stretching the skin.
     for (const side of SIDES) for (let i = 0; i < 4; i++) c.on('chest').limb([side * 0.142, 0.12 - i * 0.042, 0.0], [side * 0.075, 0.085 - i * 0.042, 0.094], 0.0105, 0.0095);
   });
 }
@@ -29,7 +29,7 @@ function sprinter(s: Sculptor): void {
   hair(s, 1.05, 0.05);
 }
 
-/** Atleta: la felpa della tuta a brandelli, strisce chiare sulle gambe. */
+/** Athlete: the tracksuit top in tatters, pale stripes on the legs. */
 function athlete(s: Sculptor): void {
   nakedBody(s, { ...LEAN, gore: mouthBlood(RUNNER, 1.3) });
   vertebrae(s);
@@ -40,14 +40,14 @@ function athlete(s: Sculptor): void {
   hair(s, 1.05, 0.35);
 }
 
-/** Collo lunghissimo, mandibola slogata, una sacca che brilla in gola. */
+/** Very long neck, dislocated jaw, a sac glowing in the throat. */
 const SCREAMER: Build = { ...HUMAN, neck: 0.43, headForward: 0.05, shoulder: 0.17, upper: 0.31, fore: 0.31, thigh: 0.44, shin: 0.42 };
 function screamer(s: Sculptor): void {
   const body: Body = { build: SCREAMER, limbs: 0.76, chest: 0.86, belly: 0.72, claws: 1.45, neck: 0.043 };
   const { mouth, chest } = levels(SCREAMER);
   const blood = bloody([0, mouth - 0.12, 0.09], 0.32, 1);
   nakedBody(s, { ...body, gore: blood });
-  // Camicia di forza sfilata: le cinghie pendono dalle maniche.
+  // Straitjacket slipped off: the straps hang from the sleeves.
   top(s, body, { surface: T.gown, dye: 'none', sleeves: [1.75, 1.3], hem: 0.74, jag: 0.2, holes: 0.6, loose: 0.02, gore: blood });
   s.layer(T.hide, { cell: 0.0185, soft: 0.02 }, (c) => { c.on('chest').hoop([0, 0.06, 0], 0.146, 0.014, 0.78, { rz: 0.1 }).on('spine').hoop([0, 0.05, 0.004], 0.128, 0.014, 0.8, { rz: -0.08 }); });
   for (const side of SIDES) s.fix(limb('fore', side), (m) => m.tube([[0, -0.2, 0.04], [side * 0.02, -0.34, 0.06], [side * 0.05, -0.48, 0.02]], 0.011, T.hide, 10));
@@ -60,7 +60,7 @@ function screamer(s: Sculptor): void {
   hair(s, 1.12, 0.42, chest * 0.3);
 }
 
-/** Elettricista: tuta, maschera da saldatore con la fessura accesa, cavi a tracolla, batteria sulla schiena. */
+/** Electrician: overalls, welder's mask with a glowing slit, cables slung across, battery on the back. */
 function saboteur(s: Sculptor): void {
   const body: Body = { build: HUMAN, limbs: 1.02, chest: 1.04, belly: 1 };
   nakedBody(s, body);

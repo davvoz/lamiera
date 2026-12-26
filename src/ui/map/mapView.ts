@@ -11,12 +11,12 @@ export const MARKER_LOOK: Readonly<Record<MarkerKind, { glyph: Glyph; color: str
   flag: { glyph: 'flag', color: C.amber }, home: { glyph: 'home', color: C.green }, loot: { glyph: 'bag', color: C.blue }, danger: { glyph: 'skull', color: C.red },
 };
 
-/** Un ritaglio della mappa: riquadro, casella al centro, pixel per casella, giro della visuale. */
+/** A cutout of the map: box, tile at the center, pixels per tile, turn of the view. */
 export interface MapFrame { readonly box: Box; readonly centre: Point; readonly scale: number; readonly yaw: number }
 
 const middle = ({ box }: MapFrame): Point => ({ x: box.x + box.w / 2, y: box.y + box.h / 2 });
 
-/** Dal mondo al riquadro. */
+/** From the world to the box. */
 export function toMap(frame: MapFrame, p: Point): Point {
   const [dx, dy] = [(p.x - frame.centre.x) * frame.scale, (p.y - frame.centre.y) * frame.scale];
   const [c, s] = [Math.cos(frame.yaw), Math.sin(frame.yaw)];
@@ -24,7 +24,7 @@ export function toMap(frame: MapFrame, p: Point): Point {
   return { x: at.x + dx * c - dy * s, y: at.y + dx * s + dy * c };
 }
 
-/** Dal riquadro al mondo. */
+/** From the box to the world. */
 export function fromMap(frame: MapFrame, p: Point): Point {
   const at = middle(frame);
   const [dx, dy] = [(p.x - at.x) / frame.scale, (p.y - at.y) / frame.scale];
@@ -32,7 +32,7 @@ export function fromMap(frame: MapFrame, p: Point): Point {
   return { x: frame.centre.x + dx * c + dy * s, y: frame.centre.y - dx * s + dy * c };
 }
 
-/** Ciò che cade fuori scivola sul bordo, nella sua direzione. */
+/** Whatever falls outside slides to the edge, in its own direction. */
 function keepInside(frame: MapFrame, p: Point, margin: number): Point {
   const at = middle(frame);
   const [dx, dy] = [p.x - at.x, p.y - at.y];
@@ -75,7 +75,7 @@ function drawNorth(ui: Ui, frame: MapFrame): void {
   ui.text(text.map.north, at.x, at.y + 1, { size: 17, weight: 700, align: 'center', color: C.amber });
 }
 
-/** Foglio, segnaposto, nord e giocatore. */
+/** Sheet, markers, north and player. */
 export function drawMap(ui: Ui, world: World, frame: MapFrame, markerSize: number): void {
   const { player, cartography } = world;
   const at = middle(frame);

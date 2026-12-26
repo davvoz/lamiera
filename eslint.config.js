@@ -3,7 +3,7 @@ import sonarjs from 'eslint-plugin-sonarjs';
 import { defineConfig } from 'eslint/config';
 import tseslint from 'typescript-eslint';
 
-/** Dominio e configurazione non conoscono grafica, interfaccia, audio o salvataggi. */
+/** Domain and configuration know nothing about graphics, interface, audio or saves. */
 const OUTER_LAYERS = ['**/view/**', '**/ui/**', '**/app/**', '**/infra/**', '**/audio/**', '**/i18n/**', 'three', 'three/*'];
 
 export default defineConfig(
@@ -14,7 +14,7 @@ export default defineConfig(
   {
     rules: {
       'sonarjs/cognitive-complexity': ['error', 15],
-      // Il trattino basso dichiara un parametro previsto dal contratto ma non usato.
+      // A leading underscore marks a parameter the contract requires but the code does not use.
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
     },
   },

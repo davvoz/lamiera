@@ -3,7 +3,7 @@ import { shared } from '../../view/core/uniforms';
 
 let grime: HTMLCanvasElement | null = null;
 
-/** Ruggine e graffi dalla stessa texture di sporco del mondo 3D. */
+/** Rust and scratches from the same grime texture as the 3D world. */
 function grimeTile(): HTMLCanvasElement {
   if (grime) return grime;
   const { data, width, height } = shared.uGrunge.value.image as { data: Uint8Array; width: number; height: number };

@@ -6,8 +6,8 @@ import type { World } from '../World';
 const WALL = Infinity;
 
 /**
- * Distanza di ogni casella dai bersagli. Una struttura costa quanto serve ad abbatterla:
- * l'orda cerca da sola il punto debole della fortezza.
+ * Distance of every tile from the targets. A structure costs as much as it takes to bring it down:
+ * the horde finds the weak point of the fortress by itself.
  */
 export class FlowField {
   private readonly cost: Float64Array;
@@ -35,7 +35,7 @@ export class FlowField {
     }
   }
 
-  /** Casella vicina più conveniente da raggiungere, o null se si è arrivati. */
+  /** The most convenient neighbouring tile to reach, or null if already there. */
   next(p: Point): Point | null {
     const x = Math.floor(p.x);
     const y = Math.floor(p.y);
@@ -64,7 +64,7 @@ export class FlowField {
     }
   }
 
-  /** In diagonale non si tagliano gli angoli. */
+  /** Diagonal moves do not cut corners. */
   private walkable(x: number, y: number, dx: number, dy: number): boolean {
     if (dx === 0 || dy === 0) return true;
     return this.enter[y * this.size + x + dx] === 1 && this.enter[(y + dy) * this.size + x] === 1 && this.enter[(y + dy) * this.size + x + dx] === 1;

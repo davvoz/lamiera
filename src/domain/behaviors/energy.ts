@@ -8,7 +8,7 @@ const refuelPrompt = (world: World, item: string, full: boolean, add: () => void
   run: () => { if (world.player.bag.take(item, 1) > 0) add(); },
 });
 
-/** Fuoco che consuma legna e poi si spegne. */
+/** Fire that consumes wood and then goes out. */
 export class BurnerBehavior extends Behavior<BurnerConfig> {
   left = this.config.start;
   override get sustains(): boolean { return this.left > 0; }

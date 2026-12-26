@@ -4,7 +4,7 @@ import { type Build, restPose } from './rig';
 import { SIZES, type Skin, type SkinAttribute } from './Sculptor';
 import { sculptAll } from './Workshop';
 
-/** `unrest`: per ogni osso, come tornare dalla posa in cui è stato scolpito al suo sistema di riferimento. */
+/** `unrest`: for each bone, how to go back from the pose it was sculpted in to its own frame of reference. */
 export interface FigureModel { readonly id: string; readonly build: Build; readonly body: THREE.InstancedBufferGeometry; readonly shadow: THREE.InstancedBufferGeometry; readonly unrest: readonly THREE.Matrix4[] }
 
 const idOf = ({ kind, variant }: FigureOrder): string => `${kind}${variant}`;
@@ -16,13 +16,13 @@ function geometryOf({ attributes, index }: Skin, names: readonly SkinAttribute[]
   return geometry;
 }
 
-/** Personaggi pronti da disegnare. Arrivano poco dopo l'avvio, uno alla volta. */
+/** Characters ready to be drawn. They arrive shortly after startup, one at a time. */
 export class FigureLibrary {
   private readonly ready = new Map<string, FigureModel>();
 
   constructor() { sculptAll(ALL_FIGURES, (order, sculpture) => this.ready.set(idOf(order), this.assemble(order, sculpture))); }
 
-  /** Lo stesso `look` dà sempre lo stesso corpo. Finché la sua variante non è pronta se ne usa un'altra; nulla se non ce n'è nessuna. */
+  /** The same `look` always gives the same body. Until its variant is ready another one is used; nothing if there is none. */
   pick(kind: string, look = 0): FigureModel | null {
     const { length } = FIGURES[kind];
     const wanted = Math.floor(look * 997) % length;

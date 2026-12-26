@@ -7,7 +7,7 @@ import { Behavior, type Prompt, type Status } from './Behavior';
 
 export class TrapBehavior extends Behavior<TrapConfig> {
   private cooldown = 0;
-  /** Istante dell'ultimo scatto, letto dall'animazione. */
+  /** Instant of the last trigger, read by the animation. */
   pulse = 0;
   override tick(world: World, dt: number): void {
     this.cooldown -= dt;

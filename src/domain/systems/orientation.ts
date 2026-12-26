@@ -2,7 +2,7 @@ import { DoorBehavior } from '../behaviors/utility';
 import type { Structure } from '../model/Structure';
 import type { World } from '../World';
 
-/** Lati verso cui si allunga un muro, numerati come i quarti di giro: +x, -y, -x, +y. */
+/** Sides towards which a wall extends, numbered like the quarter turns: +x, -y, -x, +y. */
 const SIDES = [[1, 0], [0, -1], [-1, 0], [0, 1]] as const;
 export interface Orientation { readonly rot: number; readonly turned: boolean }
 
@@ -11,24 +11,24 @@ function neighbours(world: World, { rect }: Structure): number[] {
 }
 const alongAxis = (rot: number): number[] => [0, 1, 2, 3].filter((side) => side % 2 === rot % 2);
 
-/** I bracci di un muro: verso i vicini, o in linea retta se è isolato o girato a mano. */
+/** The arms of a wall: towards its neighbours, or in a straight line if it is isolated or rotated by hand. */
 export function wallSides(world: World, s: Structure): number[] {
   const joined = neighbours(world, s);
   return s.turned || joined.length === 0 ? alongAxis(s.rot) : joined;
 }
 
-/** Porte e finestre seguono la linea del muro, finché non le si gira a mano. */
+/** Doors and windows follow the line of the wall, until they are rotated by hand. */
 export function panelTurn(world: World, s: Structure): number {
   const joined = s.turned ? [] : neighbours(world, s);
   if (joined.length === 0) return s.rot;
   return joined.some((side) => side % 2 === 0) ? 0 : 1;
 }
 
-/** Il giro successivo di un pezzo di muro. Salta quelli che non si vedrebbero. */
+/** The next turn of a wall piece. Skips those that would make no visible difference. */
 export function nextOrientation(world: World, s: Structure): Orientation {
   const alone = neighbours(world, s).length === 0;
   if (s.def.panel) {
-    // Il verso conta solo per le porte: decide da che parte stanno i cardini.
+    // Direction matters only for doors: it decides which side the hinges are on.
     const turns = s.has(DoorBehavior) ? 4 : 2;
     return { rot: (panelTurn(world, s) + 1) % turns, turned: !alone };
   }

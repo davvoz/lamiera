@@ -28,9 +28,9 @@ export class ProducerBehavior extends Behavior<ProducerConfig> {
   override load(data: unknown): void { [this.stored, this.progress, this.pendingInput] = data as [number, number, number]; }
 }
 
-/** Orto: semi, acqua (dal secchio o dal cielo), tempo. */
+/** Garden bed: seeds, water (from the bucket or the sky), time. */
 export class PlanterBehavior extends Behavior<PlanterConfig> {
-  /** -1: vuoto; 1: maturo. */
+  /** -1: empty; 1: ripe. */
   growth = 0;
   water = 0.35;
   override tick(world: World, dt: number): void {

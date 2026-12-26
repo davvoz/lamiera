@@ -5,7 +5,7 @@ import type { World } from '../../domain/World';
 
 const COUNT = 9;
 
-/** Poche luci vere, assegnate alle lampade accese più vicine; più la torcia e i lampi degli spari. */
+/** A few real lights, assigned to the nearest lit lamps; plus the torch and the muzzle flashes. */
 export class LightPool {
   private readonly lights = Array.from({ length: COUNT }, () => new THREE.PointLight(0xffffff, 0, 10, 1.7));
   private readonly flash = new THREE.PointLight(0xffc070, 0, 9, 1.6);

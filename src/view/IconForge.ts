@@ -12,7 +12,7 @@ const tone = (v: number): number => {
   return Math.min(255, Math.max(0, mapped) ** (1 / 2.2) * 255);
 };
 
-/** Fotografa i modelli veri per farne le icone: un solo stile, nessuna immagine esterna. */
+/** Photographs the real models to make icons of them: a single style, no external images. */
 export class IconForge {
   private readonly scene = new THREE.Scene();
   private readonly camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 50);
@@ -31,7 +31,7 @@ export class IconForge {
     this.scene.add(key, rim, new THREE.HemisphereLight(0xb9c4cc, 0x5a4532, 0.9));
   }
 
-  /** L'icona se è pronta, altrimenti la mette in coda. */
+  /** The icon if it is ready, otherwise puts it in the queue. */
   get(id: string): HTMLCanvasElement | null {
     const icon = this.ready.get(id);
     if (!icon) this.wanted.add(id);

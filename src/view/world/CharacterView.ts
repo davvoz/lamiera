@@ -15,12 +15,12 @@ const FLASH_SPEED = 7;
 const HERO_SCALE = 1.02;
 const SITTING = new Set(['couch', 'hottub', 'book', 'guitar', 'computer']);
 const LAMP = { on: new THREE.Color(1, 1, 1), off: new THREE.Color(0.02, 0.02, 0.02) };
-/** Secondi per alzare o abbassare l'arma da tiro. */
+/** Seconds to raise or lower the ranged weapon. */
 const RAISE_SPEED = 9;
 
 interface Corpse { zombie: Zombie; age: number; facing: number; vx: number; vy: number; phase: number }
 
-/** Mette in scena il sopravvissuto e i morti: legge il mondo, sceglie posa e aspetto, riempie i gruppi. */
+/** Stages the survivor and the dead: reads the world, chooses pose and looks, fills the groups. */
 export class CharacterView {
   private readonly crowd: FigureCrowd;
   private readonly gear: BatchSet;
@@ -46,7 +46,7 @@ export class CharacterView {
     world.events.on('swing', () => { this.blows += 1; });
     world.events.on('zombieHit', ({ zombie }) => this.flashes.set(zombie.id, 1));
     world.events.on('zombieDied', ({ zombie, angle }) => {
-      // Di chi è scoppiato non resta un corpo.
+      // No body is left of those that burst.
       if (!zombie.def.burst) this.corpses.push({ zombie, age: 0, facing: angle + Math.PI, vx: Math.cos(angle) * 2.4 + zombie.pushX * 0.4, vy: Math.sin(angle) * 2.4 + zombie.pushY * 0.4, phase: zombie.stride });
     });
   }
@@ -68,7 +68,7 @@ export class CharacterView {
     const model = this.figures.pick('hero');
     if (!model) return;
     const speed = Math.hypot(player.vx, player.vy);
-    // Correndo il passo si allunga, invece di farsi solo più fitto.
+    // When running the stride gets longer, instead of just quicker.
     const gait = speed > 4.2 ? GAITS.dash : GAITS.survivor;
     const backing = player.vx * Math.cos(player.facing) + player.vy * Math.sin(player.facing) < -0.3;
     this.phase += speed * dt * cadence(gait, model.build.thigh + model.build.shin) * (backing ? -1 : 1);
@@ -91,14 +91,14 @@ export class CharacterView {
     return player.task || this.world.crafting.queue.length > 0 && !player.moving && player.swing >= 1 ? 'work' : undefined;
   }
 
-  /** Chi dorme sta sul letto, chi si rilassa sul divano; gli altri dove sono. */
+  /** Whoever sleeps is on the bed, whoever relaxes is on the couch; the others are where they are. */
   private playerSpot(): { x: number; y: number; facing: number } {
     const { player } = this.world;
     const { task } = player;
     if (task?.structure && (task.kind === 'sleep' || task.id === 'couch' || task.id === 'hottub')) {
       const s = task.structure;
       const front = Math.PI / 2 - s.rot * (Math.PI / 2);
-// A letto la testa sta sul cuscino, a sinistra di chi guarda il letto di fronte.
+// In bed the head is on the pillow, on the left when looking at the bed from the front.
       return { x: s.x, y: s.y, facing: task.kind === 'sleep' ? front - Math.PI / 2 : front };
     }
     if (task?.structure) return { x: player.x, y: player.y, facing: Math.atan2(task.structure.y - player.y, task.structure.x - player.x) };
@@ -137,7 +137,7 @@ export class CharacterView {
     if (!model) return true;
     this.skeleton.wear(model.build).pose({
       x: zombie.x, z: zombie.y, facing: c.facing, scale, phase: c.phase, speed: 0, time: 0, gait: gaitOf(zombie.kind, zombie.look), arms: 'reach', action: 1, crooked: (zombie.look - 0.5) * 1.5,
-      // I colossi crollano più lentamente.
+      // Colossi collapse more slowly.
       fall: c.age * 1.5 / Math.sqrt(scale), fallStyle: Math.floor(zombie.look * 577),
     });
     if (sink > 0) {

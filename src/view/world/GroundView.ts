@@ -6,7 +6,7 @@ import { shared } from '../core/uniforms';
 const SCALE = 8;
 const MARGIN = 40;
 
-/** Terreno unico: una maschera dice cosa c'è dove, lo shader mescola terra, erba, asfalto e cemento. */
+/** Single terrain: a mask says what is where, the shader blends dirt, grass, asphalt and concrete. */
 export class GroundView {
   readonly mesh: THREE.Mesh;
 
@@ -31,7 +31,7 @@ export class GroundView {
     this.mesh = mesh;
   }
 
-  /** R asfalto, G erba, B cemento, A segnaletica. Bordi morbidi grazie alla sfocatura. */
+  /** R asphalt, G grass, B concrete, A road markings. Soft edges thanks to the blur. */
   private paintMask(world: World): THREE.Texture {
     const n = WORLD.size;
     const layers = ['asphalt', 'grass', 'concrete'].map((kind) => this.layer(n, (ctx) => {
@@ -67,7 +67,7 @@ uniform float uSize, uWet, uTime;
 varying vec3 vWorld;
 float groundRough;
 float cloud;
-// Strisce della mezzeria: orizzontale a y=46, verticale a x=60.5, interrotte all'incrocio.
+// Center line stripes: horizontal at y=46, vertical at x=60.5, interrupted at the crossroads.
 float stripes(vec2 p) {
   float across = (1.0 - smoothstep(0.05, 0.075, abs(p.y - 46.0))) * step(0.42, fract(p.x / 2.6)) * step(3.6, abs(p.x - 60.5));
   float along = (1.0 - smoothstep(0.05, 0.075, abs(p.x - 60.5))) * step(0.42, fract(p.y / 2.6)) * step(4.2, abs(p.y - 46.0));
@@ -120,7 +120,7 @@ col *= 1.0 - uWet * 0.38;
 col = mix(col, col * 0.35 + vec3(0.006, 0.008, 0.009), puddle);
 groundRough = mix(mix(0.96, 0.5, uWet), 0.07, puddle);
 
-// Oltre il confine il mondo si perde nella polvere.
+// Beyond the border the world fades into dust.
 float beyond = max(max(-p.x, p.x - uSize), max(-p.y, p.y - uSize));
 col *= 1.0 - smoothstep(0.0, 14.0, beyond) * 0.6;
 cloud = 1.0 - 0.42 * smoothstep(0.42, 0.66, texture2D(uGrunge, p * 0.0065 + uTime * 0.0011).r);
@@ -128,7 +128,7 @@ diffuseColor.rgb = col;`;
 
 const NORMAL = /* glsl */ `
 #include <normal_fragment_maps>
-// Pendenza letta dalla texture: resta liscia anche con la luce radente.
+// Slope read from the texture: it stays smooth even in grazing light.
 vec2 slope = vec2(0.0);
 for (int i = 0; i < 2; i++) {
   float freq = i == 0 ? 0.43 : 1.1;

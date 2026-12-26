@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 
-/** Sviluppo della pellicola: esposizione, tono ACES, tinta, vignetta, grana, ferite. */
+/** Film development: exposure, ACES tone, tint, vignette, grain, wounds. */
 export const gradeShader = {
   uniforms: {
     tDiffuse: { value: null as THREE.Texture | null },

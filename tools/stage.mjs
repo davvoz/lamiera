@@ -1,4 +1,4 @@
-/** Rifugio dimostrativo: posato direttamente nel dominio, attorno a (46, 56). */
+/** Demo shelter: placed directly in the domain, around (46, 56). */
 const BASE = {
   walls: 'woodwall', x: 40, y: 52, w: 13, h: 9,
   items: [['bed', 41, 53, 0], ['bookshelf', 44, 53, 0], ['stove', 46, 53, 0], ['couch', 41, 57, 0], ['radio', 43, 57, 0], ['computer', 49, 53, 0], ['arcade', 51, 53, 0], ['workbench', 48, 58, 0], ['table', 45, 56, 0], ['chair', 46, 56, 1],
@@ -6,7 +6,7 @@ const BASE = {
     ['generator', 55, 53, 0], ['batterybank', 55, 55, 0], ['pole', 54, 58, 0], ['pole', 48, 61, 0], ['pole', 41, 61, 0], ['planter', 41, 63, 0], ['planter', 44, 63, 0], ['raincollector', 47, 63, 0], ['turret', 38, 57, 0], ['ballista', 38, 53, 0], ['campfire', 50, 64, 0], ['hottub', 54, 61, 0], ['neon', 48, 62, 0], ['gnome', 45, 62, 0], ['spotlight', 38, 62, 0], ['windmill', 57, 57, 0], ['solar', 55, 65, 0]],
 };
 
-/** Prepara una scena scrivendo nel dominio del gioco aperto. */
+/** Prepares a scene by writing into the domain of the open game. */
 export async function stage(page, scene) {
   await page.evaluate(async ({ scene, base }) => {
     const { WorldGenerator } = await import('/src/domain/WorldGenerator.ts');
@@ -50,7 +50,7 @@ export async function stage(page, scene) {
     if (scene.zombies || scene.foes) world.horde.active = true;
     player.torch = !!scene.torch;
     game.adopt(world);
-    // Resoconto già pronto: si apre da solo appena si gioca. Danni e mucchi sono messi a mano.
+    // Report already prepared: it opens by itself as soon as you play. Damage and piles are set by hand.
     if (scene.report) {
       world.night.load({ running: null, fallen: [], pending: { day: 6, kind: 'pincer', size: 31, slain: {}, absorbed: {}, lost: {}, hurt: 0, spoils: 0, ...scene.report } });
       [...world.structures.values()].filter((s) => !s.wild).forEach((s, i) => { if (i % 4 === 0) s.hp *= 0.55; });
@@ -58,7 +58,7 @@ export async function stage(page, scene) {
     (scene.piles ?? []).forEach(([id, dx, dy]) => world.addNode(id, Math.floor(player.x + dx), Math.floor(player.y + dy), 0));
     if (scene.play !== false) { game.startPlaying(); game.save(); }
     if (scene.build) { game.build.active = true; game.build.category = scene.build; }
-    // Il menu più affollato: oggetto rotto, con pavimento e tetto, dal rimborso lungo e troppo lontano.
+    // The most crowded menu: a broken object, with floor and roof, with a long refund and too far away.
     if (scene.menu) { const seen = world.body.get(49, 53); seen.hp *= 0.4; const at = { x: seen.x, y: seen.y }; game.build.update(world, { cursor: at, pressed: at, seen }, { clicked: true, released: false }, true); }
     if (scene.screen === 'pause') { const { PauseScreen } = await import('/src/ui/screens/TitleScreens.ts'); game.open(new PauseScreen()); }
     else if (scene.screen) { const { CraftScreen } = await import('/src/ui/screens/CraftScreen.ts'); const { BagScreen } = await import('/src/ui/screens/BagScreen.ts'); game.open(scene.screen === 'bag' ? new BagScreen() : new CraftScreen(scene.screen === 'invent' ? 'invent' : 'recipes')); }

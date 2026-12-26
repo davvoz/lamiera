@@ -21,7 +21,7 @@ const spawn = (world: World, x: number, y: number): Zombie => {
   world.zombies.push(z);
   return z;
 };
-/** Stanza chiusa 5×5 attorno al giocatore; con `door`, una porta a nord. */
+/** Closed 5×5 room around the player; with `door`, a door to the north. */
 function room(world: World, door: boolean): void {
   for (let i = -2; i <= 2; i++) for (const [x, y] of [[i, -2], [i, 2], [-2, i], [2, i]]) {
     if (!world.body.get(48 + x, 48 + y)) world.addStructure(door && x === 0 && y === -2 ? 'wooddoor' : 'woodwall', 48 + x, 48 + y, 0);

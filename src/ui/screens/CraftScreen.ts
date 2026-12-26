@@ -12,7 +12,7 @@ import { costRow, dialog, tabs } from '../kit/widgets';
 import { describeUse } from './Hud';
 
 type Tab = 'recipes' | 'invent';
-/** Statistiche mostrate: chiave, valore massimo della barra. */
+/** Stats shown: key, maximum value of the bar. */
 const SHOWN: Record<BlueprintId, readonly [keyof GearStats, number][]> = {
   melee: [['damage', 60], ['speed', 4], ['reach', 2.6], ['knockback', 9], ['durability', 320], ['chop', 32], ['smash', 32], ['salvage', 32]],
   ranged: [['damage', 110], ['speed', 10], ['durability', 400], ['noise', 30]],
@@ -68,7 +68,7 @@ export class CraftScreen implements Screen {
     ui.text(`${itemName(out)}: ${game.world.crafting.stock().count(out)}`, area.x + area.w / 2 - 8, area.y + 584, { size: 19, align: 'center', color: C.muted });
   }
 
-  /** Il primo clic sceglie, il secondo fabbrica. */
+  /** The first click selects, the second crafts. */
   private pick(game: GameContext, id: string): void {
     if (this.recipe === id) this.make(game, id);
     this.recipe = id;
@@ -78,7 +78,7 @@ export class CraftScreen implements Screen {
 
   private drawInvention(ui: Ui, game: GameContext, area: Box): void {
     this.blueprint = tabs(ui, area.x, area.y + 4, Object.keys(BLUEPRINTS).map((id) => [id as BlueprintId, text.blueprint[id as BlueprintId]] as [BlueprintId, string]), this.blueprint, 230);
-    // Va letto dopo le schede: un clic può aver appena cambiato il tipo, e i suoi pezzi non sono quelli dell'altro.
+    // Must be read after the tabs: a click may have just changed the type, and its parts are not those of the other one.
     const chosen = this.choice[this.blueprint];
     const near = game.world.crafting.stations();
     let y = area.y + 82;
@@ -134,7 +134,7 @@ export class CraftScreen implements Screen {
     if (ui.button({ x: area.x + 10, y: area.y + 580, w: area.w - 36, h: 60 }, label, { enabled: crafting.canAssemble(parts), size: full ? 22 : 28 }) && crafting.assemble(this.blueprint, parts)) game.sound('craft');
   }
 
-  /** Fino a sei materiali: due file da tre. */
+  /** Up to six materials: two rows of three. */
   private drawAssemblyCost(ui: Ui, game: GameContext, area: Box, parts: string[]): void {
     const entries = Object.entries(assemblyCost(parts));
     const stock = game.world.crafting.stock();

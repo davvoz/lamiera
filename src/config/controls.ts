@@ -1,22 +1,22 @@
 export type Action = 'up' | 'down' | 'left' | 'right' | 'sprint' | 'dodge' | 'interact' | 'second' | 'build' | 'craft' | 'bag' | 'map' | 'rotate' | 'relocate' | 'dismantle' | 'mend' | 'torch' | 'turnLeft' | 'turnRight' | 'pause' | 'back' | 'menu'
   | 'eat' | 'drink' | 'heal' | 'slot1' | 'slot2' | 'slot3' | 'slot4' | 'slot5' | 'slot6';
 
-/** Quote a cui si leggono mira e oggetti indicati, e quanto vicino al personaggio il cursore non conta. */
+/** Heights at which aim and pointed objects are read, and how close to the character the cursor does not count. */
 export const AIM = { height: 0.95, pointHeight: 0.35, deadZone: 0.35 } as const;
 
-/** Ordini col mouse: secondi e pixel entro cui due clic valgono "di corsa", e quanto largo si può mancare uno zombie. */
+/** Mouse orders: seconds and pixels within which two clicks mean "run", and how widely you can miss a zombie. */
 export const ORDER_CLICK = { doubleSeconds: 0.35, doublePixels: 24, foeMargin: 16 } as const;
 
-/** Quote a cui il cursore può toccare un oggetto da usare: basso come un ramo o alto come un armadio. */
+/** Heights at which the cursor can touch a usable object: low as a branch or tall as a wardrobe. */
 export const TOUCH_HEIGHTS = [0, 0.4, 0.8, 1.2, 1.6] as const;
 
-/** Con uno zombie entro questa distanza il clic colpisce e non usa gli oggetti. */
+/** With a zombie within this distance a click strikes and does not use objects. */
 export const CLICK_DANGER = 5;
 
-/** Rotazione della visuale: scatto di un tocco, attesa prima del giro continuo, sua velocità (rad/s) e radianti per pixel trascinato. */
+/** View rotation: step of one tap, delay before continuous turning, its speed (rad/s) and radians per dragged pixel. */
 export const VIEW_TURN = { step: Math.PI / 4, holdDelay: 0.28, holdSpeed: 1.9, perPixel: 0.006 } as const;
 
-/** Codici fisici dei tasti: funzionano con ogni disposizione di tastiera. */
+/** Physical key codes: they work with any keyboard layout. */
 export const KEYS: Readonly<Record<string, Action>> = {
   KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right',
   ShiftLeft: 'sprint', ShiftRight: 'sprint', Space: 'dodge', KeyE: 'interact', KeyG: 'second', KeyB: 'build', KeyC: 'craft', KeyI: 'bag', Tab: 'bag', KeyM: 'map', KeyR: 'rotate', KeyV: 'relocate', Delete: 'dismantle', KeyT: 'mend', KeyF: 'torch',

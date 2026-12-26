@@ -5,7 +5,7 @@ import type { World } from '../World';
 export interface Shelter { enclosed: boolean; roofed: boolean; beauty: number }
 const MAX_ROOM = 220;
 
-/** Allaga dalla casella del giocatore: se i muri tengono, è una stanza. */
+/** Floods from the player's tile: if the walls hold, it is a room. */
 export function inspectShelter(world: World): Shelter {
   const start: [number, number] = [Math.floor(world.player.x), Math.floor(world.player.y)];
   const queue = [start];

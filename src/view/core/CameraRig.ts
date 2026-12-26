@@ -5,7 +5,7 @@ import type { Stage } from './Stage';
 
 const PITCH = 0.98;
 
-/** Segue il giocatore dall'alto, si sporge quando si mira, trema ai colpi. */
+/** Follows the player from above, leans out when aiming, shakes on hits. */
 export class CameraRig {
   readonly focus = new THREE.Vector3();
   yaw = 0;
@@ -19,9 +19,9 @@ export class CameraRig {
 
   shake(amount: number): void { this.trauma = Math.min(1, this.trauma + amount); }
   zoomBy(delta: number): void { this.zoomGoal = clamp(this.zoomGoal * (1 + delta * 0.0011), 9, 27); }
-  /** Uno scatto; dopo un giro libero torna sugli angoli regolari. */
+  /** One step; after a free turn it goes back to the regular angles. */
   turn(side: number): void { this.yawGoal = (Math.round(this.yawGoal / VIEW_TURN.step) + side) * VIEW_TURN.step; }
-  /** Giro libero, senza ritardo: la mappa resta sotto il mouse che la trascina. */
+  /** Free turn, without lag: the map stays under the mouse that drags it. */
   spin(angle: number): void { this.yaw += angle; this.yawGoal += angle; }
   jump(to: Point): void { this.focus.set(to.x, 0, to.y); }
 
@@ -40,7 +40,7 @@ export class CameraRig {
     camera.updateMatrixWorld();
   }
 
-  /** Dallo schermo (px) al piano orizzontale a quota `height`. */
+  /** From the screen (px) to the horizontal plane at height `height`. */
   toGround(sx: number, sy: number, height = 0): Point {
     const { width, height: h, camera } = this.stage;
     this.ray.setFromCamera(new THREE.Vector2((sx / width) * 2 - 1, 1 - (sy / h) * 2), camera);
@@ -49,7 +49,7 @@ export class CameraRig {
     return { x: origin.x + direction.x * t, y: origin.z + direction.z * t };
   }
 
-  /** Dal mondo allo schermo (px). */
+  /** From the world to the screen (px). */
   toScreen(x: number, height: number, y: number): { x: number; y: number; depth: number } {
     const v = this.scratch.set(x, height, y);
     const depth = v.distanceTo(this.stage.camera.position);
@@ -57,7 +57,7 @@ export class CameraRig {
     return { x: (v.x * 0.5 + 0.5) * this.stage.width, y: (0.5 - v.y * 0.5) * this.stage.height, depth };
   }
 
-  /** Movimento relativo alla camera. */
+  /** Movement relative to the camera. */
   orient(mx: number, my: number): Point {
     const c = Math.cos(this.yaw);
     const s = Math.sin(this.yaw);

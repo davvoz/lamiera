@@ -34,7 +34,7 @@ export const hasItemModel = (name: string): boolean => name in ITEM_MODELS;
 export const hasPartModel = (name: string): boolean => name in PART_MODELS || name in RANGED_MODELS;
 export const nodeVariants = (name: string): number => NODE_MODELS[name]?.variants ?? 0;
 
-/** Modelli costruiti al primo uso. Identificativo: `tipo:nome#variante`. */
+/** Models built on first use. Identifier: `type:name#variant`. */
 export class ModelLibrary {
   private readonly cache = new Map<string, THREE.BufferGeometry>();
 

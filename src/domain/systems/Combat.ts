@@ -8,7 +8,7 @@ import type { Zombie } from '../model/Zombie';
 import type { ImpactKind } from '../events';
 import type { World } from '../World';
 
-/** `by`: il tipo di difesa che colpisce; assente se è il giocatore. */
+/** `by`: the type of defense that strikes; absent if it is the player. */
 export interface Hit { damage: number; angle: number; knockback: number; burn: number; shock: number; by?: string }
 export interface Shot { x: number; y: number; angle: number; damage: number; velocity: number; spread: number; knockback: number; burn: number; shock: number; high?: boolean; by?: string }
 export interface Projectile extends Hit { x: number; y: number; vx: number; vy: number; life: number; high: boolean }
@@ -96,7 +96,7 @@ export class Combat {
     player.cooldown = 1 / stats.speed;
     if (player.bag.take(ammo, 1) === 0) { world.events.emit('dryFire', {}); return; }
     player.swing = 0;
-    // Il colpo va dove si mira, anche se il corpo sta finendo di voltarsi.
+    // The strike goes where you aim, even if the body is still finishing its turn.
     const angle = player.aimAngle;
     const muzzle = { x: player.x + Math.cos(angle) * 0.55, y: player.y + Math.sin(angle) * 0.55 };
     for (let i = 0; i < Math.round(stats.pellets); i++) {
@@ -153,13 +153,13 @@ export class Combat {
     this.dropLoot(world, z);
   }
 
-  /** Uno zombie finito dal giocatore, dalle sue difese o dal fuoco. */
+  /** A zombie finished off by the player, by their defenses or by fire. */
   slay(z: Zombie, angle: number): void {
     this.world.player.kills += 1;
     this.fall(z, angle, z.hurtBy);
   }
 
-  /** Muore, e se è gonfio scoppia. Chi scoppia da solo non conta tra gli abbattuti. */
+  /** It dies, and if it is a bloater it bursts. Those that burst by themselves do not count as kills. */
   fall(z: Zombie, angle: number, by: string | null = null): void {
     z.hp = Math.min(0, z.hp);
     this.world.events.emit('zombieDied', { zombie: z, angle, by });
@@ -172,7 +172,7 @@ export class Combat {
     world.give(item, qty, z);
   }
 
-  /** `gore`: scoppia un corpo, senza fiamme. */
+  /** `gore`: a body bursts, without flames. */
   explode(at: Point, blast: Blast, { gore = false, by }: { gore?: boolean; by?: string } = {}): void {
     const { world } = this;
     const { radius } = blast;

@@ -4,7 +4,7 @@ import { dist } from '../core/math';
 import type { World } from '../World';
 import { inspectShelter, type Shelter } from './shelter';
 
-/** Bisogni del corpo e della testa. */
+/** Needs of body and mind. */
 export class Survival {
   shelter: Shelter = { enclosed: false, roofed: false, beauty: 0 };
   private timer = 0;

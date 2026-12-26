@@ -16,7 +16,7 @@ import { gearFace } from './gearFace';
 import { describeUse } from './Hud';
 
 const CELL = 104;
-/** Con zaino e cassa affiancati le caselle sono più piccole: ci stanno tutti gli oggetti e, sotto, gli attrezzi. */
+/** With bag and crate side by side the cells are smaller: all the items fit and, below, the tools. */
 const SMALL_CELL = 80;
 const byCategory = ([a]: [string, number], [b]: [string, number]): number => Object.keys(ITEMS).indexOf(a) - Object.keys(ITEMS).indexOf(b);
 
@@ -32,7 +32,7 @@ function itemGrid(ui: Ui, bag: Inventory, area: Box, onLeft: (id: string) => voi
   });
 }
 
-/** Una fila di posti per attrezzi; restituisce quello cliccato. */
+/** A row of tool slots; returns the clicked one. */
 function gearRow(ui: Ui, gears: readonly Gear[], places: number, area: Box): Gear | null {
   const w = (area.w - (places - 1) * 8) / places;
   let chosen: Gear | null = null;
@@ -102,7 +102,7 @@ export class StorageScreen implements Screen {
     ui.text(text.ui.move, area.x, area.y + area.h + 4, { size: 18, color: C.muted });
   }
 
-  /** A sinistra gli attrezzi addosso, a destra quelli riposti: un clic li passa dall'altra parte. */
+  /** Carried tools on the left, stowed ones on the right: a click moves them across. */
   private drawGears(ui: Ui, game: GameContext, storage: StorageBehavior, row: Box, right: number): void {
     const { world } = game;
     const mine = gearRow(ui, world.player.gears, MAX_GEARS, row);

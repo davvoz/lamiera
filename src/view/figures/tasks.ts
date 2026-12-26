@@ -2,7 +2,7 @@ import type { Pose, Skeleton } from './Skeleton';
 
 type Task = (s: Skeleton, p: Pose) => void;
 const TASKS: Readonly<Record<NonNullable<Pose['mode']>, Task>> = {
-  /** Tuffo in avanti, raccolto. */
+  /** Forward dive, tucked in. */
   dodge: ({ bones }) => {
     bones.hips.position.y *= 0.76;
     bones.spine.rotation.x = 0.5;
@@ -44,5 +44,5 @@ const TASKS: Readonly<Record<NonNullable<Pose['mode']>, Task>> = {
   },
 };
 
-/** Le posture che sostituiscono il cammino. */
+/** The postures that replace walking. */
 export const poseTask: Task = (s, p) => { if (p.mode) TASKS[p.mode](s, p); };

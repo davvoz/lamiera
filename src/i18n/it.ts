@@ -1,4 +1,4 @@
-/** Tutti i testi del gioco. Le chiavi seguono gli identificativi della configurazione. */
+/** All the texts of the game. The keys follow the identifiers of the configuration. */
 export const it = {
   item: {
     wood: 'Legno', scrap: 'Rottame', rubble: 'Macerie', cloth: 'Stoffa', plastic: 'Plastica', glass: 'Vetro', electronics: 'Elettronica', chem: 'Reagenti', fuel: 'Benzina', seeds: 'Semi',
@@ -6,7 +6,7 @@ export const it = {
     dirtywater: 'Acqua sporca', water: 'Acqua pulita', can: 'Scatoletta', veg: 'Verdura', stew: 'Zuppa calda', coffee: 'Caffè', beans: 'Chicchi di caffè', moonshine: 'Distillato',
     bandage: 'Benda', medkit: 'Kit medico', bolt: 'Dardi', shell: 'Cartucce', map: 'Mappa', marker: 'Segnaposto',
   },
-  /** A cosa serve ciò che non si consuma. */
+  /** What things that are not consumed are for. */
   itemNote: { rubble: 'Clicca un muro in rovina o un mucchio di pietre.', map: 'Tienila nello zaino per vedere la minimappa. M la apre grande.', marker: 'Si pianta sulla mappa grande (M).' } as Record<string, string>,
   marker: { flag: 'Punto', home: 'Casa', loot: 'Bottino', danger: 'Pericolo' },
   map: {
@@ -48,7 +48,7 @@ export const it = {
     crossbow: 'Balestra', nailer: 'Sparachiodi', scattergun: 'Doppietta di tubi', coilgun: 'Fucile a bobine', woodstock: 'Legno', frame: 'Telaio', padded: 'Imbottito',
     bare: 'Niente', scope: 'Mirino', silencer: 'Silenziatore', drum: 'Caricatore a tamburo', incendiary: 'Innesco incendiario',
   } as Record<string, string>,
-  /** Coda del nome: «Ascia» + «lunga» + «infuocata». Invariabili per genere. */
+  /** Tail of the name: "Axe" + "long" + "flaming". In Italian they do not vary with gender. */
   suffix: {
     stick: '', bat: ' da battaglia', longpole: ' su pertica', rebar: ' in tondino', pipegrip: ' su tubo', none: '', tape: ' con nastro', barbs: ' con filo spinato', ballast: ' con zavorra', torch: ' di fuoco', tesla: ' ad alta tensione', engine: ' a motore',
     woodstock: '', frame: ' leggera', padded: ' di precisione', bare: '', scope: ' con mirino', silencer: ' col silenziatore', drum: ' a tamburo', incendiary: ' di fuoco',
@@ -83,10 +83,10 @@ export const it = {
     walker: ['vagante', 'vaganti'], runner: ['corridore', 'corridori'], screamer: ['urlatore', 'urlatori'], brute: ['bruto', 'bruti'],
     saboteur: ['sabotatore', 'sabotatori'], bloated: ['gonfio', 'gonfi'], colossus: ['colosso', 'colossi'],
   } as Record<string, [string, string]>,
-  /** Cosa si può fare a ciò che è già costruito. */
+  /** What can be done to something already built. */
   handling: { relocate: 'Sposta', rotate: 'Ruota', repair: 'Ripara', dismantle: 'Smonta' },
   layer: { body: 'Oggetto', floor: 'Pavimento', roof: 'Tetto' },
-  /** Esiti della riparazione generale. */
+  /** Outcomes of the general repair. */
   mend: { hammer: 'Serve un martello', horde: 'Non durante un’orda', intact: 'Niente da riparare', cost: 'Mancano i materiali per riparare' },
   report: {
     title: 'IL MATTINO DOPO', night: 'Notte {day} · {name} · {size} morti', slain: 'Abbattuti', absorbed: 'Danni fermati', lost: 'Distrutti', you: 'Tu', bursts: 'Scoppio dei {name}', nobody: 'Nessuno', untouched: 'Non sono arrivati ai muri', nothing: 'Niente. È rimasto tutto in piedi',
@@ -99,8 +99,11 @@ export const it = {
     use: 'Clic: usa', drop: 'Clic destro: butta', move: 'Clic: sposta · Destro: tutto', deposit: 'Deposita i materiali', dead: 'NON CE L’HAI FATTA', deadStats: 'Giorno {day} · {kills} morti abbattuti', dawnRetry: 'Riprova dall’alba', place: 'Clic: costruisci', dragHint: 'Trascina per una fila', turnLater: 'Si attacca da solo ai muri vicini', mendAll: 'Ripara tutto (T)', dropClick: 'Clic: posa qui', carry: 'Clic destro: cammina', cancel: 'Annulla', gains: 'Smontando recuperi', pickHint: 'Clicca una cosa costruita per spostarla, ruotarla o smontarla', buildHelp: 'Come si fa', buildNew: 'Per costruire: clicca un pezzo qui a sinistra, poi il terreno.', buildOld: 'Per cambiare ciò che c’è già: cliccalo e scegli dal menu.',
     fists: 'Mani nude', interest: 'voglia {n}%', sleeping: 'Stai dormendo. Muoviti per svegliarti', queue: 'In lavorazione', score: 'Punti {n}', essentials: 'I comandi', optional: 'Facoltativi: basta cliccare', minigameExit: 'Clic destro o Q: esci', paused: 'Pausa', snake: 'SERPE.EXE', breaker: 'SFONDAMURI', arrows: 'WASD per muoverti', volume: 'Volume', effect: 'Effetto', beauty: 'Bellezza', watts: '{n} W', hp: 'Resistenza {n}', close: 'Chiudi', click: 'Clic per continuare',
   },
-  /** I comandi che servono davvero. */
+  /** The controls you really need. */
   controls: [['Destro', 'Vai lì, usa o attacca ciò che clicchi'], ['Destro ×2', 'Vacci di corsa'], ['Sinistro', 'Usa, o colpisci verso il mouse'], ['Spazio', 'Schivata'], ['F', 'Torcia'], ['Rotella', 'Zoom; premuta gira la visuale'], ['Esc', 'Pausa e comandi']] as [string, string][],
-  /** Tasti facoltativi: ognuno ha già il suo pulsante. */
+  /** Optional keys: each already has its own button. */
   shortcuts: [['WASD', 'Cammina; con Maiusc corri'], ['E  /  G', 'Usa ciò che hai accanto'], ['1 – 6', 'Impugna'], ['7  8  9', 'Mangia, bevi, curati'], ['B  C  I', 'Costruisci, fabbrica, zaino'], ['M', 'Mappa e segnaposto'], ['T', 'Ripara tutto il rifugio'], ['Z  X', 'Gira la visuale'], ['V  R  Canc', 'Costruendo: sposta, ruota, smonta']] as [string, string][],
 };
+
+/** The shape of the texts: every other language must fill all of it. */
+export type Dictionary = typeof it;

@@ -8,13 +8,13 @@ import type { World } from '../World';
 
 export interface Interaction { readonly target: ResourceNode | Structure; readonly prompts: Prompt[] }
 
-/** Muri e finestre delle case crollate; le porte no, ci si passa. */
+/** Walls and windows of collapsed houses; not doors, since you walk through them. */
 const isRuin = (target: ResourceNode | Structure): boolean => !(target instanceof ResourceNode) && target.wild && target.def.solid && target.behaviors.length === 0;
 
 const POINTED_BONUS = 10;
 const POINTED_MARGIN = 0.3;
 
-/** Cosa può fare il giocatore qui e ora: ciò che indica col cursore, altrimenti la cosa più vicina a dove guarda. */
+/** What the player can do here and now: what the cursor points at, otherwise the thing nearest to where they look. */
 export class InteractionFinder {
   current: Interaction | null = null;
   constructor(private readonly world: World) {}
@@ -25,10 +25,10 @@ export class InteractionFinder {
     this.current = kept ?? all.toSorted((a, b) => a.score - b.score)[0] ?? null;
   }
 
-  /** Cosa si può fare con questo oggetto da dove si è, se si può. */
+  /** What can be done with this object from where you are, if anything. */
   with(target: ResourceNode | Structure): Interaction | null { return this.options().find((c) => c.target === target) ?? null; }
 
-  /** Cosa si può fare con questo oggetto, una volta lì. */
+  /** What can be done with this object, once there. */
   promptsOf(target: ResourceNode | Structure): Prompt[] { return target instanceof ResourceNode ? this.nodePrompts(target) : this.structurePrompts(target); }
   reaches(rect: Rect): boolean { return distToRect(this.world.player, rect) < PLAYER.reach * 0.75; }
 
@@ -39,7 +39,7 @@ export class InteractionFinder {
     const { cursor } = player.intent;
     const pointed = (rect: Rect): boolean => cursor !== null && distToRect(cursor, rect) < POINTED_MARGIN;
     const score = (rect: Rect): number => distToRect(player, rect) + distToRect(front, rect) - (pointed(rect) ? POINTED_BONUS : 0);
-    // I muri in rovina sono ovunque: si offrono solo se indicati, per non coprire il resto.
+    // Ruined walls are everywhere: they are offered only when pointed at, so as not to hide the rest.
     const offered = (target: ResourceNode | Structure): boolean => this.reaches(target.rect) && (!isRuin(target) || pointed(target.rect));
     return [...this.world.nodesNear(player, 5), ...this.world.structuresNear(player, 3)].filter(offered)
       .map((target) => ({ target, prompts: this.promptsOf(target), score: score(target.rect) })).filter((c) => c.prompts.length > 0);
@@ -53,7 +53,7 @@ export class InteractionFinder {
     return prompts;
   }
 
-  /** Un muro in rovina si smonta anche fuori dalla costruzione: è la fonte più vicina di macerie. */
+  /** A ruined wall can be dismantled outside build mode too: it is the nearest source of rubble. */
   private salvagePrompt(ruin: Structure): Prompt {
     const { building, player } = this.world;
     const problem = building.workProblem(ruin);

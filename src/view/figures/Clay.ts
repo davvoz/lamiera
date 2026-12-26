@@ -3,10 +3,10 @@ import type { Triple, Turn } from '../core/ModelBuilder';
 import { type Bone, boneIndex } from './rig';
 import { ellipsoid, type Field, flare, type FlareShape, hoop, roundCone, slab, type Solid } from './sdf';
 
-/** Un volume già al suo posto nel corpo, legato all'osso che lo muove. */
-export interface Lump { readonly bone: number; readonly field: Field; readonly box: THREE.Box3; /** Sfera che lo racchiude: da lontano basta quella. */ readonly ball: THREE.Sphere }
+/** A volume already in place in the body, bound to the bone that moves it. */
+export interface Lump { readonly bone: number; readonly field: Field; readonly box: THREE.Box3; /** Sphere enclosing it: from afar, that is enough. */ readonly ball: THREE.Sphere }
 
-/** La creta di uno strato: si aggiungono e si scavano volumi, ognuno nel sistema di riferimento di un osso. */
+/** The clay of one layer: volumes are added and carved, each in the frame of reference of a bone. */
 export class Clay {
   readonly added: Lump[] = [];
   readonly carved: Lump[] = [];
@@ -14,14 +14,14 @@ export class Clay {
   private digging = false;
   constructor(private readonly rest: readonly THREE.Matrix4[]) {}
 
-  /** Da qui in poi si lavora su quest'osso. */
+  /** From here on, work happens on this bone. */
   on(bone: Bone): this { this.bone = bone; return this; }
   ball(at: Triple, radius: number | Triple, turn: Turn = {}): this { return this.put(ellipsoid(typeof radius === 'number' ? [radius, radius, radius] : radius), at, turn); }
   limb(from: Triple, to: Triple, startRadius: number, endRadius: number, flat = 1): this { return this.put(roundCone(from, to, startRadius, endRadius, flat), [0, 0, 0]); }
   slab(at: Triple, half: Triple, round: number, turn: Turn = {}): this { return this.put(slab(half, round), at, turn); }
   hoop(at: Triple, radius: number, tube: number, deep = 1, turn: Turn = {}): this { return this.put(hoop(radius, tube, deep), at, turn); }
   flare(at: Triple, shape: FlareShape): this { return this.put(flare(shape), at); }
-  /** I volumi posati dentro `draw` vengono tolti invece che aggiunti. */
+  /** Volumes placed inside `draw` are removed instead of added. */
   carve(draw: () => void): this {
     this.digging = true;
     draw();

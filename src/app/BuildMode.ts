@@ -5,56 +5,56 @@ import type { Structure } from '../domain/model/Structure';
 import type { Building, HandlingProblem } from '../domain/systems/Building';
 import type { World } from '../domain/World';
 
-/** Cosa si può fare a ciò che è già costruito. */
+/** What can be done to something already built. */
 export type Handling = 'relocate' | 'rotate' | 'repair' | 'dismantle';
-/** Dove punta il mouse: il punto del mondo, quello in cui è iniziato il clic e la struttura che si vede lì. */
+/** Where the mouse points: the point in the world, the one where the click started and the structure seen there. */
 export interface Pointing { cursor: Point; pressed: Point; seen: Structure | null }
 export interface Spot { x: number; y: number; ok: boolean }
 const MAX_DRAG = 40;
 const LAYERS: readonly Layer[] = ['body', 'floor', 'roof'];
 
-/** Stato della modalità costruzione: cosa si posa e dove, e su quale struttura è aperto il menu. */
+/** State of build mode: what is being placed and where, and which structure has its menu open. */
 export class BuildMode {
   active = false;
   category: StructureCategory = 'build';
   selected: string | null = null;
   rot = 0;
   spots: Spot[] = [];
-  /** Perché il pezzo in mano non si può posare qui. */
+  /** Why the piece in hand cannot be placed here. */
   problem: HandlingProblem | null = null;
-  /** La struttura sotto il cursore. */
+  /** The structure under the cursor. */
   target: Structure | null = null;
-  /** La struttura cliccata: il suo menu è aperto. */
+  /** The clicked structure: its menu is open. */
   chosen: Structure | null = null;
-  /** Tutto ciò che c'è sulla casella cliccata, un pezzo per strato. */
+  /** Everything on the clicked tile, one piece per layer. */
   stack: readonly Structure[] = [];
-  /** Dove sta il menu: fermo anche se l'oggetto, girando, si sposta di mezza casella. */
+  /** Where the menu sits: it stays put even if the object shifts by half a tile when it turns. */
   anchor: Point = { x: 0, y: 0 };
-  /** L'oggetto sollevato: resta dov'è finché non lo si posa altrove. */
+  /** The lifted object: it stays where it is until it is placed elsewhere. */
   carried: Structure | null = null;
   private dragFrom: Point | null = null;
   private tile: Point = { x: 0, y: 0 };
-  /** Chiesto dal menu o da un tasto: vale per un fotogramma. */
+  /** Requested from the menu or by a key: lasts one frame. */
   private request: Handling | null = null;
 
-  /** Il tipo di struttura in mano, nuova o sollevata. */
+  /** The type of structure in hand, new or lifted. */
   get held(): string | null { return this.carried?.defId ?? this.selected; }
 
-  /** Lo strato di ciò che si sta maneggiando. */
+  /** The layer of what is being handled. */
   get working(): Layer { return this.held ? STRUCTURES[this.held].layer : this.chosen?.def.layer ?? 'body'; }
 
   toggle(): void { if (this.active) this.exit(); else this.active = true; }
   exit(): void { Object.assign(this, { active: false, spots: [], target: null, problem: null, request: null }); this.release(); }
   choose(id: string): void { const next = this.selected === id ? null : id; this.release(); this.selected = next; }
-  /** Vale per la struttura col menu aperto o, senza menu, per quella indicata. Un pezzo in mano si può solo girare. */
+  /** Applies to the structure whose menu is open or, with no menu, to the one pointed at. A piece in hand can only be rotated. */
   act(action: Handling): void {
     if (!this.held) this.request = this.active ? action : null;
     else if (action === 'rotate') this.rot = (this.rot + 1) % 4;
   }
-  /** Apre il menu di un altro strato della stessa casella. */
+  /** Opens the menu of another layer of the same tile. */
   focus(structure: Structure): void { this.chosen = structure; }
 
-  /** Clic destro: prima lascia ciò che si ha in mano o chiude il menu, poi esce. */
+  /** Right click: first drops what is in hand or closes the menu, then leaves. */
   cancel(): void { if (this.held || this.chosen) this.release(); else this.exit(); }
 
   private release(): void { Object.assign(this, { selected: null, carried: null, chosen: null, stack: [], dragFrom: null, spots: [] }); }
@@ -66,7 +66,7 @@ export class BuildMode {
     const { request } = this;
     this.request = null;
     const clicked = mouse.clicked && free;
-    // Nel frattempo qualcuno può averlo distrutto.
+    // Something may have destroyed it in the meantime.
     if (this.carried && !world.structures.has(this.carried.id)) this.carried = null;
     if (this.chosen && !world.structures.has(this.chosen.id)) this.chosen = null;
     if (this.held) this.updateHeld(world, this.held, cursor, pressed, { clicked, released: mouse.released });
@@ -97,7 +97,7 @@ export class BuildMode {
     else if (world.building.move(this.carried, x, y, this.rot)) this.carried = null;
   }
 
-  /** I muri seguono una fila, pavimenti e tetti riempiono un rettangolo. */
+  /** Walls follow a line, floors and roofs fill a rectangle. */
   private stroke(from: Point, to: Point, area: boolean): Point[] {
     const horizontal = Math.abs(to.x - from.x) >= Math.abs(to.y - from.y);
     const end = area ? to : { x: horizontal ? to.x : from.x, y: horizontal ? from.y : to.y };
@@ -129,7 +129,7 @@ export class BuildMode {
     return LAYERS.map((id) => (id === chosen.def.layer ? chosen : world.layer(id).get(this.tile.x, this.tile.y))).filter((s) => s !== null);
   }
 
-  /** Se non si può, il menu aperto spiega perché. */
+  /** If it cannot be done, the open menu explains why. */
   private handle(world: World, structure: Structure, cursor: Point, action: Handling): void {
     const { building } = world;
     if (this.problemOf(building, action, structure)) {

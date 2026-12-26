@@ -1,4 +1,4 @@
-// Personaggi da vicino, di fronte e di schiena. Uso: node tools/figures.mjs <cartella> [hero walker ...]  (serve `npm run dev`)
+// Characters up close, front and back. Usage: node tools/figures.mjs <folder> [hero walker ...]  (needs `npm run dev`)
 import { mkdirSync } from 'node:fs';
 import { launch, openGame } from './lib.mjs';
 import { stage } from './stage.mjs';
@@ -6,7 +6,7 @@ import { stage } from './stage.mjs';
 const [out = 'shots', ...only] = process.argv.slice(2);
 mkdirSync(out, { recursive: true });
 
-/** `near`: distanza della telecamera; `look`: uno per individuo, sceglie variante e colori. */
+/** `near`: camera distance; `look`: one per individual, chooses variant and colors. */
 const SETS = {
   hero: { near: 3.9, gear: false },
   heroMelee: { near: 3.9, gear: 0 },

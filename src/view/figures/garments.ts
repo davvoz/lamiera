@@ -6,19 +6,19 @@ import type { Dye, Sculptor } from './Sculptor';
 import { T } from './tones';
 
 const HALF = Math.PI / 2;
-/** Quote utili nella posa di scultura. */
+/** Useful heights in the sculpting pose. */
 export const levels = (b: Build): { hips: number; chest: number; mouth: number } => {
   const hips = hipHeight(b);
   return { hips, chest: hips + b.waist + b.trunk + 0.12, mouth: hips + b.waist + b.trunk + b.neck + 0.02 };
 };
 export const mouthBlood = (b: Build, strength = 1): Field => bloody([0, levels(b).mouth, 0.09], 0.14, strength);
 export const chestBlood = (b: Build, x = 0, radius = 0.2, strength = 0.75): Field => bloody([x, levels(b).chest, 0.1], radius, strength);
-/** Mani e avambracci di chi ha già mangiato. */
+/** Hands and forearms of someone who has already eaten. */
 export const redHands = (b: Build): Field => (x, y, z) => ramp(b.shoulder + 0.2, b.shoulder + 0.42, Math.abs(x)) * (0.55 + 0.45 * noise(x * 9, y * 9, z * 9));
 
 export interface Body extends Flesh { readonly build: Build; readonly gore?: Field; readonly claws?: number; readonly neck?: number }
 
-/** La carne sotto i vestiti: ciò che resta coperto non viene nemmeno disegnato. */
+/** The flesh under the clothes: what stays covered is not even drawn. */
 export function nakedBody(s: Sculptor, { build, limbs, chest, belly, gore, claws = 1.1, neck: collar = 0.052 }: Body): void {
   const blood = most(gore ?? mouthBlood(build), redHands(build));
   s.layer(T.flesh, { cell: 0.0265, blend: 0.032, dye: 'skin', relief: rot(0.003), gore: blood, soft: 0.03 }, (c) => {
@@ -29,17 +29,17 @@ export function nakedBody(s: Sculptor, { build, limbs, chest, belly, gore, claws
   s.layer(T.flesh, { cell: 0.013, blend: 0.012, dye: 'skin', relief: rot(0.0015), gore: blood, soft: 0.015 }, (c) => { for (const side of SIDES) claw(c, side, claws); });
 }
 
-export interface Top { readonly surface?: Surface; readonly dye?: Dye; readonly hem?: number; readonly jag?: number; readonly holes?: number; /** Quanto braccio copre ogni manica, da 0 a 2 (2 = fino al polso). */ readonly sleeves?: readonly [number, number]; readonly loose?: number; readonly gore?: Field; readonly open?: number }
+export interface Top { readonly surface?: Surface; readonly dye?: Dye; readonly hem?: number; readonly jag?: number; readonly holes?: number; /** How much arm each sleeve covers, from 0 to 2 (2 = down to the wrist). */ readonly sleeves?: readonly [number, number]; readonly loose?: number; readonly gore?: Field; readonly open?: number }
 
 function sleeve(b: Build, covers: number, x: number, y: number, z: number): number {
   const out = Math.abs(x) - b.shoulder;
   const cut = covers <= 1 ? covers * b.upper : b.upper + (covers - 1) * b.fore;
-  // Le braccia si scolpiscono inclinate: la distanza lungo la manica si misura in diagonale.
+  // Arms are sculpted at a slant: the distance along the sleeve is measured diagonally.
   const along = out * 0.644 + (hipHeight(b) + b.waist + b.trunk + b.shoulderUp - y) * 0.765;
   return out < 0 ? -1 : along - cut + noise(y * 30, z * 30, x) * 0.03;
 }
 
-/** Maglia, camicia o giacca lacera. `open` è la larghezza dell'apertura davanti. */
+/** Torn jersey, shirt or jacket. `open` is the width of the opening in front. */
 export function top(s: Sculptor, { build, limbs, chest, belly }: Body, { surface = T.rag, dye = 'cloth', hem, jag = 0.09, holes = 0.62, sleeves = [1, 1], loose = 0.016, gore, open = 0 }: Top): void {
   const rags = tattered(hem ?? levels(build).hips - 0.06, jag, holes);
   const torn: Field = (x, y, z) => Math.max(rags(x, y, z), sleeve(build, x > 0 ? sleeves[0] : sleeves[1], x, y, z), open > 0 && z > 0.02 ? open * (0.7 + 0.5 * noise(y * 11, 3, 7)) - Math.abs(x) : -1);
@@ -50,7 +50,7 @@ export function top(s: Sculptor, { build, limbs, chest, belly }: Body, { surface
   });
 }
 
-export interface Bottom { readonly surface?: Surface; readonly dye?: Dye; /** Quota dell'orlo di ogni gamba. */ readonly hems?: readonly [number, number]; readonly loose?: number; readonly belt?: boolean }
+export interface Bottom { readonly surface?: Surface; readonly dye?: Dye; /** Height of the hem of each leg. */ readonly hems?: readonly [number, number]; readonly loose?: number; readonly belt?: boolean }
 export function trousers(s: Sculptor, { build, limbs, belly }: Body, { surface = T.ragHeavy, dye = 'trousers', hems = [0.12, 0.12], loose = 0.013, belt = true }: Bottom = {}): void {
   const cuffs = hems.map((hem) => tattered(hem, 0.05, 0.7));
   s.layer(surface, { cell: 0.0265, dye, relief: folds(0.01), torn: (x, y, z) => cuffs[x > 0 ? 0 : 1](x, y, z), soft: 0.03, gore: bloody([0.12, 0.6, 0.06], 0.17, 0.5) }, (c) => {
@@ -70,7 +70,7 @@ export function barefoot(s: Sculptor, size = 1, on: readonly Side[] = SIDES): vo
   s.layer(T.flesh, { cell: 0.0185, blend: 0.018, dye: 'skin', relief: rot(0.002), soft: 0.02 }, (c) => { for (const side of on) bareFoot(c, side, size); });
 }
 
-/** Capelli radi: una calotta a ciocche, bucata dove il cuoio è venuto via. */
+/** Sparse hair: a cap of locks, with holes where the scalp has come off. */
 export function hair(s: Sculptor, size: number, bald = 0.35, long = 0): void {
   const strands: Field = (x, y, z) => -Math.abs(Math.sin(Math.atan2(x, z + 0.02) * 17 + noise(x * 20, y * 12, z * 20) * 2)) * 0.007;
   const crown = 1.54;
@@ -83,7 +83,7 @@ export function hair(s: Sculptor, size: number, bald = 0.35, long = 0): void {
   });
 }
 
-/** Un ferro che attraversa il corpo, con il sangue attorno. */
+/** An iron bar running through the body, with blood around it. */
 export function impaled(s: Sculptor, at: Triple, length: number, tilt: number): void {
   s.fix('chest', (m) => {
     m.at(at, () => {
@@ -93,7 +93,7 @@ export function impaled(s: Sculptor, at: Triple, length: number, tilt: number): 
   });
 }
 
-/** Fasce lorde avvolte attorno a un arto. */
+/** Filthy bandages wrapped around a limb. */
 export function bandage(s: Sculptor, side: Side, build: Build, thick: number): void {
   s.layer(T.rag, { cell: 0.014, relief: (x, y) => -Math.abs(Math.sin((y - Math.abs(x) * 0.8) * 95)) * 0.004, gore: () => 0.42, soft: 0.01 }, (c) => {
     c.on(limb('fore', side)).limb([0, -0.05, 0], [0, -build.fore * 0.92, 0], 0.044 * thick, 0.034 * thick);

@@ -59,5 +59,5 @@ export const RECIPES: Readonly<Record<string, RecipeDef>> = {
   moonshine: { out: 'moonshine', qty: 1, cost: { veg: 3, water: 1 }, station: 'chem', time: 4 },
 };
 
-/** Attrezzi iniziali: quasi nulla. */
+/** Starting items: next to nothing. */
 export const START_ITEMS: Readonly<Record<string, number>> = { water: 2, can: 2, bandage: 1, cloth: 2 };

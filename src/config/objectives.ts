@@ -1,6 +1,6 @@
 import type { ObjectiveDef } from './types';
 
-/** Catena guidata: `on` è un evento del dominio, `match` il suo identificativo. */
+/** Guided chain: `on` is a domain event, `match` its identifier. */
 export const OBJECTIVES: readonly ObjectiveDef[] = [
   { id: 'wood', on: 'gain', match: 'wood', count: 8 },
   { id: 'scrap', on: 'gain', match: 'scrap', count: 7 },

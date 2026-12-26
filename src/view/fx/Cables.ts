@@ -5,7 +5,7 @@ import type { World } from '../../domain/World';
 const HEIGHTS: Record<string, number> = { pole: 2.55, generator: 0.95, solar: 0.9, windmill: 2.8, batterybank: 0.6, spotlight: 2, stringlights: 1.9, lamp: 0.1, turret: 0.6, lure: 0.4 };
 const heightOf = (s: Structure): number => HEIGHTS[s.defId] ?? 0.35;
 
-/** I cavi della rete elettrica, appesi con la loro pancia. Si rifanno solo quando la rete cambia. */
+/** The cables of the power grid, hanging with their own sag. Rebuilt only when the grid changes. */
 export class Cables {
   private readonly material = new THREE.MeshStandardMaterial({ color: 0x141214, roughness: 0.6 });
   private meshes: THREE.Mesh[] = [];

@@ -11,7 +11,7 @@ import type { Ui } from '../kit/Ui';
 
 const GAMES: Record<'snake' | 'breaker', () => MiniGame> = { snake: () => new Snake(), breaker: () => new Breaker() };
 
-/** Tubo catodico con dentro un vero giochino. Fuori il mondo va avanti: l'orda non aspetta. */
+/** A cathode ray tube with a real little game inside. Outside the world goes on: the horde does not wait. */
 export class MiniGameScreen implements Screen {
   readonly pauses = false;
   readonly modal = true;

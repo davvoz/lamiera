@@ -9,14 +9,14 @@ import type { World } from '../World';
 import { nextOrientation } from './orientation';
 
 export type PlaceProblem = 'far' | 'occupied' | 'cost' | 'hammer' | 'support' | 'you';
-/** Perché non si può lavorare su ciò che è già posato, o spostarlo. */
+/** Why something already placed cannot be worked on, or moved. */
 export type HandlingProblem = PlaceProblem | 'ruin' | 'horde' | 'gears';
 
-/** Regole di costruzione, spostamento, smontaggio e riparazione. */
+/** Rules for building, moving, dismantling and repairing. */
 export class Building {
   constructor(private readonly world: World) {}
 
-  /** Il motivo per cui non si può costruire, o null se va bene. */
+  /** The reason why it cannot be built, or null if all is well. */
   problem(defId: string, x: number, y: number, rot: number): PlaceProblem | null {
     const def = STRUCTURES[defId];
     const { player, crafting } = this.world;
@@ -24,7 +24,7 @@ export class Building {
     return this.spotProblem(def, footprint(def, x, y, rot), null) ?? (crafting.stock().affords(def.cost) ? null : 'cost');
   }
 
-  /** Il posto va bene? `own` è la struttura che si sta spostando: le sue caselle contano come libere. */
+  /** Is the spot fine? `own` is the structure being moved: its tiles count as free. */
   private spotProblem(def: StructureDef, area: Rect, own: Structure | null): PlaceProblem | null {
     if (this.tooFar(area)) return 'far';
     if (!everyTile(area, (x, y) => this.free(def, x, y, own))) return 'occupied';
@@ -34,19 +34,19 @@ export class Building {
 
   private tooFar(area: Rect): boolean { return distToRect(this.world.player, area) > PLAYER.buildRange; }
 
-  /** Il motivo per cui non ci si può lavorare, o null se va bene. */
+  /** The reason why it cannot be worked on, or null if all is well. */
   workProblem(structure: Structure): HandlingProblem | null {
     if (!this.world.player.hasHammer) return 'hammer';
     return this.tooFar(structure.rect) ? 'far' : null;
   }
 
-  /** Gli attrezzi riposti tornano in mano: se non ci stanno, prima si fa posto. */
+  /** Stowed tools go back to the player: if they do not fit, room must be made first. */
   dismantleProblem(structure: Structure): HandlingProblem | null {
     const stowed = structure.find(StorageBehavior)?.gears.length ?? 0;
     return this.workProblem(structure) ?? (stowed > 0 && stowed > this.world.crafting.gearRoom ? 'gears' : null);
   }
 
-  /** Spostare è gratis, quindi non vale a orda in corso; le rovine sono piantate a terra. */
+  /** Moving is free, so it is not allowed while a horde is on; ruins are rooted to the ground. */
   private fixedProblem(structure: Structure): HandlingProblem | null {
     if (structure.wild) return 'ruin';
     return this.world.horde.active ? 'horde' : null;
@@ -54,7 +54,7 @@ export class Building {
 
   liftProblem(structure: Structure): HandlingProblem | null { return this.fixedProblem(structure) ?? this.workProblem(structure); }
 
-  /** Una volta sollevato, conta solo la distanza del posto nuovo: lo si può portare lontano. */
+  /** Once lifted, only the distance of the new spot counts: it can be carried far. */
   moveProblem(structure: Structure, x: number, y: number, rot: number): HandlingProblem | null {
     const fixed = this.fixedProblem(structure);
     if (fixed) return fixed;
@@ -85,7 +85,7 @@ export class Building {
     return there === null || there === own;
   }
 
-  /** Un tetto regge entro qualche casella da un muro. */
+  /** A roof holds within a few tiles of a wall. */
   private supported(area: Rect): boolean {
     const r = BUILDING.roofSupport;
     return !everyTile({ x: area.x - r, y: area.y - r, w: r * 2 + 1, h: r * 2 + 1 }, (x, y) => !this.world.body.get(x, y)?.def.joins);
@@ -114,7 +114,7 @@ export class Building {
 
   turnProblem(structure: Structure): HandlingProblem | null { return structure.wild ? 'ruin' : this.workProblem(structure); }
 
-  /** Un quarto di giro; se non c'è spazio, mezzo giro sulle stesse caselle. I pezzi di muro hanno regole loro. */
+  /** A quarter turn; if there is no room, half a turn on the same tiles. Wall pieces have rules of their own. */
   turn(structure: Structure): boolean {
     if (this.turnProblem(structure)) return false;
     const { def, rect: { x, y } } = structure;

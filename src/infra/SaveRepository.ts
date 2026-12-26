@@ -2,37 +2,37 @@ import { SAVE } from '../config/balance';
 import type { SaveData } from '../domain/save';
 import { dayOf } from '../domain/systems/Clock';
 
-/** Ciò che si mostra di una partita senza caricarla. */
+/** What is shown of a game without loading it. */
 export interface SlotSummary {
   day: number; kills: number; savedAt: number;
-  /** Si riprende da dove si era, non dal checkpoint. */
+  /** It resumes from where you were, not from the checkpoint. */
   suspended: boolean;
 }
 
 export interface SaveRepository {
-  /** Un posto per partita; nullo se è libero. */
+  /** One slot per game; null if it is free. */
   readonly slots: readonly (SlotSummary | null)[];
-  /** La partita sospesa, se c'è; altrimenti il checkpoint. */
+  /** The suspended game, if any; otherwise the checkpoint. */
   load(slot: number): SaveData | null;
-  /** Scrive il checkpoint, che sostituisce la partita sospesa. Falso se il browser non ha potuto scrivere. */
+  /** Writes the checkpoint, which replaces the suspended game. False if the browser could not write. */
   store(slot: number, data: SaveData): boolean;
-  /** Mette da parte la partita com'è adesso, per ritrovarla se la pagina si chiude. */
+  /** Sets the game aside as it is now, to find it again if the page is closed. */
   suspend(slot: number, data: SaveData): void;
-  /** Dimentica la partita sospesa: si torna al checkpoint. */
+  /** Forgets the suspended game: back to the checkpoint. */
   dropSuspended(slot: number): void;
   erase(slot: number): void;
 }
 
 interface StoredGame { savedAt: number; game: SaveData }
 
-/** La partita unica di prima dei tre posti: la sua alba e il salvataggio continuo. */
+/** The single game from before the three slots: its dawn and its continuous save. */
 const LEGACY_DAWN = 'lamiera.dawn';
 const LEGACY_AUTO = 'lamiera.auto';
 const keyOf = (slot: number): string => `lamiera.slot${slot + 1}`;
 const suspendedKeyOf = (slot: number): string => `${keyOf(slot)}.suspended`;
 
 export class LocalSaveRepository implements SaveRepository {
-  /** Tenuti a parte: rileggere le partite intere a ogni fotogramma del titolo costerebbe troppo. */
+  /** Kept aside: rereading whole games at every frame of the title would cost too much. */
   readonly slots: (SlotSummary | null)[];
 
   constructor(private readonly storage: () => Storage = () => localStorage) {
@@ -68,7 +68,7 @@ export class LocalSaveRepository implements SaveRepository {
     if (this.slots[0] === null && this.usable(game) && this.store(0, game)) this.remove(LEGACY_DAWN);
   }
 
-  /** Il vecchio salvataggio continuo vale solo se è il seguito della partita nel primo posto: stesso terreno, più avanti nel tempo. */
+  /** The old continuous save is valid only if it continues the game in the first slot: same terrain, further on in time. */
   private adoptLegacyAuto(): void {
     const auto = this.read<SaveData>(LEGACY_AUTO);
     const first = this.load(0);

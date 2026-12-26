@@ -1,6 +1,6 @@
 import { type LoopId, LOOPS, SOUNDS, type Tone } from './sounds';
 
-/** Sintesi pura: nessun file audio. Parte al primo gesto del giocatore. */
+/** Pure synthesis: no audio files. Starts at the player's first gesture. */
 export class AudioEngine {
   private context: AudioContext | null = null;
   private master!: GainNode;
@@ -31,7 +31,7 @@ export class AudioEngine {
 
   play(id: string, gain = 1, pitch = 1): void {
     if (!this.context || gain < 0.02) return;
-    // Lo stesso suono ripetuto nello stesso istante diventa solo rumore.
+    // The same sound repeated at the same instant just becomes noise.
     const now = this.context.currentTime;
     if (now - (this.recent.get(id) ?? -1) < 0.03) return;
     this.recent.set(id, now);
@@ -39,7 +39,7 @@ export class AudioEngine {
     SOUNDS[id]?.forEach((tone) => this.tone(tone, now + (tone.delay ?? 0), gain, spread));
   }
 
-  /** Nota singola per la musica. */
+  /** A single note for the music. */
   note(wave: OscillatorType, frequency: number, at: number, length: number, gain: number, cutoff = 1800, attack = 0.01): void {
     this.tone({ wave, from: frequency, length, gain, attack, filter: 'lowpass', cutoff }, at, 1, 1);
   }

@@ -1,8 +1,8 @@
 import type { Triple } from '../core/ModelBuilder';
 
-/** Distanza con segno da una superficie: negativa dentro, positiva fuori. */
+/** Signed distance from a surface: negative inside, positive outside. */
 export type Field = (x: number, y: number, z: number) => number;
-/** Un volume e la scatola che lo contiene, nel proprio sistema di riferimento. */
+/** A volume and the box that contains it, in its own frame of reference. */
 export interface Solid { readonly field: Field; readonly min: Triple; readonly max: Triple }
 
 export const mix = (a: number, b: number, t: number): number => a + (b - a) * t;
@@ -11,7 +11,7 @@ export const ramp = (from: number, to: number, v: number): number => {
   return t * t * (3 - 2 * t);
 };
 
-/** Unione morbida: entro `k` le due superfici si raccordano come carne. */
+/** Smooth union: within `k` the two surfaces blend like flesh. */
 export function melt(a: number, b: number, k: number): number {
   const h = Math.max(k - Math.abs(a - b), 0) / k;
   return Math.min(a, b) - h * h * k * 0.25;
@@ -27,7 +27,7 @@ export function ellipsoid([a, b, c]: Triple): Solid {
   return { field, min: [-a, -b, -c], max: [a, b, c] };
 }
 
-/** Un arto: due sfere di raggio diverso e il cono che le unisce. `flat` schiaccia la sezione in profondità. */
+/** A limb: two spheres of different radius and the cone joining them. `flat` flattens the cross-section in depth. */
 export function roundCone(from: Triple, to: Triple, startRadius: number, endRadius: number, flat = 1): Solid {
   const [ax, ay, az] = [from[0], from[1], from[2] / flat];
   const [dx, dy, dz] = [to[0] - ax, to[1] - ay, to[2] / flat - az];
@@ -52,7 +52,7 @@ export function roundCone(from: Triple, to: Triple, startRadius: number, endRadi
   return { field, min: bound(Math.min, -1), max: bound(Math.max, 1) };
 }
 
-/** Parallelepipedo dagli spigoli arrotondati; le misure sono metà dei lati, raccordo compreso. */
+/** Box with rounded edges; the measures are half the sides, rounding included. */
 export function slab([a, b, c]: Triple, round: number): Solid {
   const field: Field = (x, y, z) => {
     const [qx, qy, qz] = [Math.abs(x) - a + round, Math.abs(y) - b + round, Math.abs(z) - c + round];
@@ -61,15 +61,15 @@ export function slab([a, b, c]: Triple, round: number): Solid {
   return { field, min: [-a, -b, -c], max: [a, b, c] };
 }
 
-/** Anello orizzontale di sezione tonda: colletti, sciarpe, cinghie. `deep` allunga l'ovale in profondità. */
+/** Horizontal ring with a round cross-section: collars, scarves, straps. `deep` stretches the oval in depth. */
 export function hoop(radius: number, tube: number, deep = 1): Solid {
   const field: Field = (x, y, z) => (Math.hypot(Math.hypot(x, z / deep) - radius, y) - tube) * Math.min(1, deep);
   const r = radius + tube;
   return { field, min: [-r, -tube, -r * deep], max: [r, tube, r * deep] };
 }
 
-export interface FlareShape { readonly top: number; readonly bottom: number; readonly height: number; readonly thick: number; readonly deep: number; /** Profondità del panneggio all'orlo. */ readonly drape: number }
-/** Falda di stoffa: guscio a cono che scende da y = 0 e si apre in canne verticali. */
+export interface FlareShape { readonly top: number; readonly bottom: number; readonly height: number; readonly thick: number; readonly deep: number; /** Depth of the drapery at the hem. */ readonly drape: number }
+/** Fabric flap: a cone-shaped shell that hangs from y = 0 and opens into vertical flutes. */
 export function flare({ top, bottom, height, thick, deep, drape }: FlareShape): Solid {
   const field: Field = (x, y, z) => {
     const down = Math.min(1, Math.max(0, -y / height));
@@ -87,7 +87,7 @@ const lattice = (x: number, y: number, z: number): number => {
   h = Math.imul(h ^ (h >>> 13), 1274126177);
   return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
 };
-/** Rumore continuo tra -1 e 1: pieghe, strappi, carne guasta. */
+/** Continuous noise between -1 and 1: folds, tears, rotten flesh. */
 export function noise(x: number, y: number, z: number): number {
   const [ix, iy, iz] = [Math.floor(x), Math.floor(y), Math.floor(z)];
   const ease = (t: number): number => t * t * (3 - 2 * t);

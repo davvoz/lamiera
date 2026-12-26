@@ -7,13 +7,13 @@ import { type HordePlan, planHorde, type Side, sideAngle, SIDES } from './hordeP
 
 const EDGE = 2;
 const ATTEMPTS = 24;
-/** Margine dopo l'ora fissata entro cui l'orda può ancora partire. */
+/** Margin after the set hour within which the horde can still start. */
 const GRACE = 0.2;
 
-/** Decide quando, quanti e da dove. */
+/** Decides when, how many and from where. */
 export class HordeDirector {
   active = false;
-  /** L'orda annunciata per oggi, o l'ultima arrivata. */
+  /** The horde announced for today, or the last one that came. */
   plan: HordePlan | null = null;
   private timer = 0;
   private warned = 0;
@@ -22,7 +22,7 @@ export class HordeDirector {
   static isHordeNight(day: number): boolean { return day >= HORDES.firstNight && (day - HORDES.firstNight) % HORDES.every === 0; }
   sizeOn(day: number): number { return Math.min(HORDES.max, Math.round(HORDES.base * HORDES.growth ** ((day - HORDES.firstNight) / HORDES.every))); }
 
-  /** Ore che mancano alla prossima orda; 0 se è in corso. */
+  /** Hours left until the next horde; 0 if one is on. */
   hoursLeft(world: World): number {
     if (this.active) return 0;
     let { day } = world.clock;
@@ -31,13 +31,13 @@ export class HordeDirector {
     return (day - 1) * 24 + HORDES.hour - world.clock.hours;
   }
 
-  /** Il piano da tenere in vista: quello in corso o quello di stasera. */
+  /** The plan to keep in view: the current one or tonight's. */
   current(world: World): HordePlan | null {
     const awaited = this.plan?.day === world.clock.day && world.clock.hour < HORDES.hour;
     return this.active || awaited ? this.plan : null;
   }
 
-  /** Zombie dell'orda ancora in piedi o in arrivo. */
+  /** Zombies of the horde still standing or on their way. */
   remaining(world: World): number {
     return world.zombies.filter((z) => z.horde && z.alive).length + (this.active ? this.plan?.waves.flat().length ?? 0 : 0);
   }
@@ -57,11 +57,11 @@ export class HordeDirector {
       this.warned = day;
       world.events.emit('hordeSoon', { plan, hours: Math.max(1, Math.ceil(left)) });
     }
-    // Senza ondate da mandare è già passata: non ricomincia.
+    // With no waves left to send it is already past: it does not start again.
     if (left <= 0 && plan.waves.length > 0) this.begin(world, plan);
   }
 
-  /** Decide l'orda di oggi, se ce n'è una e non è già decisa. */
+  /** Decides today's horde, if there is one and it is not decided yet. */
   prepare(world: World): HordePlan | null {
     const { day } = world.clock;
     if (!HordeDirector.isHordeNight(day)) return null;
@@ -72,7 +72,7 @@ export class HordeDirector {
     return this.plan;
   }
 
-  /** La radio racconta chi c'è nell'orda di stasera. */
+  /** The radio tells who is in tonight's horde. */
   learn(world: World): void {
     const plan = this.current(world);
     if (!plan || plan.known || this.active) return;
@@ -105,7 +105,7 @@ export class HordeDirector {
     foes.forEach((kind, i) => this.spawnFrom(world, kind, true, sideAngle(sides[i % sides.length])));
   }
 
-  /** Al crepuscolo delle notti tranquille arriva qualche randagio. */
+  /** At dusk on quiet nights a few stragglers arrive. */
   nightfall(world: World): void {
     const { day } = world.clock;
     if (HordeDirector.isHordeNight(day)) return;
@@ -118,7 +118,7 @@ export class HordeDirector {
     for (let i = world.zombies.length; i < HORDES.dayWanderers; i++) this.spawnAt(world, this.pickKind(world), false, 16, anywhere);
   }
 
-  /** Se il lato è ostruito o fuori mappa, il fronte si allarga finché c'è posto. */
+  /** If the side is blocked or off the map, the front widens until there is room. */
   private spawnFrom(world: World, kind: string, horde: boolean, angle: number): void {
     const { player, rng } = world;
     const [near, far] = HORDES.distance;

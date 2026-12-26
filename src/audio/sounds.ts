@@ -1,4 +1,4 @@
-/** Effetti sintetizzati: ogni suono è una pila di strati descritti qui. */
+/** Synthesized effects: every sound is a stack of layers described here. */
 export interface Tone { wave: OscillatorType | 'noise'; from: number; to?: number; length: number; gain: number; delay?: number; attack?: number; filter?: BiquadFilterType; cutoff?: number; q?: number }
 
 export const SOUNDS: Readonly<Record<string, readonly Tone[]>> = {

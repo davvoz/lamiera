@@ -3,12 +3,12 @@ import type { Field } from './sdf';
 
 export interface Mesh { readonly positions: number[]; readonly normals: number[]; readonly indices: number[] }
 
-/** Gli otto angoli di una cella e i dodici spigoli che li uniscono. */
+/** The eight corners of a cell and the twelve edges joining them. */
 const CORNERS = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => [i & 1, (i >> 1) & 1, (i >> 2) & 1] as const);
 const EDGES = CORNERS.flatMap((_, a) => [1, 2, 4].filter((bit) => (a & bit) === 0).map((bit) => [a, a | bit] as const));
 
 const BLOCK = 4;
-/** Diagonale del mezzo blocco, con un margine perché alcune distanze sono approssimate. */
+/** Diagonal of half a block, with a margin because some distances are approximate. */
 const SAFETY = 2.3;
 
 class Grid {
@@ -23,7 +23,7 @@ class Grid {
     for (let k = 0; k < nz; k += BLOCK) for (let j = 0; j < ny; j += BLOCK) for (let i = 0; i < nx; i += BLOCK) this.sampleBlock(field, i, j, k);
   }
 
-  /** Un blocco lontano dalla superficie si riempie con un valore solo; gli altri si misurano punto per punto. */
+  /** A block far from the surface is filled with a single value; the others are measured point by point. */
   private sampleBlock(field: Field, i0: number, j0: number, k0: number): void {
     const { cell, min } = this;
     const [nx, ny, nz] = this.size;
@@ -37,7 +37,7 @@ class Grid {
   index(i: number, j: number, k: number): number { return i + this.size[0] * (j + this.size[1] * k); }
 }
 
-/** Il punto della cella attraversato dalla superficie, o nulla se la superficie non passa di lì. */
+/** The point of the cell crossed by the surface, or nothing if the surface does not pass through it. */
 function crossing(grid: Grid, i: number, j: number, k: number): Triple | null {
   const at = CORNERS.map(([x, y, z]) => grid.values[grid.index(i + x, j + y, k + z)]);
   const inside = at.filter((v) => v < 0).length;
@@ -68,7 +68,7 @@ function placeVertices(field: Field, grid: Grid, mesh: Mesh): void {
     const p = crossing(grid, i, j, k);
     if (!p) continue;
     grid.vertexOf[grid.index(i, j, k)] = mesh.positions.length / 3;
-    // Un passo lungo la pendenza riporta il vertice sulla superficie vera.
+    // One step along the slope brings the vertex back to the true surface.
     const here = field(...p);
     const n = slope(field, here, ...p, probe);
     const off = Math.max(-reach, Math.min(reach, here));
@@ -77,7 +77,7 @@ function placeVertices(field: Field, grid: Grid, mesh: Mesh): void {
   }
 }
 
-/** Il quadrato tra le quattro celle che toccano lo spigolo che parte da `at` lungo `axis`, se la superficie lo attraversa. */
+/** The quad between the four cells touching the edge that starts at `at` along `axis`, if the surface crosses it. */
 function stitchEdge(grid: Grid, mesh: Mesh, at: number, axis: number, step: Triple): void {
   const here = grid.values[at] < 0;
   if (grid.values[at + step[axis]] < 0 === here) return;
@@ -95,7 +95,7 @@ function stitch(grid: Grid, mesh: Mesh): void {
   }
 }
 
-/** Trasforma un volume in una pelle di triangoli regolari (surface nets). */
+/** Turns a volume into a skin of regular triangles (surface nets). */
 export function polygonise(field: Field, min: Triple, max: Triple, cell: number): Mesh {
   const pad = cell * 2;
   const grid = new Grid(field, [min[0] - pad, min[1] - pad, min[2] - pad], [max[0] + pad, max[1] + pad, max[2] + pad], cell);

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 
-/** Geometria con i propri attributi per istanza, che condivide i vertici del modello. */
+/** Geometry with its own per-instance attributes, sharing the vertices of the model. */
 function instancedClone(source: THREE.BufferGeometry, capacity: number): { geometry: THREE.BufferGeometry; state: THREE.InstancedBufferAttribute } {
   const geometry = new THREE.BufferGeometry();
   Object.entries(source.attributes).forEach(([name, attribute]) => geometry.setAttribute(name, attribute));
@@ -14,7 +14,7 @@ function instancedClone(source: THREE.BufferGeometry, capacity: number): { geome
 
 export interface BatchOptions { castShadow?: boolean; receiveShadow?: boolean }
 
-/** Istanze riscritte a ogni fotogramma: `begin`, tanti `push`, `end`. */
+/** Instances rewritten at every frame: `begin`, as many `push` as needed, `end`. */
 export class InstanceBatch {
   readonly mesh: THREE.InstancedMesh;
   private readonly state: THREE.InstancedBufferAttribute;
@@ -57,7 +57,7 @@ export class InstanceBatch {
   }
 }
 
-/** Un lotto per modello, creato al primo uso e allargato quando serve. */
+/** One batch per model, created on first use and enlarged when needed. */
 export class BatchSet {
   private readonly batches = new Map<string, { batch: InstanceBatch; capacity: number }>();
   constructor(private readonly parent: THREE.Object3D, private readonly material: THREE.Material, private readonly geometryOf: (id: string) => THREE.BufferGeometry, private readonly options: BatchOptions = {}) {}

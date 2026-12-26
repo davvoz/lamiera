@@ -2,7 +2,7 @@ import { MORALE, TIME } from '../../config/balance';
 import type { ActivityBehavior, BedBehavior } from '../behaviors/utility';
 import type { World } from '../World';
 
-/** Svago e sonno. La varietà paga: ripetere sempre lo stesso passatempo annoia. */
+/** Leisure and sleep. Variety pays: always repeating the same pastime gets boring. */
 export class Leisure {
   constructor(private readonly world: World) {}
 
@@ -22,7 +22,7 @@ export class Leisure {
     world.events.emit('activityStart', { id: config.id, structure: owner });
   }
 
-  /** Chiusura di un minigioco: `score` va da 0 a 1. */
+  /** End of a minigame: `score` goes from 0 to 1. */
   finishMinigame(activity: ActivityBehavior, score: number): void {
     const gain = this.worth(activity.config.id, activity.config.gain) * (0.35 + 0.65 * Math.min(1, score));
     this.world.player.change('morale', gain);
@@ -50,6 +50,6 @@ export class Leisure {
     };
   }
 
-  /** Passi di simulazione per fotogramma: nel sonno il tempo corre. */
+  /** Simulation steps per frame: time flies during sleep. */
   get timeScale(): number { return this.world.player.task?.kind === 'sleep' ? TIME.sleepSpeed : 1; }
 }

@@ -1,4 +1,4 @@
-/** Forma dei dati di gioco. I file di questa cartella contengono solo dati. */
+/** Shape of the game data. The files in this folder contain data only. */
 export type Cost = Readonly<Record<string, number>>;
 export type VitalId = 'health' | 'hunger' | 'thirst' | 'energy' | 'morale';
 export type VitalChange = Readonly<Partial<Record<VitalId, number>>>;
@@ -7,7 +7,7 @@ export type ItemCategory = 'raw' | 'part' | 'food' | 'med' | 'ammo' | 'tool';
 export interface ItemDef {
   readonly cat: ItemCategory;
   readonly weight: number;
-  /** Effetto quando si consuma. Assente: non si usa direttamente. */
+  /** Effect when consumed. Absent: it is not used directly. */
   readonly use?: VitalChange;
 }
 
@@ -23,7 +23,7 @@ export interface RecipeDef {
 export type StructureCategory = 'build' | 'defense' | 'power' | 'living' | 'work' | 'leisure' | 'decor';
 export type Layer = 'floor' | 'body' | 'roof';
 
-export interface StorageConfig { readonly kind: 'storage'; readonly capacity: number; /** Quanti attrezzi e armi ci stanno, oltre al resto. */ readonly gears: number }
+export interface StorageConfig { readonly kind: 'storage'; readonly capacity: number; /** How many tools and weapons fit, on top of everything else. */ readonly gears: number }
 export interface StationConfig { readonly kind: 'station'; readonly id: StationId }
 export interface DoorConfig { readonly kind: 'door' }
 export interface GeneratorConfig { readonly kind: 'generator'; readonly watts: number; readonly fuel?: { readonly item: string; readonly seconds: number }; readonly source: 'fuel' | 'sun' | 'wind'; readonly noise: number }
@@ -39,7 +39,7 @@ export interface PlanterConfig { readonly kind: 'planter'; readonly out: string;
 export interface TrapConfig { readonly kind: 'trap'; readonly damage: number; readonly interval: number; readonly slow: number; readonly wear: number; readonly shock?: number; readonly blast?: number }
 export interface TurretConfig { readonly kind: 'turret'; readonly range: number; readonly damage: number; readonly interval: number; readonly ammo: string; readonly magazine: number; readonly noise: number }
 export interface LureConfig { readonly kind: 'lure'; readonly noise: number }
-/** Ascoltarla da vicino rivela com'è fatta l'orda della sera. */
+/** Listening to it up close reveals the make-up of tonight's horde. */
 export interface ReceiverConfig { readonly kind: 'receiver'; readonly radius: number }
 
 export type BehaviorConfig = StorageConfig | StationConfig | DoorConfig | GeneratorConfig | BatteryConfig | PoleConfig | LightConfig | BurnerConfig
@@ -52,18 +52,18 @@ export interface StructureDef {
   readonly hp: number;
   readonly cost: Cost;
   readonly solid: boolean;
-  /** Si unisce ai vicini dello stesso gruppo e, se `seals`, chiude una stanza. */
+  /** Joins neighbours of the same group and, if it `seals`, closes off a room. */
   readonly joins?: boolean;
   readonly seals?: boolean;
-  /** Pezzo di muro con un verso solo, come porte e finestre. */
+  /** A wall piece with a single direction, such as doors and windows. */
   readonly panel?: boolean;
-  /** I proiettili passano sopra o attraverso. */
+  /** Projectiles pass over or through it. */
   readonly low?: boolean;
-  /** Si costruisce a mani nude. */
+  /** Can be built with bare hands. */
   readonly bare?: boolean;
-  /** Fa parte del mondo in rovina: non compare nel menu. */
+  /** Part of the ruined world: it does not appear in the menu. */
   readonly hidden?: boolean;
-  /** Si piazza trascinando. */
+  /** Placed by dragging. */
   readonly drag?: boolean;
   readonly watts?: number;
   readonly beauty?: number;
@@ -94,10 +94,10 @@ export interface NodeDef {
   readonly tool: ToolStat;
   readonly yields: Cost;
   readonly solid: boolean;
-  /** Si perquisisce tenendo premuto Interagisci. */
+  /** Searched by holding down Interact. */
   readonly loot?: string;
   readonly searchSeconds?: number;
-  /** Si raccoglie a mano in un colpo solo; con `loot`, dà anche ciò che c'è nella tabella. */
+  /** Picked up by hand in one go; with `loot`, it also gives what is in the table. */
   readonly pick?: boolean;
 }
 export interface LootTable { readonly rolls: readonly [number, number]; readonly items: readonly (readonly [string, number, number, number])[] }
@@ -106,27 +106,27 @@ export interface ZombieDef {
   readonly hp: number; readonly speed: number; readonly damage: number; readonly interval: number;
   readonly radius: number; readonly scale: number; readonly sight: number; readonly structureDamage: number;
   readonly mass: number; readonly scream?: number;
-  /** Nell'orda cerca macchine e luci accese invece del giocatore. */
+  /** During a horde it looks for running machines and lights instead of the player. */
   readonly saboteur?: boolean;
-  /** Danno tolto a ogni colpo ricevuto. Il fuoco lo ignora. */
+  /** Damage taken off every hit received. Fire ignores it. */
   readonly armor?: number;
   readonly burst?: Blast;
-  /** Il mucchio che lascia sempre dopo un'orda, al posto di quello comune. */
+  /** The pile it always leaves after a horde, instead of the common one. */
   readonly spoils?: string;
 }
-/** Danni di uno scoppio al centro, per chi li subisce. */
+/** Damage of a blast at its center, by who suffers it. */
 export interface Blast { readonly radius: number; readonly zombies: number; readonly player: number; readonly structures: number }
 
-/** [tipo di zombie, peso] */
+/** [zombie type, weight] */
 export type HordeMix = readonly (readonly [string, number])[];
 export interface HordeKindDef {
-  /** Prima notte in cui può capitare. */
+  /** First night on which it can happen. */
   readonly from: number;
   readonly weight: number;
-  /** Moltiplica il numero di zombie della notte. */
+  /** Multiplies the number of zombies of the night. */
   readonly size: number;
   readonly sides: 1 | 2;
-  /** Assente: il miscuglio normale di quella notte. */
+  /** Absent: the normal mix for that night. */
   readonly mix?: HordeMix;
   readonly boss?: string;
   readonly weather?: { readonly state: 'fog' | 'rain'; readonly hours: number };

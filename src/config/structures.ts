@@ -10,7 +10,7 @@ const decor = { cat: 'decor', layer: 'body', size: one, hp: 40, solid: false } a
 const WARM = 0xffa04d;
 
 export const STRUCTURES: Readonly<Record<string, StructureDef>> = {
-  // ── Costruzione ───────────────────────────────────────────
+  // ── Building ──────────────────────────────────────────────
   woodwall: { ...wall, hp: 170, cost: { wood: 4 } },
   scrapwall: { ...wall, hp: 420, cost: { sheet: 2, nails: 4 } },
   concretewall: { ...wall, hp: 950, cost: { rubble: 10, scrap: 2 } },
@@ -28,7 +28,7 @@ export const STRUCTURES: Readonly<Record<string, StructureDef>> = {
   scraproof: { ...roof, cost: { scrap: 2 } },
   woodroof: { ...roof, cost: { wood: 2 } },
 
-  // ── Difesa ────────────────────────────────────────────────
+  // ── Defense ───────────────────────────────────────────────
   spikes: { cat: 'defense', layer: 'body', size: one, hp: 140, cost: { wood: 4 }, solid: false, drag: true, low: true, behaviors: [{ kind: 'trap', damage: 11, interval: 0.7, slow: 0.45, wear: 5 }] },
   barbedwire: { cat: 'defense', layer: 'body', size: one, hp: 170, cost: { scrap: 4 }, solid: false, drag: true, low: true, behaviors: [{ kind: 'trap', damage: 4, interval: 0.6, slow: 0.25, wear: 2 }] },
   mine: { cat: 'defense', layer: 'body', size: one, hp: 20, cost: { chem: 3, scrap: 2, circuit: 1 }, solid: false, low: true, behaviors: [{ kind: 'trap', damage: 190, interval: 1, slow: 1, wear: 999, blast: 2.8 }] },
@@ -39,14 +39,14 @@ export const STRUCTURES: Readonly<Record<string, StructureDef>> = {
   spotlight: { cat: 'defense', layer: 'body', size: one, hp: 120, cost: { glass: 2, pipe: 1, electronics: 2 }, solid: true, low: true, watts: 10, behaviors: [light(0xfff0cc, 42, 15, 2.5)] },
   lure: { cat: 'defense', layer: 'body', size: one, hp: 380, cost: { electronics: 3, scrap: 5 }, solid: true, low: true, watts: 6, behaviors: [{ kind: 'lure', noise: 34 }] },
 
-  // ── Energia ───────────────────────────────────────────────
+  // ── Power ─────────────────────────────────────────────────
   generator: { cat: 'power', layer: 'body', size: two, hp: 260, cost: { gear: 2, pipe: 2, scrap: 8, rope: 1 }, solid: true, low: true, behaviors: [{ kind: 'generator', source: 'fuel', watts: 120, noise: 15, fuel: { item: 'fuel', seconds: 90 } }] },
   solar: { cat: 'power', layer: 'body', size: two, hp: 110, cost: { glass: 6, electronics: 5, pipe: 1 }, solid: true, low: true, behaviors: [{ kind: 'generator', source: 'sun', watts: 45, noise: 0 }] },
   windmill: { cat: 'power', layer: 'body', size: one, hp: 200, cost: { sheet: 4, gear: 2, pipe: 3 }, solid: true, low: true, behaviors: [{ kind: 'generator', source: 'wind', watts: 28, noise: 4 }] },
   batterybank: { cat: 'power', layer: 'body', size: one, hp: 160, cost: { battery: 3, scrap: 4 }, solid: true, low: true, behaviors: [{ kind: 'battery', capacity: 9000 }] },
   pole: { cat: 'power', layer: 'body', size: one, hp: 120, cost: { wood: 5, electronics: 1 }, solid: true, low: true, behaviors: [{ kind: 'pole', range: 1 }] },
 
-  // ── Sussistenza ───────────────────────────────────────────
+  // ── Subsistence ───────────────────────────────────────────
   campfire: { cat: 'living', layer: 'body', size: one, hp: 60, cost: { wood: 5 }, solid: false, bare: true, low: true, beauty: 1, behaviors: [{ kind: 'station', id: 'campfire' }, { kind: 'burner', fuel: 'wood', seconds: 75, start: 180 }, light(WARM, 26, 11, 0.7, true), { kind: 'aura', radius: 5, morale: 0.16, cap: 60, noise: 0 }] },
   stove: { cat: 'living', layer: 'body', size: one, hp: 220, cost: { sheet: 2, pipe: 1, rubble: 4 }, solid: true, low: true, beauty: 1.5, behaviors: [{ kind: 'station', id: 'campfire' }, { kind: 'burner', fuel: 'wood', seconds: 150, start: 120 }, light(WARM, 14, 8, 0.8, true), { kind: 'aura', radius: 6, morale: 0.16, cap: 66, noise: 0 }] },
   bedroll: { cat: 'living', layer: 'body', size: two, hp: 40, cost: { cloth: 5 }, solid: false, bare: true, low: true, behaviors: [{ kind: 'bed', rate: 0.55 }] },
@@ -58,13 +58,13 @@ export const STRUCTURES: Readonly<Record<string, StructureDef>> = {
   crate: { cat: 'living', layer: 'body', size: one, hp: 120, cost: { wood: 8, nails: 6 }, solid: true, low: true, behaviors: [{ kind: 'storage', capacity: 220, gears: 6 }] },
   locker: { cat: 'living', layer: 'body', size: one, hp: 320, cost: { sheet: 4 }, solid: true, behaviors: [{ kind: 'storage', capacity: 500, gears: 6 }] },
 
-  // ── Lavoro ────────────────────────────────────────────────
+  // ── Work ──────────────────────────────────────────────────
   workbench: { cat: 'work', layer: 'body', size: two, hp: 160, cost: { wood: 10, scrap: 6, nails: 10 }, solid: true, low: true, behaviors: [{ kind: 'station', id: 'workbench' }] },
   forge: { cat: 'work', layer: 'body', size: two, hp: 380, cost: { rubble: 16, sheet: 2, pipe: 1 }, solid: true, low: true, behaviors: [{ kind: 'station', id: 'forge' }, light(0xff6a22, 12, 6, 0.7, true)] },
   ebench: { cat: 'work', layer: 'body', size: two, hp: 150, cost: { wood: 8, sheet: 1, electronics: 6, glass: 1 }, solid: true, low: true, behaviors: [{ kind: 'station', id: 'ebench' }] },
   chembench: { cat: 'work', layer: 'body', size: two, hp: 150, cost: { wood: 8, glass: 5, pipe: 1, chem: 2 }, solid: true, low: true, behaviors: [{ kind: 'station', id: 'chem' }] },
 
-  // ── Svago ─────────────────────────────────────────────────
+  // ── Leisure ───────────────────────────────────────────────
   radio: { cat: 'leisure', layer: 'body', size: one, hp: 60, cost: { electronics: 3, scrap: 3, wood: 2 }, solid: true, low: true, watts: 5, beauty: 1, behaviors: [{ kind: 'aura', radius: 7, morale: 0.2, cap: 80, noise: 7 }, { kind: 'receiver', radius: 7 }] },
   computer: { cat: 'leisure', layer: 'body', size: one, hp: 80, cost: { circuit: 3, glass: 1, plastic: 4, wood: 4 }, solid: true, low: true, watts: 15, beauty: 1, behaviors: [{ kind: 'activity', id: 'computer', gain: 26, seconds: 0, noise: 1, minigame: 'snake' }, light(0x7dffb0, 4, 4, 1.1)] },
   arcade: { cat: 'leisure', layer: 'body', size: one, hp: 120, cost: { circuit: 4, glass: 2, sheet: 2, wood: 6 }, solid: true, watts: 20, beauty: 3, behaviors: [{ kind: 'activity', id: 'arcade', gain: 32, seconds: 0, noise: 6, minigame: 'breaker' }, light(0xff5db0, 6, 5, 1.3)] },
@@ -77,7 +77,7 @@ export const STRUCTURES: Readonly<Record<string, StructureDef>> = {
   telescope: { cat: 'leisure', layer: 'body', size: one, hp: 40, cost: { glass: 4, pipe: 2, wood: 3 }, solid: true, low: true, beauty: 2, behaviors: [{ kind: 'activity', id: 'stars', gain: 21, seconds: 10, noise: 0 }] },
   hottub: { cat: 'leisure', layer: 'body', size: [2, 2], hp: 220, cost: { plastic: 14, pipe: 3, gear: 1, water: 6 }, solid: true, low: true, watts: 35, beauty: 4, behaviors: [{ kind: 'activity', id: 'hottub', gain: 38, seconds: 12, noise: 5, effects: { energy: 10, health: 8 } }, light(0x59d8ff, 2.6, 4.5, 1)] },
 
-  // ── Arredo ────────────────────────────────────────────────
+  // ── Decor ─────────────────────────────────────────────────
   lamp: { ...decor, cost: { electronics: 1, scrap: 2, glass: 1 }, watts: 5, beauty: 1.2, behaviors: [light(0xffcf8a, 16, 9, 1.6)] },
   firebarrel: { ...decor, solid: true, low: true, hp: 120, cost: { scrap: 5, wood: 2 }, beauty: 0.8, behaviors: [{ kind: 'burner', fuel: 'wood', seconds: 120, start: 240 }, light(WARM, 24, 10, 1.1, true), { kind: 'aura', radius: 4, morale: 0.1, cap: 52, noise: 0 }] },
   stringlights: { ...decor, drag: true, cost: { electronics: 1, rope: 1 }, watts: 2, beauty: 2, behaviors: [light(0xffb765, 6, 5, 1.8)] },
@@ -89,7 +89,7 @@ export const STRUCTURES: Readonly<Record<string, StructureDef>> = {
   gnome: { ...decor, low: true, cost: { rubble: 3, chem: 1 }, beauty: 2.5 },
   trophy: { ...decor, low: true, cost: { wood: 3, nails: 4, rope: 1 }, beauty: 1.5 },
 
-  // ── Mondo in rovina ───────────────────────────────────────
+  // ── Ruined world ──────────────────────────────────────────
   brickwall: { ...wall, hidden: true, hp: 380, cost: { rubble: 7 } },
   ruinwindow: { ...wall, panel: true, hidden: true, hp: 150, cost: { rubble: 3, glass: 2 }, low: true },
   olddoor: { ...wall, panel: true, hidden: true, drag: false, hp: 130, cost: { wood: 5, scrap: 1 }, behaviors: [{ kind: 'door' }] },

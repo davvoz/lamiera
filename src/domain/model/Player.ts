@@ -9,11 +9,11 @@ import type { Structure } from './Structure';
 
 export interface Intent {
   moveX: number; moveY: number;
-  /** Direzione dal personaggio al cursore, o al bersaglio ordinato: conta solo quando si colpisce. */
+  /** Direction from the character to the cursor, or to the ordered target: it only matters when striking. */
   aimX: number; aimY: number;
-  /** Punto del mondo sotto il cursore, se c'è. */
+  /** Point of the world under the cursor, if any. */
   cursor: Point | null;
-  attack: boolean; sprint: boolean; /** Ciò che si è ordinato di abbattere, anche se ha altro accanto. */ focus: ResourceNode | null; /** Il mouse sta sulle voci dell'oggetto vicino: non se ne cambia un altro sotto. */ keepTarget: boolean;
+  attack: boolean; sprint: boolean; /** What was ordered to be brought down, even if something else is closer. */ focus: ResourceNode | null; /** The mouse is over the entries of the nearby object: do not swap another one in underneath. */ keepTarget: boolean;
 }
 export interface PlayerTask {
   readonly kind: 'search' | 'activity' | 'sleep';
@@ -21,7 +21,7 @@ export interface PlayerTask {
   readonly total: number;
   readonly structure?: Structure;
   elapsed: number;
-  /** Chiamata una volta, a fine lavoro. */
+  /** Called once, when the work is done. */
   readonly done: () => void;
   readonly tick?: (dt: number) => void;
 }
@@ -39,13 +39,13 @@ export class Player {
   readonly gears: Gear[] = [];
   equipped = -1;
   task: PlayerTask | null = null;
-  /** Avanzamento del colpo, 0..1. Fuori dall'attacco vale 1. */
+  /** Progress of the strike, 0..1. Outside an attack it is 1. */
   swing = 1;
   cooldown = 0;
-  /** Secondi per cui resta rivolto al bersaglio dopo un colpo. */
+  /** Seconds for which it keeps facing the target after a strike. */
   guard = 0;
   dodge = 0;
-  /** Direzione della schivata in corso, fissata alla partenza. */
+  /** Direction of the current dodge, fixed at the start. */
   dodgeAngle = 0;
   dodgeCooldown = 0;
   hurt = 0;
@@ -64,12 +64,12 @@ export class Player {
   change(id: VitalId, amount: number): void { this.vitals[id] = clamp(this.vitals[id] + amount, 0, VITALS.max); }
   apply(change: VitalChange): void { (Object.keys(change) as VitalId[]).forEach((id) => this.change(id, change[id] ?? 0)); }
   equip(index: number): void { this.equipped = this.equipped === index || index >= this.gears.length ? -1 : index; }
-  /** Prende un attrezzo; se ha le mani vuote lo impugna. */
+  /** Takes a tool; if the hands are empty, wields it. */
   receive(gear: Gear): void {
     this.gears.push(gear);
     if (this.equipped < 0) this.equipped = this.gears.length - 1;
   }
-  /** Si separa da un attrezzo: quello in mano resta in mano, a meno che sia proprio lui. */
+  /** Parts with a tool: the one in hand stays in hand, unless it is that very one. */
   drop(gear: Gear): boolean {
     const index = this.gears.indexOf(gear);
     if (index === -1) return false;

@@ -9,17 +9,17 @@ export interface Box { x: number; y: number; w: number; h: number }
 const contains = (r: Box, x: number, y: number): boolean => x >= r.x && y >= r.y && x < r.x + r.w && y < r.y + r.h;
 
 /**
- * Interfaccia a modo immediato su canvas: si ridisegna a ogni fotogramma e i pulsanti
- * rispondono nello stesso istante in cui vengono disegnati. Nessun elemento HTML.
+ * Immediate-mode interface on canvas: it is redrawn at every frame and buttons
+ * respond at the very instant they are drawn. No HTML elements.
  */
 export class Ui {
   readonly ctx: CanvasRenderingContext2D;
-  /** Dimensioni logiche: l'altezza di riferimento è 1080. */
+  /** Logical size: the reference height is 1080. */
   w = 1920;
   h = 1080;
   scale = 1;
   mouse = { x: 0, y: 0 };
-  /** I pannelli disegnati nell'ultimo fotogramma e quelli raccolti finora in questo. */
+  /** The panels drawn in the last frame and those collected so far in this one. */
   private panels: Box[] = [];
   private collecting: Box[] = [];
   private tip: { lines: string[]; title: string } | null = null;
@@ -54,7 +54,7 @@ export class Ui {
     this.panels = this.collecting;
   }
 
-  /** Il puntatore, dov'è adesso, sta sopra un pannello? Con la posizione del fotogramma prima, un clic veloce finirebbe sul mondo. */
+  /** Is the pointer, where it is now, over a panel? With the previous frame's position, a fast click would land on the world. */
   get covered(): boolean {
     const [x, y] = [this.input.mouse.x / this.scale, this.input.mouse.y / this.scale];
     return this.panels.some((panel) => contains(panel, x, y));
@@ -64,7 +64,7 @@ export class Ui {
     const { x, y } = this.mouse;
     return contains(b, x, y) && (this.clip === null || contains(this.clip, x, y));
   }
-  /** Segna un'area che ferma i clic diretti al mondo. Ciò che è ritagliato sta già dentro un pannello. */
+  /** Marks an area that stops clicks meant for the world. Whatever is clipped is already inside a panel. */
   block(b: Box): void { if (this.clip === null) this.collecting.push(b); }
   clicked(b: Box): boolean {
     const hit = this.input.mouse.clicked && this.over(b);
@@ -87,7 +87,7 @@ export class Ui {
     return ctx.measureText(value).width;
   }
 
-  /** Testo su più righe; restituisce l'altezza occupata. */
+  /** Text over several lines; returns the height it takes up. */
   paragraph(value: string, x: number, y: number, width: number, style: TextStyle = {}): number {
     const lines = this.wrap(value, width, style);
     const step = (style.size ?? 20) * 1.28;
@@ -121,7 +121,7 @@ export class Ui {
     ctx.stroke();
   }
 
-  /** Piastra di metallo arrugginito, con rivetti. Ferma i clic. */
+  /** Rusty metal plate, with rivets. Stops clicks. */
   plate(b: Box, blocking = true): void {
     const key = `${Math.round(b.w)}x${Math.round(b.h)}`;
     let image = this.plates.get(key);
@@ -135,7 +135,7 @@ export class Ui {
     this.ctx.drawImage(glyphImage(id, color), x - size / 2, y - size / 2, size, size);
     this.ctx.globalAlpha = 1;
   }
-  /** Icona del modello 3D, centrata. */
+  /** Icon of the 3D model, centered. */
   icon(id: string, x: number, y: number, size: number, alpha = 1): void {
     const image = this.icons.get(id);
     if (!image) return;
@@ -151,7 +151,7 @@ export class Ui {
     this.rect({ x: b.x + 1.5, y: b.y + 1.5, w: Math.max(0, (b.w - 3) * Math.min(1, share)), h: (b.h - 3) * 0.4 }, '#ffffff', 1, 0.16);
   }
 
-  /** Pulsante; vero nel fotogramma del clic. */
+  /** Button; true in the frame of the click. */
   button(b: Box, label: string, options: { enabled?: boolean; active?: boolean; size?: number; color?: string } = {}): boolean {
     const { enabled = true, active = false, size = 22, color = C.rust } = options;
     const hot = enabled && this.over(b);
@@ -165,7 +165,7 @@ export class Ui {
     return enabled && this.clicked(b);
   }
 
-  /** Riquadro selezionabile con sfondo incassato. */
+  /** Selectable box with a recessed background. */
   cell(b: Box, options: { active?: boolean; enabled?: boolean } = {}): boolean {
     const hot = this.over(b);
     this.rect(b, '#120d0a', 4, 0.75);

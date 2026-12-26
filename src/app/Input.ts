@@ -1,8 +1,8 @@
 import { type Action, KEYS } from '../config/controls';
 
-/** Tastiera e mouse grezzi, tradotti in azioni. Gli eventi istantanei durano un fotogramma. */
+/** Raw keyboard and mouse, translated into actions. Instant events last one frame. */
 export class Input {
-  /** `pressX/pressY`: dove è iniziato il clic, che può precedere la posizione letta nel fotogramma. `dragX`: pixel percorsi con la rotella premuta. */
+  /** `pressX/pressY`: where the click started, which may precede the position read in the frame. `dragX`: pixels travelled with the wheel held down. */
   readonly mouse = { x: 0, y: 0, pressX: 0, pressY: 0, down: false, clicked: false, released: false, right: false, rightDown: false, middleDown: false, wheel: 0, dragX: 0 };
   private readonly held = new Set<Action>();
   private readonly pressed = new Set<Action>();
@@ -18,7 +18,7 @@ export class Input {
     target.addEventListener('mousedown', (e) => {
       this.anyGesture();
       if (e.button === 0) Object.assign(this.mouse, { down: true, clicked: true, pressX: e.clientX, pressY: e.clientY });
-      // Senza questo il browser avvia lo scorrimento automatico.
+      // Without this the browser starts autoscrolling.
       if (e.button === 1) { this.mouse.middleDown = true; e.preventDefault(); }
       if (e.button === 2) Object.assign(this.mouse, { right: true, rightDown: true });
     });

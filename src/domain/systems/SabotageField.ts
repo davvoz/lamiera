@@ -10,7 +10,7 @@ import { FlowField } from './FlowField';
 const hunts = (z: Zombie): boolean => z.horde && z.def.saboteur === true;
 const tiles = ({ rect }: Structure): Point[] => Array.from({ length: rect.w * rect.h }, (_, i) => ({ x: rect.x + (i % rect.w), y: rect.y + Math.floor(i / rect.w) }));
 
-/** Porta i sabotatori verso generatori in moto e luci accese. Spegnerli li nasconde. */
+/** Leads saboteurs to running generators and lights. Switching them off hides them. */
 export class SabotageField {
   readonly field = new FlowField(WORLD.size);
   private targets: Structure[] = [];
@@ -20,10 +20,10 @@ export class SabotageField {
     if (this.targets.length > 0) this.field.compute(world, this.targets.flatMap(tiles));
   }
 
-  /** Senza bersagli il sabotatore è uno zombie come gli altri. */
+  /** Without targets the saboteur is a zombie like the others. */
   guides(z: Zombie): boolean { return this.targets.length > 0 && hunts(z); }
 
-  /** Il bersaglio già a portata di mano. */
+  /** The target already within reach. */
   reach(z: Zombie): Structure | null {
     if (!hunts(z)) return null;
     return this.targets.find((s) => s.hp > 0 && distToRect(z, s.rect) < z.def.radius + 0.35) ?? null;

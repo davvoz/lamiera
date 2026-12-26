@@ -1,6 +1,6 @@
 import { cloth, glass, glow, leaf, metal, plain, stone, wood } from '../core/ModelBuilder';
 
-/** Tavolozza del mondo: ruggine calda, vernici scolorite, un solo rosso vivo. */
+/** Palette of the world: warm rust, faded paints, a single vivid red. */
 export const P = {
   plank: wood(0x8f6b45), plankDark: wood(0x5e4530), plankPale: wood(0xab8d63), bark: wood(0x4a3c30, 0.7), log: wood(0x6b4f35),
   rust: metal(0x6b4433, 0.75), steel: metal(0x74777a, 0.45), dark: metal(0x34343a, 0.4), black: metal(0x1d1c20, 0.25, 0.45),

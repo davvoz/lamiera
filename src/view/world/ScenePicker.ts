@@ -14,15 +14,15 @@ import type { Stage } from '../core/Stage';
 import { nodeModel, nodePose } from './nodePose';
 import { placedParts } from './structureParts';
 
-/** Le caselle si cercano lungo lo sguardo, dalla quota più alta dei modelli a terra. */
+/** Tiles are searched along the line of sight, from the greatest height of the models down to the ground. */
 const TALLEST = 4;
 const STEP = 0.25;
-/** Quanto lontano dal cursore si cerca ciò che può coprire un oggetto. */
+/** How far from the cursor to look for something that may cover an object. */
 const AROUND = 5;
-/** Altezza di uno zombie di scala 1, in caselle. */
+/** Height of a zombie of scale 1, in tiles. */
 const FOE_HEIGHT = 1.7;
 
-/** Trova ciò che si vede sotto il cursore, non ciò che sta sulla casella a terra dietro. */
+/** Finds what is seen under the cursor, not what stands on the ground tile behind it. */
 export class ScenePicker {
   private readonly ray = new THREE.Raycaster();
   private readonly group = new THREE.Group();
@@ -30,13 +30,13 @@ export class ScenePicker {
 
   constructor(private readonly stage: Stage, private readonly rig: CameraRig, private readonly models: ModelLibrary) {}
 
-  /** Prima i tetti, se si vedono; poi gli oggetti, il pavimento e infine il tetto nascosto sopra la casella. */
+  /** Roofs first, if they are visible; then objects, the floor and finally the hidden roof above the tile. */
   pick(world: World, sx: number, sy: number, roofs: boolean): Structure | null {
     const roof = roofs ? this.tileAt(world, 'roof', sx, sy, BUILDING.roofHeight) : null;
     return roof ?? this.pickBody(world, sx, sy) ?? this.tileAt(world, 'floor', sx, sy, 0) ?? this.tileAt(world, 'roof', sx, sy, 0);
   }
 
-  /** La cosa più vicina all'occhio sotto il cursore, ovunque sia: un albero copre il cespuglio dietro di lui. */
+  /** The thing nearest to the eye under the cursor, wherever it is: a tree covers the bush behind it. */
   seen(world: World, sx: number, sy: number): ResourceNode | Structure | null {
     this.aim(sx, sy);
     const centre = this.rig.toGround(sx, sy, 1);
@@ -44,7 +44,7 @@ export class ScenePicker {
     return hits.filter(({ distance }) => distance < Infinity).sort((a, b) => a.distance - b.distance)[0]?.thing ?? null;
   }
 
-  /** Ciò che si vede o, per le cose sottili come un ramo, ciò che sta sulla casella indicata. */
+  /** What is seen or, for thin things such as a branch, what stands on the tile pointed at. */
   thing(world: World, sx: number, sy: number): ResourceNode | Structure | null {
     const seen = this.seen(world, sx, sy);
     if (seen) return seen;
@@ -52,7 +52,7 @@ export class ScenePicker {
     return world.nodeGrid.get(Math.floor(x), Math.floor(y)) ?? this.tileAt(world, 'body', sx, sy, 0);
   }
 
-  /** Lo zombie sotto il cursore, con un po' di tolleranza: si muovono. */
+  /** The zombie under the cursor, with a little tolerance: they move. */
   foe(world: World, sx: number, sy: number): Zombie | null {
     const cursor = { x: sx, y: sy };
     let best: Zombie | null = null;
@@ -84,11 +84,11 @@ export class ScenePicker {
       const s = at(h);
       if (s) candidates.add(s);
     }
-    // Gli oggetti sottili o piatti si prendono anche dalla loro casella.
+    // Thin or flat objects can also be picked from their tile.
     return [...candidates].find((s) => this.distanceTo(world, s) < Infinity) ?? at(0);
   }
 
-  /** Distanza dall'occhio al modello vero, o infinito se il cursore non lo tocca. */
+  /** Distance from the eye to the real model, or infinity if the cursor does not touch it. */
   private distanceTo(world: World, thing: ResourceNode | Structure): number {
     const { parts, turn, size } = thing instanceof ResourceNode ? { ...nodePose(thing), parts: [{ id: nodeModel(thing), x: 0, y: 0, turn: 0 }] } : { ...placedParts(world, thing), size: 1 };
     this.group.position.set(thing.x, 0, thing.y);
@@ -105,7 +105,7 @@ export class ScenePicker {
     return this.ray.intersectObject(this.group, true).find((hit) => this.visible(hit))?.distance ?? Infinity;
   }
 
-  /** Il varco aperto attorno al giocatore nasconde la parte alta dei muri davanti a lui: lì il clic passa oltre. */
+  /** The gap opened around the player hides the upper part of the walls in front of them: there the click passes through. */
   private visible({ point, distance }: THREE.Intersection): boolean {
     const { x, y, z: radius, w: depth } = shared.uCut.value;
     if (point.y <= 0.55 || radius <= 1 || depth - distance <= 0.9) return true;

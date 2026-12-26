@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Triple } from '../core/ModelBuilder';
 
-/** Il genitore viene sempre prima dei figli. `skirt` e `tail` portano falde, sciarpe e capelli. */
+/** The parent always comes before its children. `skirt` and `tail` carry flaps, scarves and hair. */
 export const BONES = ['hips', 'spine', 'chest', 'head', 'jaw', 'armL', 'foreL', 'handL', 'armR', 'foreR', 'handR', 'thighL', 'shinL', 'footL', 'thighR', 'shinR', 'footR', 'skirt', 'tail'] as const;
 export type Bone = (typeof BONES)[number];
 export const PARENT: Readonly<Record<Bone, Bone | null>> = {
@@ -10,17 +10,17 @@ export const PARENT: Readonly<Record<Bone, Bone | null>> = {
 };
 export const boneIndex = Object.fromEntries(BONES.map((bone, i) => [bone, i])) as Record<Bone, number>;
 
-/** Proporzioni di un corpo, in metri. */
+/** Proportions of a body, in meters. */
 export interface Build {
   readonly hipWidth: number; readonly thigh: number; readonly shin: number; readonly ankle: number;
   readonly waist: number; readonly trunk: number; readonly neck: number; readonly headForward: number;
   readonly shoulder: number; readonly shoulderUp: number; readonly upper: number; readonly fore: number;
-  /** Mezzo spessore del busto: a che altezza sta il bacino di chi è steso a terra. */
+  /** Half the thickness of the torso: how high the pelvis sits when lying on the ground. */
   readonly girth: number;
 }
 export const HUMAN: Build = { hipWidth: 0.1, thigh: 0.42, shin: 0.39, ankle: 0.09, waist: 0.1, trunk: 0.16, neck: 0.34, headForward: 0.02, shoulder: 0.19, shoulderUp: 0.24, upper: 0.28, fore: 0.25, girth: 0.13 };
 const HIP_DROP = 0.02;
-/** Da scolpiti si sta a braccia e gambe un po' aperte: così ascelle e inguine non si fondono. */
+/** While being sculpted, arms and legs are slightly apart: this way armpits and groin do not fuse. */
 const SPREAD = { arm: 0.7, leg: 0.08 };
 
 export const hipHeight = (b: Build): number => b.thigh + b.shin + b.ankle + HIP_DROP;
@@ -38,7 +38,7 @@ export function jointsOf(b: Build): Record<Bone, Triple> {
 
 const REST_TILT: Partial<Record<Bone, number>> = { armL: SPREAD.arm, armR: -SPREAD.arm, thighL: SPREAD.leg, thighR: -SPREAD.leg, footL: -SPREAD.leg, footR: SPREAD.leg };
 
-/** Dove sta ogni osso mentre si scolpisce, rispetto ai piedi. */
+/** Where each bone is during sculpting, relative to the feet. */
 export function restPose(build: Build): THREE.Matrix4[] {
   const joints = jointsOf(build);
   const placed: THREE.Matrix4[] = [];

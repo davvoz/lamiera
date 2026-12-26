@@ -1,17 +1,17 @@
 import { chromium } from 'playwright-core';
 
 export const URL = process.env.GAME_URL ?? 'http://localhost:5180/';
-/** Corpi in `ALL_FIGURES` (view/figures/catalogue.ts). */
+/** Bodies in `ALL_FIGURES` (view/figures/catalogue.ts). */
 const FIGURE_COUNT = 14;
 export const launch = () => chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist', '--mute-audio'] });
 
-/** Il gioco è avviato e i personaggi sono scolpiti: succede in sottofondo, e senza aspettare le prime immagini li perderebbero. */
+/** The game has started and the characters are sculpted: it happens in the background, and without waiting the first images would miss them. */
 export async function sculpted(page) {
   await page.waitForFunction(() => window.lamiera, null, { timeout: 30000 });
   await page.waitForFunction((count) => window.lamiera.view.characters.figures.ready.size >= count, FIGURE_COUNT, { timeout: 40000 });
 }
 
-/** Apre il gioco e riporta gli errori della pagina. */
+/** Opens the game and reports the errors of the page. */
 export async function openGame(browser, name, size = { width: 1600, height: 900 }) {
   const context = await browser.newContext({ viewport: size, deviceScaleFactor: 1 });
   const page = await context.newPage();

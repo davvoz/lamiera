@@ -4,12 +4,12 @@ import type { World } from '../domain/World';
 import type { GameView } from '../view/GameView';
 import type { Input } from './Input';
 
-/** `free`: il mouse sta sul mondo e il gioco risponde. `building`: si cammina soltanto, le cose si maneggiano dal loro menu. */
+/** `free`: the mouse is over the world and the game responds. `building`: you can only walk, things are handled from their menu. */
 export interface PointerState { free: boolean; building: boolean }
 
-/** Il clic destro, come nei giochi di strategia: vai lì, attacca quello, usa questo. Due clic: di corsa. */
+/** Right click, as in strategy games: go there, attack that, use this. Two clicks: at a run. */
 export class PointerOrders {
-  /** Il pulsante è ancora giù dopo un clic a terra: la meta segue il cursore. */
+  /** The button is still down after a click on the ground: the destination follows the cursor. */
   private leading = false;
   private run = false;
   private since = Infinity;
@@ -24,7 +24,7 @@ export class PointerOrders {
     else if (this.leading) world.orders.walk(this.view.rig.toGround(mouse.x, mouse.y), this.run);
   }
 
-  /** Ordina qualcosa con ciò che si vede sotto il cursore. Falso se lì non c'è niente da fare. */
+  /** Orders something with what is seen under the cursor. False if there is nothing to do there. */
   send(world: World, { x, y }: Point, run = false): boolean {
     const { picker } = this.view;
     const foe = picker.foe(world, x, y);

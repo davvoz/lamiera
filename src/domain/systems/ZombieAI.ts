@@ -14,7 +14,7 @@ export class ZombieAI {
   private readonly field = new FlowField(WORLD.size);
   private readonly sabotage = new SabotageField();
   private refresh = 0;
-  /** Parte da vero: la prima mappa calcolata è quella verso il giocatore. */
+  /** Starts as true: the first map computed is the one towards the player. */
   private sabotageTurn = true;
   private readonly buckets = new Map<number, Zombie[]>();
 
@@ -26,7 +26,7 @@ export class ZombieAI {
     world.zombies = world.zombies.filter((z) => z.alive);
   }
 
-  /** Le due mappe si alternano: insieme peserebbero sullo stesso fotogramma. */
+  /** The two maps alternate: together they would weigh on the same frame. */
   private findPaths(world: World): void {
     this.refresh = ZOMBIE_AI.pathRefresh / 2;
     this.sabotageTurn = !this.sabotageTurn;
@@ -34,7 +34,7 @@ export class ZombieAI {
     else this.field.compute(world, [world.player]);
   }
 
-  /** Zombie entro un raggio, dalla griglia dell'ultimo passo. */
+  /** Zombies within a radius, from the grid of the last step. */
   near(p: Point, radius: number): Zombie[] {
     const found: Zombie[] = [];
     for (let y = Math.floor(p.y - radius); y <= Math.floor(p.y + radius); y++) {
@@ -56,7 +56,7 @@ export class ZombieAI {
   }
 
   private updateOne(world: World, z: Zombie, dt: number): void {
-    // Una trappola o uno scoppio può averlo già finito in questo passo.
+    // A trap or a blast may have already finished it off in this step.
     if (!z.alive) return;
     this.sufferEffects(world, z, dt);
     if (!z.alive) return;
@@ -122,7 +122,7 @@ export class ZombieAI {
     else this.steer(z, { x: tile.x + 0.5, y: tile.y + 0.5 }, z.horde ? ZOMBIE_AI.hordeSpeed : 1, dt);
   }
 
-  /** Il sabotatore si ferma davanti alla macchina e la fa a pezzi. */
+  /** The saboteur stops in front of the machine and tears it apart. */
   private wreck(world: World, z: Zombie, target: Structure, dt: number): void {
     z.facing = turnTowards(z.facing, Math.atan2(target.y - z.y, target.x - z.x), dt * 9);
     z.vx = 0;

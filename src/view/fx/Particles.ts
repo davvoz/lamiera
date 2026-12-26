@@ -5,7 +5,7 @@ export interface Spray {
   speed?: number; up?: number; gravity?: number; drag?: number; spread?: number; grow?: number; angle?: number; cone?: number; alpha?: number;
 }
 
-/** Riserva fissa di particelle. Una per la luce (additiva), una per la materia. */
+/** Fixed pool of particles. One for light (additive), one for matter. */
 export class Particles {
   private readonly position: THREE.BufferAttribute;
   private readonly tone: THREE.BufferAttribute;

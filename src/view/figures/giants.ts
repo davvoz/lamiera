@@ -10,11 +10,11 @@ import { T } from './tones';
 
 const HALF = Math.PI / 2;
 
-// ── Gonfio ──────────────────────────────────────────────────
+// ── Bloater ─────────────────────────────────────────────────
 const BLOATED: Build = { ...HUMAN, hipWidth: 0.13, thigh: 0.38, shin: 0.36, shoulder: 0.25, shoulderUp: 0.22, neck: 0.3, headForward: 0.05, upper: 0.26, fore: 0.24, girth: 0.3 };
 const PUSTULES: readonly (readonly [number, number, number, number])[] = [[0.15, 0.12, 0.3, 0.062], [-0.13, 0.0, 0.345, 0.076], [-0.26, 0.16, 0.16, 0.055], [0.28, 0.0, 0.17, 0.06], [0.03, 0.2, 0.305, 0.045], [0.06, -0.08, 0.33, 0.05], [0.13, 0.2, -0.2, 0.066], [-0.12, 0.1, -0.235, 0.075], [0.02, -0.02, -0.235, 0.05], [-0.22, -0.06, 0.24, 0.045]];
 
-/** Ventre teso che traspare: da lontano si deve capire che scoppia. */
+/** Taut, see-through belly: even from afar it must be clear that it bursts. */
 function bloated(s: Sculptor): void {
   const body: Body = { build: BLOATED, limbs: 1.3, chest: 1.3, belly: 1.3 };
   const strain = (x: number, y: number, z: number): number => noise(x * 9, y * 9, z * 9) * 0.012 + rot(0.003)(x, y, z);
@@ -35,13 +35,13 @@ function bloated(s: Sculptor): void {
   deadHead(s, { size: 1.06, gaunt: 0 }, mouthBlood(BLOATED), T.pusEye);
 }
 
-// ── Bruto e colosso ─────────────────────────────────────────
+// ── Brute and colossus ──────────────────────────────────────
 const GIANT: Build = { hipWidth: 0.13, thigh: 0.36, shin: 0.34, ankle: 0.09, waist: 0.11, trunk: 0.17, neck: 0.25, headForward: 0.15, shoulder: 0.29, shoulderUp: 0.24, upper: 0.34, fore: 0.34, girth: 0.24 };
 
-/** Il colosso porta la testa più alta: l'elmo deve spuntare tra le spalle. */
+/** The colossus carries its head higher: the helmet must stick out between the shoulders. */
 const ARMOURED: Build = { ...GIANT, neck: 0.31, headForward: 0.13 };
 
-/** Una montagna di muscoli curva in avanti; `mass` la ingrossa. */
+/** A mountain of muscle hunched forward; `mass` makes it bulkier. */
 function mountain(c: Clay, mass: number): void {
   c.on('hips').ball([0, 0, 0], [0.19 * mass, 0.14, 0.15 * mass]);
   c.on('spine').ball([0, 0.07, 0.01], [0.19 * mass, 0.16, 0.15 * mass]);
@@ -60,7 +60,7 @@ function hugeArm(c: Clay, side: 1 | -1, thick: number): void {
   c.ball([0, -upper * 0.5, 0.035], [0.07 * thick, 0.12, 0.068 * thick]).ball([0, -upper * 0.55, -0.035], [0.068 * thick, 0.12, 0.064 * thick]);
   c.on(limb('fore', side)).limb([0, 0, 0], [0, -fore, 0], 0.074 * thick, 0.056 * thick).ball([side * 0.01, -fore * 0.32, 0], [0.09 * thick, 0.125, 0.088 * thick]);
 }
-/** Vene in rilievo su muscoli gonfi. */
+/** Raised veins on swollen muscles. */
 const veins = (x: number, y: number, z: number): number => -Math.max(0, 0.16 - Math.abs(noise(x * 11, y * 6, z * 11))) * 0.045 + rot(0.0035)(x, y, z);
 
 function chain(s: Sculptor, points: readonly Triple[], size: number): void {
@@ -80,13 +80,13 @@ function brute(s: Sculptor): void {
     for (const side of SIDES) leg(c, side, GIANT, 1.62);
   });
   s.layer(T.flesh, { cell: 0.0215, blend: 0.02, dye: 'skin', relief: rot(0.003), gore: () => 0.6, soft: 0.02 }, (c) => { claw(c, 1, 1.85); claw(c, -1, 2.2); });
-  // Schegge d'osso spuntate dalla gobba.
+  // Bone splinters sprouting from the hump.
   s.layer(T.bone, { cell: 0.0185, blend: 0.01, relief: rot(0.003), gore: (_x, y) => 1.15 - (y - 1.35) * 5, soft: 0 }, (c) => {
     for (const [x, y, z, h] of [[0.02, 0.33, -0.17, 0.17], [-0.1, 0.32, -0.15, 0.13], [0.13, 0.31, -0.14, 0.15], [0.04, 0.2, -0.22, 0.12], [-0.07, 0.16, -0.23, 0.1]]) c.on('chest').limb([x, y, z], [x * 1.5, y + h * 0.75, z - h * 0.7], 0.026, 0.006);
   });
   trousers(s, { build: GIANT, limbs: 1.62, chest: 1, belly: 1.28 }, { hems: [0.3, 0.24], loose: 0.014 });
   barefoot(s, 1.5);
-  // Lastra avvitata sulla spalla e catene spezzate.
+  // Plate bolted to the shoulder and broken chains.
   s.layer(T.rust, { cell: 0.02, crisp: 0.005, soft: 0 }, (c) => {
     c.on('armL').ball([0.02, 0.01, 0], [0.155, 0.16, 0.16]);
     c.carve(() => { c.ball([-0.012, -0.03, 0], [0.145, 0.165, 0.15]).slab([0, -0.17, 0], [0.3, 0.12, 0.3], 0.01).slab([-0.17, 0, 0], [0.12, 0.3, 0.3], 0.01); });
@@ -98,12 +98,12 @@ function brute(s: Sculptor): void {
   deadHead(s, { size: 1.24, gaunt: 0.2 }, most(mouthBlood(GIANT), bloody([0, chest + 0.15, 0.25], 0.2, 1)), T.redAmber);
 }
 
-/** Guscio di lamiera sbalzata: un pezzo di carrozzeria con il bordo piegato. */
+/** Shell of embossed sheet metal: a piece of car body with a folded edge. */
 function bodywork(c: Clay, at: Triple, half: Triple, turn: { rx?: number; ry?: number; rz?: number }): void {
   c.slab(at, half, 0.018, turn);
 }
 
-/** Lastre di carrozzeria imbullonate addosso, un copertone per spallaccio, un secchio saldato in testa. */
+/** Car body plates bolted on, a tire as a pauldron, a bucket welded to the head. */
 function colossus(s: Sculptor): void {
   s.layer(T.flesh, { cell: 0.031, blend: 0.045, dye: 'skin', relief: veins, gore: (x) => (Math.abs(x) - 0.7) * 4, soft: 0.045 }, (c) => {
     mountain(c, 1.06);
@@ -112,7 +112,7 @@ function colossus(s: Sculptor): void {
   s.layer(T.flesh, { cell: 0.0225, blend: 0.02, dye: 'skin', relief: rot(0.003), soft: 0.02 }, (c) => { for (const side of SIDES) claw(c, side, 2); });
   trousers(s, { build: GIANT, limbs: 1.76, chest: 1, belly: 1.36 }, { hems: [0.2, 0.2], loose: 0.016 });
   shoes(s, 0.2, 1.55);
-  // Cofano sul petto, portiera sulla schiena, targa sul ventre.
+  // Hood on the chest, car door on the back, license plate on the belly.
   s.layer(T.blue, { cell: 0.0215, blend: 0.02, crisp: 0.012, soft: 0 }, (c) => {
     c.on('chest'); bodywork(c, [0, 0.11, 0.225], [0.24, 0.165, 0.03], { rx: 0.12 });
     c.limb([-0.12, 0.0, 0.25], [-0.09, 0.24, 0.235], 0.016, 0.016).limb([0.12, 0.0, 0.25], [0.09, 0.24, 0.235], 0.016, 0.016);
@@ -127,10 +127,10 @@ function colossus(s: Sculptor): void {
   s.fix('chest', (m) => {
     for (const x of [-0.2, 0.2]) for (const y of [0.0, 0.22]) m.cyl([0.017, 0.017, 0.025], [x, y, 0.245], T.bright, { rx: HALF, seg: 6 });
     m.box([0.06, 0.02, 0.02], [0.15, 0.1, -0.325], T.bright, { bevel: 0.006 });
-    // Marmitte che fumano dietro la nuca.
+    // Exhaust pipes smoking behind the nape.
     for (const x of [-0.17, 0.17]) { m.cyl([0.034, 0.034, 0.42], [x, 0.16, -0.36], T.rust, { rz: x * 0.7, seg: 12 }); }
   });
-  // Copertone a sinistra, cupola d'acciaio con spuntoni a destra.
+  // Tire on the left, steel dome with spikes on the right.
   s.layer(T.tyre, { cell: 0.023, relief: (x, y, z) => -Math.max(0, Math.sin(Math.atan2(z, x - 0.3) * 22 + y * 30)) * 0.008, soft: 0 }, (c) => { c.on('armL').hoop([0.025, 0.015, 0], 0.135, 0.056, 1, { rz: -0.75 }); });
   s.layer(T.steel, { cell: 0.0215, crisp: 0.005, soft: 0 }, (c) => {
     c.on('armR').ball([-0.02, 0.0, 0], [0.18, 0.185, 0.185]);
@@ -146,7 +146,7 @@ function bucketHelm(s: Sculptor): void {
   s.layer(T.flesh, { cell: 0.024, dye: 'skin' }, (c) => { c.on('head').ball([0, 0.08, 0.02], [0.085, 0.11, 0.095]); });
   s.layer(T.olive, { cell: 0.014, blend: 0.008, crisp: 0.004, soft: 0 }, (c) => {
     c.on('head').limb([0, 0.06, 0.01], [0, 0.17, 0.0], 0.128, 0.112).slab([0, 0.205, 0.0], [0.105, 0.05, 0.105], 0.04).hoop([0, 0.0, 0.012], 0.122, 0.014);
-    // Lastra saldata sul volto e cresta di rinforzo.
+    // Plate welded over the face and reinforcing crest.
     c.slab([0, 0.06, 0.125], [0.075, 0.075, 0.022], 0.012).limb([0, 0.265, -0.08], [0, 0.25, 0.1], 0.016, 0.016);
     c.carve(() => {
       for (const side of SIDES) c.slab([side * 0.043, 0.13, 0.13], [0.031, 0.0125, 0.06], 0.006, { rz: side * 0.18 });

@@ -250,7 +250,7 @@ export const ITEM_MODELS: Readonly<Record<string, Draw>> = {
 const LENGTH: Record<string, number> = { stick: 0.55, bat: 0.7, longpole: 1.25, rebar: 0.72, pipegrip: 0.78 };
 export const handleLength = (id: string): number => LENGTH[id] ?? 0.6;
 
-/** Pezzi di arma. I manici crescono lungo +y; le teste si disegnano dalla punta del manico. */
+/** Weapon parts. Handles grow along +y; heads are drawn from the tip of the handle. */
 export const PART_MODELS: Readonly<Record<string, Draw>> = {
   stick: (m) => {
     m.cyl([0.026, 0.03, 0.62], [0, -0.08, 0], P.log, { seg: 7, bend: 0.004 });
@@ -361,7 +361,7 @@ export const PART_MODELS: Readonly<Record<string, Draw>> = {
     m.cyl([0.002, 0.045, 0.12], [0, 0.3, 0], P.bright, { seg: 5 });
     m.box([0.12, 0.12, 0.012], [0, -0.32, 0], P.clothRed, { bevel: 0.002 });
   },
-  // `none` e `bare` sono innesti vuoti: un'asticella minuscola tiene valida la geometria.
+  // `none` and `bare` are empty slots: a tiny stick keeps the geometry valid.
   none: (m) => {
     m.box([0.01, 0.01, 0.01], [0, -0.05, 0], P.dark, { bevel: 0.001 });
   },
@@ -401,7 +401,7 @@ export const PART_MODELS: Readonly<Record<string, Draw>> = {
   },
 };
 
-/** Armi a distanza: la canna punta verso +z, l'impugnatura è nell'origine. */
+/** Ranged weapons: the barrel points towards +z, the grip is at the origin. */
 export const RANGED_MODELS: Readonly<Record<string, Draw>> = {
   bare: (m) => {
     m.box([0.01, 0.01, 0.01], [0, 0.05, 0.05], P.dark, { bevel: 0.001 });

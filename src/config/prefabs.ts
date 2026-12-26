@@ -1,4 +1,4 @@
-/** Rovine disegnate a caratteri. Le mura e le porte sono strutture vere: si riparano o si smontano. */
+/** Ruins drawn with characters. Walls and doors are real structures: they can be repaired or dismantled. */
 export interface Prefab { readonly rows: readonly string[]; readonly ground: 'concrete' | 'dirt' }
 
 export const LEGEND: Readonly<Record<string, { readonly structure?: string; readonly node?: string }>> = {
@@ -7,7 +7,7 @@ export const LEGEND: Readonly<Record<string, { readonly structure?: string; read
   t: { node: 'oldtv' }, x: { node: 'crate' }, r: { node: 'rubble' }, p: { node: 'pump' }, b: { node: 'barrel' }, o: { node: 'tires' }, g: { node: 'trash' }, q: { node: 'pallet' },
 };
 
-/** `.` pavimento · spazio: terreno · `,` muro crollato (solo pavimento) */
+/** `.` floor · space: ground · `,` collapsed wall (floor only) */
 export const PREFABS: Readonly<Record<string, Prefab>> = {
   cottage: { ground: 'dirt', rows: [
     '##w##,##',

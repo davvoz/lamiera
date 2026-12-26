@@ -7,19 +7,19 @@ import { clearSpoils, dropSpoils } from './scavenge';
 
 type Tally = Record<string, number>;
 
-/** Com'è andata una notte d'orda. Le strutture sono contate per tipo. */
+/** How a horde night went. Structures are counted by type. */
 export interface NightReport {
   readonly day: number;
   readonly kind: string;
   readonly size: number;
-  /** Abbattuti, per mano di chi: `player` o il tipo di difesa. */
+  /** Kills, by whose hand: `player` or the type of defense. */
   readonly slain: Tally;
-  /** Danni fermati da muri, porte e macchine. */
+  /** Damage stopped by walls, doors and machines. */
   readonly absorbed: Tally;
   readonly lost: Tally;
-  /** Salute persa dal giocatore. */
+  /** Health lost by the player. */
   hurt: number;
-  /** Mucchi di roba lasciati a terra. */
+  /** Piles of stuff left on the ground. */
   spoils: number;
 }
 interface Fallen extends Point { readonly kind: string }
@@ -28,7 +28,7 @@ export interface NightState { readonly running: NightReport | null; readonly fal
 const count = (tally: Tally, id: string, amount = 1): void => { tally[id] = (tally[id] ?? 0) + amount; };
 export const total = (tally: Tally): number => Object.values(tally).reduce((sum, n) => sum + n, 0);
 
-/** Tiene il conto dell'orda in corso; a cose fatte lascia il bottino e un resoconto da leggere di giorno. */
+/** Keeps the tally of the current horde; when it is over, leaves the loot and a report to read by day. */
 export class NightLog {
   private running: NightReport | null = null;
   private fallen: Fallen[] = [];
@@ -62,7 +62,7 @@ export class NightLog {
     this.fallen = [];
   }
 
-  /** Chi porta roba buona la lascia sempre; tra gli altri, uno ogni tanti. */
+  /** Those who carry good stuff always leave it; among the others, one every so many. */
   private richest(): Fallen[] {
     const { share, max } = HORDES.spoils;
     const mixed = this.world.rng.shuffle(this.fallen);
@@ -71,10 +71,10 @@ export class NightLog {
     return [...rich, ...common].slice(0, max);
   }
 
-  /** Mucchi lasciati dall'ultima orda, finché il resoconto non è stato letto. */
+  /** Piles left by the last horde, until the report has been read. */
   get spoils(): number { return this.pending?.spoils ?? 0; }
 
-  /** Il resoconto da mostrare: una volta sola, e non prima dell'alba. */
+  /** The report to show: only once, and not before dawn. */
   take(): NightReport | null {
     if (this.world.clock.isNight) return null;
     const report = this.pending;

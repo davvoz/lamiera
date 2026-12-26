@@ -3,31 +3,31 @@ import { HORDE_KINDS } from '../../config/hordes';
 import type { HordeKindDef } from '../../config/types';
 import type { Rng } from '../core/Rng';
 
-/** In senso orario da est: ogni passo vale 45 gradi. */
+/** Clockwise from east: each step is 45 degrees. */
 export const SIDES = ['east', 'southeast', 'south', 'southwest', 'west', 'northwest', 'north', 'northeast'] as const;
 export type Side = (typeof SIDES)[number];
 export const sideAngle = (side: Side): number => (SIDES.indexOf(side) * Math.PI) / 4;
 const opposite = (side: Side): Side => SIDES[(SIDES.indexOf(side) + 4) % SIDES.length];
 
-/** L'orda di una notte, decisa all'alba: ciò che viene annunciato è ciò che arriva. */
+/** The horde of one night, decided at dawn: what is announced is what arrives. */
 export interface HordePlan {
   readonly day: number;
   readonly kind: string;
   readonly sides: readonly Side[];
   readonly size: number;
-  /** Ondate ancora da mandare: tipi di zombie, uno per uno. */
+  /** Waves still to be sent: zombie types, one by one. */
   readonly waves: string[][];
-  /** La radio ne ha svelato la composizione. */
+  /** The radio has revealed its make-up. */
   known: boolean;
 }
 
 export interface HordeRequest {
   readonly day: number;
-  /** Zombie previsti per una notte normale. */
+  /** Zombies expected on a normal night. */
   readonly size: number;
-  /** Il carattere dell'orda precedente, da non ripetere. */
+  /** The character of the previous horde, not to be repeated. */
   readonly previous: string | null;
-  /** I lati da cui c'è spazio per arrivare. */
+  /** The sides with room to come from. */
   readonly open: readonly Side[];
 }
 
@@ -42,7 +42,7 @@ export function planHorde({ day, size, previous, open }: HordeRequest, rng: Rng)
   return { day, kind, sides: chooseSides(def, open, rng), size: waves.flat().length, waves, known: false };
 }
 
-/** Almeno uno per ogni tipo previsto: una novità annunciata si deve vedere. */
+/** At least one of each expected type: an announced novelty must be seen. */
 function enlist(def: HordeKindDef, day: number, size: number, rng: Rng): string[] {
   const mix = def.mix ?? HORDES.mix.filter(([, from]) => day >= from).map(([id, , weight]) => [id, weight] as const);
   const foes = mix.map(([id]) => id);
@@ -57,7 +57,7 @@ function chooseSides(def: HordeKindDef, open: readonly Side[], rng: Rng): Side[]
   return def.sides === 1 ? [first] : [first, opposite(first)];
 }
 
-/** Quanti di ciascun tipo devono ancora arrivare, dal più numeroso. */
+/** How many of each type are still to come, most numerous first. */
 export function headcount(plan: HordePlan): [string, number][] {
   const counts = new Map<string, number>();
   plan.waves.flat().forEach((id) => counts.set(id, (counts.get(id) ?? 0) + 1));

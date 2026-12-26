@@ -15,10 +15,10 @@ export class Zombie {
   vy = 0;
   pushX = 0;
   pushY = 0;
-  /** Ciclo del passo, usato dall'animazione. */
+  /** Step cycle, used by the animation. */
   stride: number;
   attack = 0;
-  /** La struttura che sta cercando di abbattere. */
+  /** The structure it is trying to bring down. */
   prey: Structure | null = null;
   cooldown = 0;
   stagger = 0;
@@ -28,7 +28,7 @@ export class Zombie {
   think = 0;
   lost = 0;
   screamed = false;
-  /** Chi l'ha ferito per ultimo: `player` o il tipo di difesa. */
+  /** Who wounded it last: `player` or the type of defense. */
   hurtBy = 'player';
   constructor(readonly id: number, readonly kind: string, public x: number, public y: number, readonly horde: boolean, readonly look: number) {
     this.def = ZOMBIES[kind];

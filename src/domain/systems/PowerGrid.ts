@@ -6,10 +6,10 @@ import type { World } from '../World';
 
 export interface PowerNet { nodes: Structure[]; consumers: Structure[]; produced: number; wanted: number }
 
-/** Reti elettriche automatiche: chi è vicino si collega, i pali allungano la portata. */
+/** Automatic power grids: whoever is near gets connected, poles extend the range. */
 export class PowerGrid {
   nets: PowerNet[] = [];
-  /** Cavi da disegnare. */
+  /** Cables to draw. */
   links: [Structure, Structure][] = [];
   version = 0;
   private dirty = true;
@@ -70,7 +70,7 @@ export class PowerGrid {
     this.links.push([best.node, consumer]);
   }
 
-  /** Prima le difese, poi il resto: con poca corrente si spengono i comfort. */
+  /** Defenses first, then the rest: when power is short the comforts go off. */
   private supply(world: World, net: PowerNet, dt: number): void {
     net.produced = net.nodes.reduce((sum, s) => sum + (s.find(GeneratorBehavior)?.output(world) ?? 0), 0);
     const batteries = net.nodes.map((s) => s.find(BatteryBehavior)).filter((b): b is BatteryBehavior => b !== undefined);

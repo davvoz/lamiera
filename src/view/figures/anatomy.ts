@@ -10,24 +10,24 @@ type Limb = 'arm' | 'fore' | 'hand' | 'thigh' | 'shin' | 'foot';
 export const SIDES: readonly Side[] = [1, -1];
 export const limb = (part: Limb, side: Side): Bone => `${part}${side === 1 ? 'L' : 'R'}`;
 
-/** Pieghe di stoffa: onde larghe spezzate da increspature. */
+/** Folds of fabric: broad waves broken by ripples. */
 export const folds = (size: number, scale = 1): Field => (x, y, z) => {
   const slant = y * 15 * scale + noise(x * 6, y * 5, z * 6) * 2.6 + (x - z) * 9;
   return -((1 - Math.abs(Math.sin(slant))) ** 2) * size * 1.7 + noise(x * 8, y * 5, z * 8) * size * 0.45;
 };
-/** Carne guasta: solchi e grumi. */
+/** Rotten flesh: furrows and lumps. */
 export const rot = (size: number): Field => (x, y, z) => noise(x * 26, y * 26, z * 26) * size + noise(x * 11 + 5, y * 11, z * 11) * size;
-/** Orlo strappato: sotto quota `hem` la stoffa finisce a brandelli; qua e là un buco. */
+/** Torn hem: below height `hem` the fabric ends in tatters; here and there a hole. */
 export const tattered = (hem: number, jag = 0.09, holes = 0.62): Field => (x, y, z) => {
   const edge = hem + noise(x * 17 + 3, z * 17, 1.5) * jag - y;
   const hole = (noise(x * 9 + 31, y * 9, z * 9) - holes) * 0.12;
   return Math.max(edge, hole);
 };
-/** Sangue colato attorno a un punto, più in basso che in alto. */
+/** Blood dripped around a point, more below than above. */
 export const bloody = ([cx, cy, cz]: Triple, radius: number, strength = 1): Field => (x, y, z) => strength * (1 - ramp(radius * 0.25, radius, Math.hypot(x - cx, (y - cy) * (y < cy ? 0.6 : 1.3), z - cz)));
 export const most = (...fields: Field[]): Field => (x, y, z) => Math.max(...fields.map((f) => f(x, y, z)));
 
-export interface Flesh { /** Spessore degli arti. */ readonly limbs: number; /** Larghezza del torace. */ readonly chest: number; readonly belly: number }
+export interface Flesh { /** Thickness of the limbs. */ readonly limbs: number; /** Width of the chest. */ readonly chest: number; readonly belly: number }
 
 export function trunk(c: Clay, { chest, belly }: Flesh, grow = 0): void {
   const g = (r: number): number => r + grow;
@@ -59,7 +59,7 @@ export function leg(c: Clay, side: Side, { thigh, shin }: Build, thick: number, 
   c.on(limb('shin', side)).limb([0, 0, 0], [0, -shin, 0], g(0.05), g(0.034)).ball([0, -shin * 0.3, -0.022], [g(0.048), g(0.1), g(0.046)]).ball([0, 0, 0.012], g(0.05));
 }
 
-/** Pugno chiuso attorno a un manico. */
+/** Fist closed around a handle. */
 export function fist(c: Clay, side: Side, size = 1): void {
   const v = (x: number, y: number, z: number): Triple => [x * size, y * size, z * size];
   c.on(limb('hand', side)).slab(v(0, -0.055, 0), v(0.024, 0.042, 0.04), 0.018 * size);
@@ -67,7 +67,7 @@ export function fist(c: Clay, side: Side, size = 1): void {
   c.limb(v(-side * 0.012, -0.04, 0.036), v(-side * 0.034, -0.078, 0.03), 0.014 * size, 0.012 * size);
 }
 
-/** Mano aperta ad artiglio. */
+/** Hand open like a claw. */
 export function claw(c: Clay, side: Side, size = 1): void {
   const v = (x: number, y: number, z: number): Triple => [x * size, y * size, z * size];
   c.on(limb('hand', side)).slab(v(0, -0.045, 0), v(0.017, 0.045, 0.038), 0.014 * size);
@@ -85,7 +85,7 @@ export function bareFoot(c: Clay, side: Side, size = 1): void {
   for (let i = 0; i < 4; i++) c.ball([side * (0.026 - i * 0.018), -0.074 * size, (0.142 - i * 0.008) * size], 0.013 * size);
 }
 
-/** Scarpone con gambale; la suola è uno strato a parte. */
+/** Boot with a shaft; the sole is a separate layer. */
 export function boot(c: Clay, side: Side, height = 0.17, size = 1): void {
   c.on(limb('shin', side)).limb([0, -0.39 + height, 0], [0, -0.38, 0], 0.056 * size, 0.049 * size);
   c.on(limb('foot', side)).limb([0, 0, 0], [0, -0.045, -0.018], 0.05 * size, 0.048 * size).limb([0, -0.03, 0], [0, -0.052, 0.115 * size], 0.048 * size, 0.04 * size).ball([0, -0.05, 0.135 * size], [0.05 * size, 0.04, 0.05 * size]);
@@ -94,9 +94,9 @@ export function sole(c: Clay, side: Side, size = 1): void {
   c.on(limb('foot', side)).slab([0, -0.079, 0.052 * size], [0.047 * size, 0.013, 0.112 * size], 0.012);
 }
 
-export interface Skull { /** Grandezza della testa. */ readonly size: number; readonly gaunt: number; readonly jawDrop?: number }
+export interface Skull { /** Size of the head. */ readonly size: number; readonly gaunt: number; readonly jawDrop?: number }
 
-/** Testa di morto: cranio, zigomi, orbite scavate, naso consumato, mandibola che si muove da sola. */
+/** Head of a dead man: skull, cheekbones, hollow sockets, worn nose, jaw that moves by itself. */
 export function deadHead(s: Sculptor, { size, gaunt }: Skull, gore: Field, eye: (typeof T)['deadEye'] = T.deadEye): void {
   const v = (x: number, y: number, z: number): Triple => [x * size, y * size, z * size];
   s.layer(T.flesh, { cell: 0.014, blend: 0.028 * size, crisp: 0.014, dye: 'skin', relief: rot(0.0022), gore, soft: 0.02 }, (c) => {

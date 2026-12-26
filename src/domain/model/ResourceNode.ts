@@ -7,7 +7,7 @@ export class ResourceNode {
   readonly rect: Rect;
   hp: number;
   searched = false;
-  /** Quota di materiale già consegnata, per oggetto. */
+  /** Share of material already handed over, per item. */
   readonly given: Record<string, number> = {};
   constructor(readonly id: number, readonly defId: string, x: number, y: number, readonly rot: number) {
     this.def = NODES[defId];
@@ -19,7 +19,7 @@ export class ResourceNode {
   get y(): number { return this.rect.y + this.rect.h / 2; }
   get lootable(): boolean { return this.def.loot !== undefined && !this.searched; }
 
-  /** Danneggia e restituisce i materiali che si staccano, in proporzione. */
+  /** Damages it and returns the materials that come off, in proportion. */
   harvest(damage: number): [string, number][] {
     this.hp = Math.max(0, this.hp - damage);
     const share = 1 - this.hp / this.def.hp;

@@ -4,7 +4,7 @@ import { StorageBehavior } from '../behaviors/utility';
 import type { GameEvents } from '../events';
 import type { World } from '../World';
 
-/** Guida il giocatore un passo alla volta, senza impedirgli di fare altro. */
+/** Guides the player one step at a time, without preventing them from doing anything else. */
 export class Objectives {
   index = 0;
   progress = 0;
@@ -29,7 +29,7 @@ export class Objectives {
     this.skipFulfilled();
   }
 
-  /** Un obiettivo già raggiunto conta: non si chiede di rifare le cose. */
+  /** A goal already reached counts: nobody is asked to do things over. */
   private skipFulfilled(): void {
     const goal = this.current;
     if (!goal) return;

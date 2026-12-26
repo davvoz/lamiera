@@ -10,7 +10,7 @@ const HALF = Math.PI / 2;
 const MAN: Body = { build: HUMAN, limbs: 0.98, chest: 1, belly: 0.98 };
 const THIN: Build = { ...HUMAN, shoulder: 0.17, hipWidth: 0.095, neck: 0.33 };
 
-/** Impiegato: camicia strappata, cravatta, una scarpa sola. */
+/** Office worker: torn shirt, tie, only one shoe. */
 function clerk(s: Sculptor): void {
   nakedBody(s, MAN);
   top(s, MAN, { sleeves: [1.9, 0.75], hem: 0.86, gore: most(mouthBlood(HUMAN), chestBlood(HUMAN, 0.05, 0.2)) });
@@ -24,7 +24,7 @@ function clerk(s: Sculptor): void {
   hair(s, 1.14, 0.3);
 }
 
-/** Scorticato: la gabbia toracica aperta, i jeans a brandelli. */
+/** Flayed: the rib cage open, the jeans in tatters. */
 function flayed(s: Sculptor): void {
   const body: Body = { ...MAN, limbs: 0.88, belly: 0.8, chest: 0.98 };
   const { chest } = levels(HUMAN);
@@ -46,7 +46,7 @@ function flayed(s: Sculptor): void {
   deadHead(s, { size: 1.13, gaunt: 1 }, most(mouthBlood(HUMAN), bloody([-0.06, 1.75, 0.02], 0.09, 1)));
 }
 
-/** Incappucciato: del viso restano gli occhi. */
+/** Hooded: only the eyes are left of the face. */
 function hooded(s: Sculptor): void {
   nakedBody(s, MAN);
   top(s, MAN, { surface: T.ragHeavy, sleeves: [2, 2], hem: 0.82, loose: 0.026, holes: 0.7 });
@@ -61,7 +61,7 @@ function hooded(s: Sculptor): void {
   deadHead(s, { size: 1.1, gaunt: 0.6 }, mouthBlood(HUMAN));
 }
 
-/** Operaio: gilet ad alta visibilità ed elmetto. */
+/** Laborer: high-visibility vest and hard hat. */
 function labourer(s: Sculptor): void {
   const body: Body = { ...MAN, limbs: 1.08, chest: 1.1, belly: 1.12 };
   nakedBody(s, body);
@@ -81,7 +81,7 @@ const gownBind = (x: number, y: number, z: number): Binding => {
   const free = ramp(0.98, 0.55, y);
   return z < 0 ? ['hips', 'skirt', free] : ['hips', x > 0 ? 'thighL' : 'thighR', free * 0.8];
 };
-/** Paziente: camice d'ospedale, capelli lunghi sul viso, tubicino ancora nel braccio. */
+/** Patient: hospital gown, long hair over the face, tube still in the arm. */
 function patient(s: Sculptor): void {
   const body: Body = { build: THIN, limbs: 0.82, chest: 0.86, belly: 0.88 };
   nakedBody(s, body);
@@ -93,7 +93,7 @@ function patient(s: Sculptor): void {
   s.fix('foreR', (m) => { m.tube([[0, -0.04, 0.04], [0.05, -0.12, 0.1], [0.02, -0.28, 0.12], [0.06, -0.4, 0.08]], 0.006, T.tubing, 12); m.box([0.05, 0.03, 0.012], [0, -0.06, 0.038], T.gown); });
 }
 
-/** Motociclista trafitto: giubbotto di pelle, un ferro nel petto, fasce al braccio. */
+/** Impaled biker: leather jacket, an iron bar through the chest, bandages on the arm. */
 function impaledBiker(s: Sculptor): void {
   const body: Body = { ...MAN, limbs: 1.04, chest: 1.08 };
   const blood = most(mouthBlood(HUMAN), chestBlood(HUMAN, 0.07, 0.2, 1));

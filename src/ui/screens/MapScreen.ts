@@ -11,7 +11,7 @@ import type { Screen } from '../Screen';
 const MARKER = 34;
 const LEGEND = Object.keys(INK) as (keyof typeof INK)[];
 
-/** Tutta la zona, nord in alto: qui si piantano e si tolgono i segnaposto. */
+/** The whole area, north at the top: markers are pinned and removed here. */
 export class MapScreen implements Screen {
   readonly pauses = false;
   readonly modal = true;

@@ -1,4 +1,4 @@
-// Screenshot del gioco vero. Uso: node tools/shots.mjs <cartella> [scena...]  (serve `npm run dev`)
+// Screenshots of the real game. Usage: node tools/shots.mjs <folder> [scene...]  (needs `npm run dev`)
 import { mkdirSync } from 'node:fs';
 import { launch, openGame } from './lib.mjs';
 import { stage } from './stage.mjs';
@@ -38,7 +38,7 @@ async function shoot(browser, name) {
   const scene = SCENES[name];
   const page = await openGame(browser, name, scene.size);
   await stage(page, scene);
-  // Per guardare i modelli: fermi dove sono, rivolti alla telecamera.
+  // To look at the models: still where they are, facing the camera.
   if (scene.freeze) await page.evaluate(() => { const { world } = window.lamiera.game; world.step = () => world.zombies.forEach((z) => { z.facing = Math.PI / 2; }); });
   const { width, height } = page.viewportSize();
   await page.mouse.move(width * 0.34, height * 0.5);

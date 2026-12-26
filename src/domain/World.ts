@@ -32,7 +32,7 @@ import { ZombieAI } from './systems/ZombieAI';
 
 export type Ground = 'dirt' | 'grass' | 'asphalt' | 'concrete';
 
-/** Stato del mondo e punto d'incontro dei sistemi. Non sa nulla di grafica. */
+/** State of the world and meeting point of the systems. Knows nothing about graphics. */
 export class World {
   readonly events = new EventBus<GameEvents>();
   readonly rng: Rng;
@@ -71,13 +71,13 @@ export class World {
     this.events.on('dawn', () => { scatterAtDawn(this); this.horde.populate(this); this.horde.prepare(this); });
     this.events.on('dusk', () => this.horde.nightfall(this));
     this.events.on('hordeEnd', () => this.player.change('morale', MORALE.hordeSurvived));
-    // Per ultimo: si salva il mondo quando gli altri hanno già reagito all'alba.
+    // Last of all: the world is saved once the others have already reacted to dawn.
     this.checkpoint = new Checkpoint(this);
   }
 
   nextId(): number { this.ids += 1; return this.ids; }
 
-  /** Un passo di simulazione. L'ordine conta: intenzioni, mondo, conseguenze. */
+  /** One simulation step. Order matters: intentions, world, consequences. */
   step(dt: number): void {
     this.clock.update(this, dt);
     this.weather.update(this, dt);
@@ -121,14 +121,14 @@ export class World {
     this.power.invalidate();
     this.events.emit('structureRemoved', { structure: s, destroyed });
   }
-  /** Sposta o gira una struttura; contenuto, danni e stato restano. */
+  /** Moves or rotates a structure; contents, damage and state are kept. */
   relocateStructure(s: Structure, x: number, y: number, rot: number, turned = false): void {
     const grid = this.layer(s.def.layer);
     const from = { x: s.x, y: s.y };
     grid.fill(s.rect, null);
     s.settle(x, y, rot, turned);
     grid.fill(s.rect, s);
-    // Se il centro resta dov'era, anche la rete elettrica resta com'è.
+    // If the center stays where it was, the power grid stays as it is too.
     if (s.x !== from.x || s.y !== from.y) this.power.invalidate();
     this.events.emit('structureMoved', { structure: s });
   }
@@ -166,7 +166,7 @@ export class World {
   blocksZombie(x: number, y: number): boolean {
     return this.outside(x, y) || this.nodeGrid.get(x, y)?.def.solid === true || this.body.get(x, y)?.solid === true;
   }
-  /** Le porte si aprono da sole davanti al giocatore. */
+  /** Doors open by themselves in front of the player. */
   blocksPlayer(x: number, y: number): boolean {
     const isDoor = this.body.get(x, y)?.def.behaviors?.some((b) => b.kind === 'door') === true;
     return !isDoor && this.blocksZombie(x, y);
@@ -176,7 +176,7 @@ export class World {
     const s = this.body.get(x, y);
     return this.outside(x, y) || this.nodeGrid.get(x, y)?.def.solid === true || (s?.solid === true && !s.def.low);
   }
-  /** La struttura che sbarra la strada a uno zombie, se c'è. */
+  /** The structure barring a zombie's way, if any. */
   obstacle(x: number, y: number): Structure | null {
     const s = this.body.get(x, y);
     return s?.solid ? s : null;

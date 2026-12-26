@@ -5,14 +5,14 @@ import type { Pose, Skeleton } from './Skeleton';
 const DOWN = new THREE.Vector3(0, -1, 0);
 const scratch = { target: new THREE.Vector3(), elbow: new THREE.Vector3(), axis: new THREE.Vector3(), pole: new THREE.Vector3(), chest: new THREE.Matrix4(), turn: new THREE.Quaternion() };
 
-/** Porta una mano su un punto (nel sistema della radice) piegando il gomito in basso e in fuori. */
+/** Brings a hand to a point (in the root's frame) by bending the elbow down and outwards. */
 export function reachFor(s: Skeleton, side: 1 | -1, x: number, y: number, z: number): void {
   const { bones, build, root } = s;
   const [arm, fore] = side === 1 ? [bones.armL, bones.foreL] : [bones.armR, bones.foreR];
   const { target, elbow, axis, pole, chest, turn } = scratch;
   chest.copy(root.matrixWorld).invert().multiply(bones.chest.matrixWorld).invert();
   target.set(x, y, z).applyMatrix4(chest).sub(arm.position);
-  // La mano finisce un po' oltre il polso: la presa è a metà del pugno.
+  // The hand ends a little beyond the wrist: the grip is at the middle of the fist.
   const [upper, lower] = [build.upper, build.fore + 0.06];
   const distance = Math.min(target.length(), (upper + lower) * 0.995);
   axis.copy(target).normalize();
@@ -34,7 +34,7 @@ function swingArms({ bones }: Skeleton, p: Pose, amount: number): void {
   bones.foreR.rotation.x = -bent - step * 0.3;
 }
 
-/** L'arma da tiro sta contro la spalla destra; le mani la raggiungono, non il contrario. */
+/** The ranged weapon rests against the right shoulder; the hands reach for it, not the other way round. */
 function aim(s: Skeleton, p: Pose, amount: number): void {
   const { bones, root, weapon } = s;
   const ready = p.ready ?? 1;
@@ -57,7 +57,7 @@ function aim(s: Skeleton, p: Pose, amount: number): void {
   reachFor(s, 1, x + Math.sin(yaw) * Math.cos(pitch) * front, y - 0.03 - Math.sin(pitch) * front, z + Math.cos(yaw) * Math.cos(pitch) * front);
 }
 
-/** Caricamento, colpo secco, ritorno. I colpi pari calano dall'alto, i dispari falciano di lato. */
+/** Wind-up, sharp strike, return. Even strikes come down from above, odd ones sweep sideways. */
 function strike({ bones }: Skeleton, p: Pose): void {
   const wind = ramp(0, 0.26, p.action);
   const hit = ramp(0.27, 0.42, p.action);
@@ -79,14 +79,14 @@ function strike({ bones }: Skeleton, p: Pose): void {
 }
 
 const HOLD = new THREE.Matrix4().makeRotationX(1.35).setPosition(0, -0.07, 0);
-/** Il manico passa nel pugno destro. */
+/** The handle passes through the right fist. */
 function holdInFist({ bones, root, weapon }: Skeleton): void {
   root.updateMatrixWorld(true);
   scratch.chest.copy(root.matrixWorld).invert().multiply(bones.handR.matrixWorld).multiply(HOLD);
   scratch.chest.decompose(weapon.position, weapon.quaternion, scratch.axis);
 }
 
-/** Braccia dei morti: tese, una sola tesa o a penzoloni secondo l'individuo; chi corre le lascia volare indietro. */
+/** Arms of the dead: outstretched, only one outstretched or dangling depending on the individual; runners let them fly behind. */
 function grope({ bones }: Skeleton, p: Pose, amount: number): void {
   const { armL, armR, foreL, foreR, handL, handR, spine, chest, head, jaw } = bones;
   const drift = Math.sin(p.time * 1.7 + p.crooked * 9) * 0.13;

@@ -20,10 +20,10 @@ import { ScenePicker } from './world/ScenePicker';
 import { StructureView } from './world/StructureView';
 
 const RADIUS = 21;
-/** `roofs`: in costruzione i tetti si nascondono, a meno che si lavori proprio su quelli. */
+/** `roofs`: while building, roofs are hidden, unless you are working on them. */
 export interface ViewState { building: boolean; roofs: boolean; lead: { x: number; y: number } }
 
-/** Facciata della grafica: legge il mondo, reagisce ai suoi eventi, non lo modifica mai. */
+/** Facade of the graphics: reads the world, reacts to its events, never changes it. */
 export class GameView {
   readonly stage: Stage;
   readonly rig: CameraRig;
@@ -62,7 +62,7 @@ export class GameView {
     this.icons = new IconForge(this.stage.renderer, this.models, scene.environment);
   }
 
-  /** Aggancia un mondo nuovo o caricato. */
+  /** Attaches a new or loaded world. */
   bind(world: World): void {
     this.world = world;
     const { scene } = this.stage;
@@ -107,7 +107,7 @@ export class GameView {
     return [...all].filter((item) => Math.abs(item.x - focus.x) < RADIUS && Math.abs(item.y - focus.z) < RADIUS);
   }
 
-  /** Apre un varco nei muri che coprirebbero il giocatore. */
+  /** Opens a gap in the walls that would cover the player. */
   private updateCutaway(building: boolean): void {
     const { player } = this.world;
     const { height, ratio } = this.stage;

@@ -13,13 +13,13 @@ export class StorageBehavior extends Behavior<StorageConfig> {
   override prompts(world: World): Prompt[] {
     return [{ id: 'open', enabled: true, run: () => world.events.emit('openStorage', { structure: this.owner }) }];
   }
-  /** Ripone un attrezzo del giocatore; falso se non c'è posto. */
+  /** Stows one of the player's tools; false if there is no room. */
   stow(world: World, gear: Gear): boolean {
     if (this.gears.length >= this.config.gears || !world.player.drop(gear)) return false;
     this.gears.push(gear);
     return true;
   }
-  /** Restituisce un attrezzo al giocatore; falso se ne ha già il massimo. */
+  /** Hands a tool back to the player; false if they already carry the maximum. */
   handBack(world: World, gear: Gear): boolean {
     const index = this.gears.indexOf(gear);
     if (index === -1 || world.crafting.gearRoom <= 0) return false;
@@ -28,7 +28,7 @@ export class StorageBehavior extends Behavior<StorageConfig> {
     return true;
   }
   override save(): SavedStorage { return { items: this.inventory.toJSON(), gears: this.gears.map((gear) => gear.toJSON()) }; }
-  /** Nelle partite salvate prima degli attrezzi riposti c'erano solo gli oggetti, senza involucro. */
+  /** In games saved before tools could be stowed there were only the items, without a wrapper. */
   override load(data: unknown): void {
     const { items, gears } = 'items' in (data as object) ? data as SavedStorage : { items: data as Record<string, number>, gears: [] };
     Object.entries(items).forEach(([id, qty]) => this.inventory.add(id, qty));

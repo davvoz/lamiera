@@ -15,7 +15,7 @@ function canvasTexture(draw: (ctx: CanvasRenderingContext2D, size: number) => vo
 const decalMaterial = (map: THREE.Texture, color: number, opacity: number): THREE.Material =>
   new THREE.MeshBasicMaterial({ map, color, opacity, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, fog: false });
 
-/** Macchie a terra: ombre di contatto sotto le cose e sangue che resta. */
+/** Stains on the ground: contact shadows under things and blood that stays. */
 export class Decals {
   private readonly contact: InstanceBatch;
   private readonly blood: InstanceBatch;

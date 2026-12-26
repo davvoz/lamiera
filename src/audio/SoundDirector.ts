@@ -7,7 +7,7 @@ import { RadioMusic, Strummer } from './RadioMusic';
 
 const HEARING = 20;
 
-/** Dà voce agli eventi del mondo, attenuati con la distanza. */
+/** Gives a voice to the events of the world, fading with distance. */
 export class SoundDirector {
   private readonly radio: RadioMusic;
   private readonly strummer: Strummer;

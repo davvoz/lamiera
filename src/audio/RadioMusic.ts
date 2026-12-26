@@ -5,7 +5,7 @@ const SCALE = [69, 72, 74, 76, 79, 81];
 const BEAT = 60 / 74;
 const hz = (midi: number): number => 440 * 2 ** ((midi - 69) / 12);
 
-/** Musica che la radio inventa da sola: giro lento, batteria morbida, una melodia che non si ripete. */
+/** Music the radio makes up by itself: slow progression, soft drums, a melody that never repeats. */
 export class RadioMusic {
   private next = 0;
   private beat = 0;
@@ -36,7 +36,7 @@ export class RadioMusic {
   }
 }
 
-/** Accordi pizzicati quando il giocatore suona la chitarra. */
+/** Plucked chords when the player plays the guitar. */
 export class Strummer {
   private timer = 0;
   private step = 0;

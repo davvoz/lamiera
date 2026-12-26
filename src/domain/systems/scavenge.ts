@@ -6,7 +6,7 @@ import type { World } from '../World';
 const DEBRIS: readonly (readonly [string, number])[] = [['branches', 5], ['scrapheap', 5], ['shrub', 3], ['trash', 3], ['tree', 2], ['crate', 1]];
 const COMMON_SPOILS = 'spoils';
 
-/** Il vento e i passanti portano roba nuova: il mondo non si esaurisce mai del tutto. */
+/** Wind and passers-by bring new stuff: the world never runs out completely. */
 export function scatterAtDawn(world: World): void {
   const { rng } = world;
   for (let i = 0; i < SCAVENGE.perDawn; i++) {
@@ -18,7 +18,7 @@ export function scatterAtDawn(world: World): void {
   }
 }
 
-/** Ciò che i caduti avevano addosso, dove sono caduti. Restituisce quanti mucchi ha posato. */
+/** What the fallen were carrying, where they fell. Returns how many piles it placed. */
 export function dropSpoils(world: World, fallen: readonly (Point & { kind: string })[]): number {
   let dropped = 0;
   fallen.forEach((f) => {
@@ -30,13 +30,13 @@ export function dropSpoils(world: World, fallen: readonly (Point & { kind: strin
   return dropped;
 }
 
-/** L'orda dopo calpesta ciò che nessuno ha raccolto. */
+/** The next horde tramples what nobody picked up. */
 export function clearSpoils(world: World): void {
   const piles = new Set([COMMON_SPOILS, ...Object.values(ZOMBIES).flatMap((z) => z.spoils ?? [])]);
   [...world.nodes.values()].filter((n) => piles.has(n.defId)).forEach((n) => world.removeNode(n));
 }
 
-/** La casella libera più vicina, entro pochi passi. */
+/** The nearest free tile, within a few steps. */
 function freeTile(world: World, p: Point): Point | null {
   const [cx, cy] = [Math.floor(p.x), Math.floor(p.y)];
   const r = SCAVENGE.spoilsReach;

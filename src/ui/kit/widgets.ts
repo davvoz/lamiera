@@ -4,7 +4,7 @@ import { itemName } from '../../i18n';
 import { C } from './theme';
 import type { Box, Ui } from './Ui';
 
-/** Fila di materiali richiesti: rosso ciò che manca. */
+/** Row of required materials: what is missing is in red. */
 export function costRow(ui: Ui, cost: Cost, stock: Stock, x: number, y: number, size = 40): void {
   Object.entries(cost).forEach(([id, qty], i) => {
     const px = x + i * (size + 48);
@@ -15,7 +15,7 @@ export function costRow(ui: Ui, cost: Cost, stock: Stock, x: number, y: number, 
   });
 }
 
-/** Fila di materiali che si recuperano. */
+/** Row of materials that are recovered. */
 export function gainRow(ui: Ui, gain: Cost, x: number, y: number, size = 40): void {
   Object.entries(gain).forEach(([id, qty], i) => {
     const px = x + i * (size + 48);
@@ -24,7 +24,7 @@ export function gainRow(ui: Ui, gain: Cost, x: number, y: number, size = 40): vo
   });
 }
 
-/** Finestra centrale con titolo e chiusura. Restituisce l'area utile e se è stata chiusa. */
+/** Central window with title and close button. Returns the usable area and whether it was closed. */
 export function dialog(ui: Ui, w: number, h: number, title: string, closeLabel = '×'): { area: Box; closed: boolean } {
   ui.rect({ x: 0, y: 0, w: ui.w, h: ui.h }, '#0d0907', 0, 0.5);
   ui.block({ x: 0, y: 0, w: ui.w, h: ui.h });

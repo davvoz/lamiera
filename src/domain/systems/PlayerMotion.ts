@@ -39,7 +39,7 @@ export class PlayerMotion {
     this.turn(player, goal, dt);
   }
 
-  /** Direzione voluta, lunga 1 o 0; durante la schivata è quella della partenza. */
+  /** Desired direction, of length 1 or 0; during a dodge it is the starting one. */
   private heading(player: Player): Point {
     if (player.dodge > 0) return { x: Math.cos(player.dodgeAngle), y: Math.sin(player.dodgeAngle) };
     const { moveX, moveY } = player.intent;
@@ -47,7 +47,7 @@ export class PlayerMotion {
     return length > 0.1 ? { x: moveX / length, y: moveY / length } : { x: 0, y: 0 };
   }
 
-  /** Guarda dove cammina; si volta verso il bersaglio solo per colpire. */
+  /** Looks where it walks; turns towards the target only to strike. */
   private turn(player: Player, goal: Point, dt: number): void {
     if (player.dodge <= 0 && player.aiming) player.facing = turnTowards(player.facing, player.aimAngle, PLAYER.turn.aiming * dt);
     else if (goal.x !== 0 || goal.y !== 0) player.facing = turnTowards(player.facing, Math.atan2(goal.y, goal.x), PLAYER.turn.walking * dt);

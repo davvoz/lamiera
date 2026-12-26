@@ -8,7 +8,7 @@ import { ActivityBehavior, AuraBehavior, BedBehavior, DoorBehavior, LightBehavio
 
 type Factories = { [K in BehaviorConfig['kind']]: new (owner: Structure, config: Extract<BehaviorConfig, { kind: K }>) => Behavior };
 
-/** Unico punto in cui un `kind` della configurazione diventa una classe. */
+/** The only place where a `kind` from the configuration becomes a class. */
 const FACTORIES: Factories = {
   storage: StorageBehavior, station: StationBehavior, door: DoorBehavior, light: LightBehavior, aura: AuraBehavior, lure: LureBehavior, receiver: ReceiverBehavior,
   activity: ActivityBehavior, bed: BedBehavior, burner: BurnerBehavior, generator: GeneratorBehavior, battery: BatteryBehavior, pole: PoleBehavior,

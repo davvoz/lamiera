@@ -9,30 +9,30 @@ export type Bones = Record<Bone, THREE.Object3D>;
 
 export interface Pose {
   x: number; z: number; facing: number; scale: number;
-  /** Fase del passo in radianti e velocità in metri al secondo. */
+  /** Step phase in radians and speed in meters per second. */
   phase: number; speed: number; time: number;
   gait: Gait;
   arms: 'melee' | 'aim' | 'reach';
-  /** Avanzamento dell'attacco, 0..1; 1 = fermo. */
+  /** Progress of the attack, 0..1; 1 = still. */
   action: number;
-  /** Asimmetria dell'individuo, tra -1 e 1. */
+  /** Asymmetry of the individual, between -1 and 1. */
   crooked: number;
-  /** Numero del colpo in corso: i fendenti si alternano. */
+  /** Number of the current strike: the swings alternate. */
   blow?: number;
-  /** Arma da tiro abbassata (0) o puntata (1). */
+  /** Ranged weapon lowered (0) or aimed (1). */
   ready?: number;
-  /** Colpo appena subito, da 1 a 0. */
+  /** Hit just taken, from 1 to 0. */
   flinch?: number;
   mode?: 'sit' | 'lie' | 'dodge' | 'work';
-  /** Secondi dalla morte e modo di cadere. */
+  /** Seconds since death and way of falling. */
   fall?: number; fallStyle?: number;
 }
 
-/** Uno scheletro solo: prende le misure di un corpo, si mette in posa e viene copiato nella tabella del suo gruppo. */
+/** A single skeleton: it takes the measures of a body, strikes a pose and is copied into the table of its group. */
 export class Skeleton {
   readonly root = new THREE.Object3D();
   readonly bones = Object.fromEntries(BONES.map((name) => [name, new THREE.Object3D()])) as Bones;
-  /** Dove sta ciò che si impugna. */
+  /** Where the held item sits. */
   readonly weapon = new THREE.Object3D();
   build: Build = HUMAN;
 
@@ -69,7 +69,7 @@ export class Skeleton {
     root.updateMatrixWorld(true);
   }
 
-  /** Busto e testa: respiro, peso che si sposta da fermi, torsione opposta alle gambe mentre si cammina. */
+  /** Torso and head: breathing, weight shifting when still, twist opposite to the legs when walking. */
   private stand({ gait, time, crooked, phase, flinch = 0 }: Pose, amount: number): void {
     const { hips, spine, chest, head, jaw, tail } = this.bones;
     const step = Math.sin(phase);
@@ -80,7 +80,7 @@ export class Skeleton {
     hips.rotation.set(0, step * gait.twist * 0.6 * amount, shift * 0.02 + Math.cos(phase) * gait.sway * 0.45 * amount + crooked * 0.05);
     spine.rotation.set(gait.lean * (0.45 + 0.55 * amount) + gait.hunch * 0.35 - flinch * 0.35, -step * gait.twist * 0.7 * amount, -hips.rotation.z * 0.7 - crooked * 0.07);
     chest.rotation.set(gait.hunch * 0.65 + breath * 0.016 - flinch * 0.25, -step * gait.twist * 0.9 * amount + flinch * crooked * 0.5, -hips.rotation.z * 0.6 - crooked * 0.08);
-    // La testa resta rivolta avanti qualunque cosa faccia il busto.
+    // The head keeps facing forward whatever the torso does.
     const bend = spine.rotation.x + chest.rotation.x;
     const twist = hips.rotation.y + spine.rotation.y + chest.rotation.y;
     head.rotation.set(-bend * 0.8 + Math.abs(step) * 0.03 * amount + flinch * 0.5, -twist * 0.85 + Math.sin(time * 0.43) * 0.16 * still, crooked * 0.3 + Math.sin(time * 0.9) * gait.sway * 0.4);
@@ -88,7 +88,7 @@ export class Skeleton {
     tail.rotation.set(0.12 + amount * 0.5 + Math.sin(time * 6.1 + phase) * 0.1 * amount - bend * 0.4, 0, Math.sin(phase) * 0.12 * amount + Math.sin(time * 1.7) * 0.05);
   }
 
-  /** Gambe con appoggio tallone-punta; il bacino sta all'altezza che permette alla gamba più tesa di toccare terra. */
+  /** Legs with heel-to-toe contact; the pelvis sits at the height that lets the straighter leg touch the ground. */
   private walk({ gait, phase, crooked }: Pose, amount: number): void {
     const { hips, skirt, thighL, thighR } = this.bones;
     const left = this.leg(1, gait, phase, amount, 1);
@@ -111,6 +111,6 @@ export class Skeleton {
     return this.build.thigh * Math.cos(hip) + this.build.shin * Math.cos(hip + knee);
   }
 
-  /** Altezza del bacino di chi sta in piedi. */
+  /** Pelvis height of someone standing. */
   get height(): number { return hipHeight(this.build); }
 }

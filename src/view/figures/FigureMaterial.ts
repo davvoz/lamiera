@@ -3,10 +3,10 @@ import { RustMaterial } from '../core/rustMaterial';
 import { BONES } from './rig';
 import { DYES } from './Sculptor';
 
-/** Ogni riga della tabella è un individuo: tre colonne per osso, poi lo stato, poi i suoi colori. */
+/** Each row of the table is an individual: three columns per bone, then the state, then its colors. */
 export const ROW = { state: BONES.length * 3, dyes: BONES.length * 3 + 1, width: BONES.length * 3 + 1 + DYES.length } as const;
 
-/** Muove ogni vertice con le sue due ossa, lette dalla tabella dell'individuo. */
+/** Moves each vertex with its two bones, read from the individual's table. */
 const SKIN = /* glsl */ `
 attribute vec4 aBind;
 uniform sampler2D uTable;
@@ -21,9 +21,9 @@ mat4 posedBone() {
 }
 `;
 
-/** Alla distanza di gioco la trama non si vede: disegnarla fa solo sfarfallare. */
+/** At game distance the texture cannot be seen: drawing it only causes shimmering. */
 const WEAVE = 'float weave = 0.5;';
-/** Polvere chiara su ciò che guarda in alto. */
+/** Pale dust on whatever faces upwards. */
 const DUST = /* glsl */ `
 diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.30, 0.235, 0.16), smoothstep(0.35, 0.75, texture2D(uGrunge, vGrain * 0.8 + 0.5).r) * (0.1 + 0.28 * upward * upward) * wearNow * step(vMat.z, 0.01));
 `;
@@ -33,7 +33,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.11, 0.008, 0.006), vec3(0.2,
 surfRough = mix(surfRough, 0.32, splash);
 `;
 
-/** Un filo di cielo sui contorni: stacca le figure dal terreno, di giorno e di notte. */
+/** A thread of sky on the outlines: it separates the figures from the ground, day and night. */
 const RIM = /* glsl */ `
 #if NUM_HEMI_LIGHTS > 0
   float grazing = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 2.2);
@@ -41,7 +41,7 @@ const RIM = /* glsl */ `
 #endif
 #include <opaque_fragment>`;
 
-/** Il materiale del mondo, su corpi che si piegano. Uno per modello: la tabella degli individui è sua. */
+/** The material of the world, on bodies that bend. One per model: the table of individuals is its own. */
 export class FigureMaterial extends RustMaterial {
   constructor(private readonly table: { value: THREE.Texture | null }) {
     super();
@@ -66,7 +66,7 @@ export class FigureMaterial extends RustMaterial {
   override customProgramCacheKey(): string { return 'figure'; }
 }
 
-/** La stessa deformazione, per la mappa delle ombre. */
+/** The same deformation, for the shadow map. */
 export function figureShadow(table: { value: THREE.Texture | null }): THREE.MeshDepthMaterial {
   const material = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
   material.onBeforeCompile = (shader): void => {

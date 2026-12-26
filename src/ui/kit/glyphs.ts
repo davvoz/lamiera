@@ -11,7 +11,7 @@ const disc = (c: CanvasRenderingContext2D, x: number, y: number, r: number): voi
   c.fill();
 };
 
-/** Simboli vettoriali in un riquadro da -10 a 10. */
+/** Vector symbols in a box from -10 to 10. */
 export const GLYPHS = {
   health: (c) => {
     c.beginPath();
@@ -202,7 +202,7 @@ export const GLYPHS = {
 export type Glyph = keyof typeof GLYPHS;
 
 const cache = new Map<string, HTMLCanvasElement>();
-/** Simbolo colorato pronto da incollare: le parti scavate non bucano ciò che sta dietro. */
+/** Colored symbol ready to paste: the carved parts do not punch through what is behind. */
 export function glyphImage(id: Glyph, color: string): HTMLCanvasElement {
   const key = id + color;
   const known = cache.get(key);

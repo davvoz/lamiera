@@ -14,7 +14,7 @@ export class Crafting {
   readonly queue: Job[] = [];
   constructor(private readonly world: World) {}
 
-  /** Zaino più casse vicine. */
+  /** Bag plus nearby crates. */
   stock(): Stock {
     const { player, structures } = this.world;
     const crates = [...structures.values()].filter((s) => distToRect(player, s.rect) < PLAYER.storageRange).map((s) => s.find(StorageBehavior)?.inventory);
@@ -42,7 +42,7 @@ export class Crafting {
     return true;
   }
 
-  /** Posti liberi per attrezzi, contando quelli in lavorazione. */
+  /** Free tool slots, counting those being made. */
   get gearRoom(): number { return MAX_GEARS - this.world.player.gears.length - this.queue.filter((j) => j.id === 'gear').length; }
 
   canAssemble(parts: readonly string[]): boolean {

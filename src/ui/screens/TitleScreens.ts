@@ -29,7 +29,7 @@ const CARD = { x: 110, y: 396, w: 470, h: 64, gap: 8 } as const;
 export class TitleScreen implements Screen {
   readonly pauses = true;
   readonly modal = true;
-  /** La partita di cui si è chiesta la cancellazione, in attesa del secondo clic. */
+  /** The game whose deletion was requested, waiting for the second click. */
   private erasing: number | null = null;
   draw(ui: Ui, game: GameContext): void {
     veil(ui, ui.w * 0.62);

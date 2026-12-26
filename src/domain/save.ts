@@ -17,13 +17,13 @@ export interface SaveData {
   nodes: [string, number, number, number, number, number, Record<string, number>][];
   zombies: [string, number, number, number, number][];
   objective: [number, number];
-  /** Assente nelle partite salvate prima delle orde annunciate. */
+  /** Absent in games saved before announced hordes. */
   horde?: { plan: HordePlan | null; active: boolean };
-  /** Assente nelle partite salvate prima del resoconto della notte. */
+  /** Absent in games saved before the night report. */
   night?: NightState;
-  /** Assente nelle partite salvate prima della mappa. */
+  /** Absent in games saved before the map. */
   markers?: SavedMarker[];
-  /** Assente nelle partite salvate prima dei checkpoint. */
+  /** Absent in games saved before checkpoints. */
   checkpointDue?: boolean;
 }
 
@@ -71,7 +71,7 @@ export function deserialize(data: SaveData): World {
     Object.assign(node.given, given);
   });
   world.zombies = data.zombies.map(([kind, x, y, hp, horde]) => Object.assign(new Zombie(world.nextId(), kind, x, y, horde === 1, world.rng.next()), { hp }));
-  // Un'orda salvata a metà riprende con le ondate che mancavano.
+  // A horde saved halfway resumes with the waves that were missing.
   world.horde.plan = structuredClone(data.horde?.plan ?? null);
   world.horde.active = data.horde?.active === true || world.zombies.some((z) => z.horde);
   if (data.night) world.night.load(data.night);

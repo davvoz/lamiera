@@ -9,13 +9,13 @@ import { costRow, dialog } from '../kit/widgets';
 
 const ROWS = 4;
 const ROW = 50;
-/** Si apre da sola: per un attimo ignora i clic che erano diretti al gioco. */
+/** It opens by itself: for a moment it ignores clicks that were meant for the game. */
 const ARM_SECONDS = 0.45;
 const BAD_NIGHT = 5;
 
 interface Column { readonly title: string; readonly color: string; readonly tally: Readonly<Record<string, number>>; readonly empty: string }
 
-/** Il mattino dopo: com'è andata, cosa ha retto e quanto costa rimettere tutto a posto. */
+/** The morning after: how it went, what held and how much it costs to put everything right. */
 export class NightReportScreen implements Screen {
   readonly pauses = true;
   readonly modal = true;
@@ -70,7 +70,7 @@ export class NightReportScreen implements Screen {
     ui.text(spoils > 0 ? fill(text.report.spoils, { n: spoils }) : text.report.noSpoils, x + 356, y + 1, { size: 19, max: 600 });
   }
 
-  /** Vero quando si è scelto di tornare al lavoro. */
+  /** True when the choice was to go back to work. */
   private drawRepairs(ui: Ui, game: GameContext, box: Box): boolean {
     const { maintenance, crafting } = game.world;
     const { targets, cost } = maintenance.estimate();

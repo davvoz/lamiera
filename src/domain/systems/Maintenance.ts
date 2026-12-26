@@ -5,26 +5,26 @@ import type { World } from '../World';
 
 export type MendProblem = 'hammer' | 'horde' | 'intact' | 'cost';
 export interface MendRefusal { readonly problem: MendProblem }
-/** Cosa si rimette a posto, quanto costa e quanto resta rotto. */
+/** What gets fixed, how much it costs and how much stays broken. */
 export interface MendPlan { readonly targets: Structure[]; readonly cost: Cost; readonly left: number }
 
 const wholeUnits = (owed: Cost): Cost => Object.fromEntries(Object.entries(owed).map(([id, qty]) => [id, Math.ceil(qty - 1e-6)]));
 
-/** Ripara tutto il rifugio in un colpo, pagando i materiali come a mano ma senza arrotondare a ogni graffio. */
+/** Repairs the whole shelter in one go, paying for materials as by hand but without rounding up at every scratch. */
 export class Maintenance {
   constructor(private readonly world: World) {}
 
-  /** Ciò che ha costruito, ovunque sia; le rovine nascono rotte e si riparano solo a mano. Prima muri e difese, poi il più malconcio. */
+  /** What the player built, wherever it is; ruins are born broken and are repaired only by hand. Walls and defenses first, then the most battered. */
   damaged(): Structure[] {
     const vital = (s: Structure): number => Number(s.def.seals === true || s.def.cat === 'defense');
     const health = (s: Structure): number => s.hp / s.def.hp;
     return [...this.world.structures.values()].filter((s) => s.hp < s.def.hp && !s.wild).sort((a, b) => vital(b) - vital(a) || health(a) - health(b));
   }
 
-  /** Il conto per riparare tutto, che i materiali ci siano o no. */
+  /** The bill for repairing everything, whether the materials are there or not. */
   estimate(): MendPlan { return this.plan(() => true); }
 
-  /** Aggiunge un pezzo alla volta finché il conto totale si può pagare; ciò che costa troppo si salta. */
+  /** Adds one piece at a time as long as the total bill can be paid; whatever costs too much is skipped. */
   private plan(affords: (cost: Cost) => boolean): MendPlan {
     const damaged = this.damaged();
     let owed: Cost = {};
@@ -45,7 +45,7 @@ export class Maintenance {
     return this.damaged().length === 0 ? 'intact' : null;
   }
 
-  /** Ripara quanto i materiali permettono. */
+  /** Repairs as much as the materials allow. */
   mendAll(): MendPlan | MendRefusal {
     const problem = this.problem();
     if (problem) return { problem };

@@ -3,7 +3,7 @@ import type { GearStats, VitalId } from './types';
 export const WORLD = { size: 96, border: 3 } as const;
 
 export const TIME = {
-  /** Secondi reali per un giorno di gioco. */
+  /** Real seconds in one game day. */
   daySeconds: 600,
   startHour: 8,
   dawn: 5.5,
@@ -14,7 +14,7 @@ export const TIME = {
 export const VITALS = {
   max: 100,
   start: { health: 100, hunger: 82, thirst: 78, energy: 90, morale: 65 } as Record<VitalId, number>,
-  /** Perdita al secondo. */
+  /** Loss per second. */
   drain: { hunger: 0.085, thirst: 0.12, energy: 0.085, morale: 0.07 },
   sprintEnergy: 0.35,
   starvingDamage: 0.7,
@@ -26,10 +26,10 @@ export const MORALE = {
   darkness: 0.05,
   rainOutside: 0.05,
   shelterFactor: 0.45,
-  /** Quanto la bellezza attorno rallenta la noia. */
+  /** How much the beauty around slows boredom. */
   beautyFactor: 0.02,
   beautyRadius: 6,
-  /** Ogni svago ripetuto rende meno, poi la voglia torna. */
+  /** Each repeated pastime yields less, then the desire comes back. */
   noveltyLoss: 0.4,
   noveltyPerDay: 0.55,
   noveltyFloor: 0.12,
@@ -45,15 +45,15 @@ export const MORALE = {
 export const PLAYER = {
   radius: 0.28, speed: 3.5, sprint: 1.6, reach: 2.1, carry: 90, overweightFactor: 0.55,
   craftRange: 3.2, storageRange: 9, buildRange: 9, hurtShake: 0.5, footstepNoise: 2.5, sprintNoise: 6,
-  /** Giro del corpo in rad/s, e per quanto si resta rivolti al bersaglio dopo un colpo. */
+  /** Body turning speed in rad/s, and how long it keeps facing the target after a strike. */
   turn: { walking: 13, aiming: 32, guardSeconds: 0.45 },
   dodge: { speed: 9, seconds: 0.24, cooldown: 0.9, energy: 1.5 },
 } as const;
 
-/** Ordini col mouse, in caselle e secondi: `...From` è dove ci si ferma, `...Reach` da dove si comincia davvero. */
+/** Mouse orders, in tiles and seconds: `...From` is where you stop, `...Reach` is from where the action really starts. */
 export const ORDERS = {
   arrive: 0.12, passBy: 0.25, useFrom: 1.2, harvestFrom: 0.71, harvestReach: 0.85, shootFrom: 9, closeUp: 1.5, nextFoe: 1.5,
-  /** Ogni quanto si rifà la strada; prima, se la meta si è spostata più di `drift`. */
+  /** How often the route is recomputed; sooner if the destination has moved by more than `drift`. */
   replan: 0.4, retarget: 0.12, drift: 0.3,
 } as const;
 
@@ -72,19 +72,19 @@ export const SAVE = { version: 1, slots: 3, suspendEvery: 10 } as const;
 export const HORDES = {
   firstNight: 2, every: 2, hour: 22,
   strays: 4, strayGrowth: 1,
-  /** Apertura del fronte in radianti e distanza a cui compaiono. */
+  /** Width of the front in radians and distance at which they appear. */
   front: 0.45, distance: [24, 32],
   base: 12, growth: 1.35, max: 70, pulses: 3, pulseGap: 16,
   dayWanderers: 11,
-  /** Quota dei caduti che lascia un mucchio da raccogliere, e quanti al massimo. */
+  /** Share of the fallen that leaves a pile to pick up, and the maximum number of piles. */
   spoils: { share: 0.25, max: 18 },
-  /** [tipo, prima notte in cui compare, peso] */
+  /** [type, first night it appears, weight] */
   mix: [['walker', 1, 10], ['runner', 2, 4], ['screamer', 4, 1], ['brute', 4, 1.4], ['saboteur', 6, 1.6], ['bloated', 8, 1.6]] as readonly (readonly [string, number, number])[],
 } as const;
 
 export const WEATHER = {
-  /** Nella nebbia zombie e torrette vedono solo questa quota della loro portata. */
+  /** In the fog zombies and turrets see only this share of their range. */
   fogSight: 0.6,
-  /** [stato, peso, durata minima, massima in ore di gioco] */
+  /** [state, weight, minimum duration, maximum, in game hours] */
   states: [['clear', 6, 5, 10], ['rain', 3, 2, 5], ['fog', 2, 2, 4]] as readonly (readonly ['clear' | 'rain' | 'fog', number, number, number])[],
 } as const;

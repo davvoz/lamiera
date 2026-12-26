@@ -1,4 +1,4 @@
-/** Generatore deterministico (mulberry32): stesso seme, stesso mondo. */
+/** Deterministic generator (mulberry32): same seed, same world. */
 export class Rng {
   private state: number;
   constructor(seed: number) { this.state = seed >>> 0; }

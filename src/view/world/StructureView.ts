@@ -13,11 +13,11 @@ import { RustMaterial } from '../core/rustMaterial';
 import { HALF } from './structureParts';
 
 interface Pose { x: number; y: number; z: number; turn: number; glow: number; damage: number; flash: number; tilt: number }
-/** Scostamento dalla posa della struttura. */
+/** Offset from the pose of the structure. */
 interface Offset { dx?: number; dy?: number; dz?: number; turn?: number; roll?: number; scale?: number; batch?: BatchSet }
 type Painter = (s: Structure, pose: Pose) => void;
 
-/** Disegna ogni struttura visibile. I casi animati sono pittori registrati per nome. */
+/** Draws every visible structure. The animated cases are painters registered by name. */
 export class StructureView {
   private readonly solid: BatchSet;
   private readonly roof: BatchSet;
@@ -128,7 +128,7 @@ export class StructureView {
     },
   };
 
-  /** Posa un modello in coordinate locali della struttura; senza indicazioni sta al centro, all'altezza della posa. */
+  /** Places a model in the structure's local coordinates; unless told otherwise it is centered, at the height of the pose. */
   private put(id: string, pose: Pose, { dx = 0, dy = pose.y, dz = 0, turn = 0, roll = 0, scale = 1, batch = this.solid }: Offset = {}): void {
     this.quaternion.setFromEuler(this.spin.set(pose.tilt, pose.turn, pose.tilt * 0.6));
     this.matrix.compose(ORIGIN.set(pose.x, 0, pose.z), this.quaternion, ONE);

@@ -2,7 +2,7 @@ import type { BlueprintDef, PartDef } from './types';
 
 const ZERO = { damage: 0, speed: 1, reach: 0, knockback: 0, durability: 0, chop: 0, smash: 0, salvage: 0, build: 0, burn: 0, shock: 0, noise: 0, pellets: 0, spread: 0, velocity: 0 };
 
-/** Un oggetto si inventa scegliendo un pezzo per ogni innesto: le statistiche sono la somma dei pezzi. */
+/** An object is invented by choosing one part per slot: its stats are the sum of the parts. */
 export const BLUEPRINTS: Readonly<Record<'melee' | 'ranged', BlueprintDef>> = {
   melee: { slots: ['head', 'handle', 'mod'], base: { ...ZERO, damage: 4, speed: 1.9, reach: 1.1, knockback: 1, durability: 20, chop: 3, smash: 3, salvage: 3, noise: 4 } },
   ranged: { slots: ['core', 'stock', 'mod'], base: { ...ZERO, durability: 60, knockback: 1, pellets: 1, spread: 0.05, velocity: 20 } },

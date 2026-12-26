@@ -13,13 +13,13 @@ const isWall = (defId: string): boolean => STRUCTURES[defId].joins === true && !
 const wallParts = (defId: string, sides: readonly number[]): ModelPart[] =>
   [{ id: `s:${defId}.post`, x: 0, y: 0, turn: 0 }, ...sides.map((side) => ({ id: `s:${defId}.arm`, x: 0, y: 0, turn: side * HALF }))];
 
-/** Le parti di modello che compongono una struttura ferma, per anteprime e icone. */
+/** The model parts that make up a still structure, for previews and icons. */
 export function staticParts(defId: string): ModelPart[] {
   if (isWall(defId)) return wallParts(defId, [0, 2]);
   return (PARTS[defId] ?? [defId]).map((id) => ({ id: `s:${id}`, x: id.endsWith('leaf') ? -0.4 : 0, y: HEAD_HEIGHT[id] ?? (STRUCTURES[defId].layer === 'roof' ? BUILDING.roofHeight : 0), turn: 0 }));
 }
 
-/** Le stesse parti come appaiono davvero nel mondo, e il giro di tutto l'insieme. */
+/** The same parts as they really appear in the world, and the turn of the whole set. */
 export function placedParts(world: World, s: Structure): { parts: ModelPart[]; turn: number } {
   if (isWall(s.defId)) return { parts: wallParts(s.defId, wallSides(world, s)), turn: 0 };
   return { parts: staticParts(s.defId), turn: (s.def.panel ? panelTurn(world, s) : s.rot) * HALF };

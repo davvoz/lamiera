@@ -1,14 +1,14 @@
 import type { HordeKindDef } from './types';
 
-/** Carattere di ogni notte. Lo stesso non capita mai due volte di fila. */
+/** The character of each night. The same one never comes twice in a row. */
 export const HORDE_KINDS: Readonly<Record<string, HordeKindDef>> = {
   normal: { from: 2, weight: 4, size: 1, sides: 1 },
-  /** Meno, ma tutti veloci. */
+  /** Fewer, but all fast. */
   swift: { from: 4, weight: 3, size: 0.7, sides: 1, mix: [['runner', 1]] },
-  /** Le torrette vedono poco: contano muri, trappole e luci. */
+  /** Turrets see little: walls, traps and lights matter. */
   fog: { from: 4, weight: 3, size: 1, sides: 1, weather: { state: 'fog', hours: 7 } },
-  /** Da due lati opposti. */
+  /** From two opposite sides. */
   pincer: { from: 6, weight: 3, size: 1.1, sides: 2 },
-  /** Pochi, con un bestione corazzato nell'ultima ondata. */
+  /** Few, with an armored giant in the last wave. */
   colossus: { from: 10, weight: 3, size: 0.7, sides: 1, boss: 'colossus' },
 };

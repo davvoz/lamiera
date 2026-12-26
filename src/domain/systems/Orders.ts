@@ -8,7 +8,7 @@ import type { World } from '../World';
 import { canShoot, findRoute, type Route, routeTo } from './route';
 
 export type Thing = ResourceNode | Structure;
-/** `run`: ci va di corsa. */
+/** `run`: goes there at a run. */
 export type Order = { readonly run: boolean } & (
   | { readonly kind: 'walk'; readonly target: Point }
   | { readonly kind: 'use'; readonly target: Thing }
@@ -19,25 +19,25 @@ export type Order = { readonly run: boolean } & (
 const NOWHERE: Route = { steps: [], arrives: true };
 
 /**
- * Esegue ciò che il giocatore ha ordinato con un clic: va da solo sul posto e fa quel che c'è da fare.
- * Scrive le stesse intenzioni dei tasti, quindi movimento e combattimento non sanno chi comanda.
+ * Carries out what the player ordered with a click: goes to the spot by itself and does what there is to do.
+ * Writes the same intentions as the keys, so movement and combat do not know who is in command.
  */
 export class Orders {
   current: Order | null = null;
   private route = NOWHERE;
-  /** Secondi dall'ultimo calcolo della strada, e dov'era allora la meta. */
+  /** Seconds since the route was last computed, and where the destination was then. */
   private age = Infinity;
   private planned: Point = { x: 0, y: 0 };
 
   constructor(private readonly world: World) {}
 
   walk(target: Point, run = false): void {
-    // Col pulsante tenuto la meta segue il cursore: la strada già trovata vale finché non la si ricalcola.
+    // With the button held the destination follows the cursor: the route already found stands until it is recomputed.
     if (this.current?.kind === 'walk') this.current = { kind: 'walk', target, run };
     else this.begin({ kind: 'walk', target, run });
   }
 
-  /** Usa, perquisisce, raccoglie o abbatte: ciò che ha senso con questa cosa. Falso se non c'è niente da farci. */
+  /** Uses, searches, picks up or brings down: whatever makes sense with this thing. False if there is nothing to do with it. */
   use(target: Thing, run = false): boolean {
     if (this.world.interaction.promptsOf(target).length > 0) this.begin({ kind: 'use', target, run });
     else if (target instanceof ResourceNode) this.harvest(target, run);
@@ -75,7 +75,7 @@ export class Orders {
     this.age = Infinity;
   }
 
-  /** Con un'arma da tiro non si abbatte un albero: si passa all'attrezzo più adatto, o alle mani. */
+  /** You do not fell a tree with a firearm: it switches to the most suitable tool, or to bare hands. */
   private harvest(target: ResourceNode, run: boolean): void {
     const { player } = this.world;
     if (player.gear?.blueprint === 'ranged') {
@@ -123,7 +123,7 @@ export class Orders {
     else this.goNear({ x: target.x, y: target.y, w: 0, h: 0 }, covered ? ORDERS.closeUp : range - 0.15);
   }
 
-  /** Caduto il bersaglio si passa a chi è già addosso, senza rincorrere i lontani. */
+  /** Once the target has fallen it moves on to whoever is already close, without chasing the distant ones. */
   private attackNext(range: number, ranged: boolean): void {
     const { world, world: { player } } = this;
     const run = this.current?.run ?? false;
@@ -147,12 +147,12 @@ export class Orders {
     this.world.events.emit('unreachable', {});
   }
 
-  /** Un passo verso la meta. Falso quando la strada è finita. */
+  /** One step towards the destination. False when the route is over. */
   private approach(goal: Point, plan: () => Route): boolean {
     const moved = dist(goal, this.planned) > ORDERS.drift && this.age > ORDERS.retarget;
     if (moved || this.age > ORDERS.replan) this.replan(goal, plan);
     if (this.nextStep()) return true;
-    // Forse la strada portava dove la meta era prima.
+    // Perhaps the route led to where the destination was before.
     this.replan(goal, plan);
     return this.nextStep();
   }
@@ -178,10 +178,10 @@ export class Orders {
   }
 }
 
-/** Lontano quanto si vede bene, ma mai oltre dove il colpo si spegne. */
+/** As far as one can see well, but never beyond where the shot dies out. */
 const shootRange = (gear: Gear): number => Math.min(ORDERS.shootFrom, gear.stats.velocity * 0.8);
 
-/** Il punto della cosa più vicino al giocatore, appena all'interno del bordo. */
+/** The point of the thing nearest to the player, just inside its edge. */
 function edgeTowards(from: Point, { x, y, w, h }: Rect): Point {
   const inset = PLAYER.radius;
   return { x: clamp(from.x, x + inset, x + w - inset), y: clamp(from.y, y + inset, y + h - inset) };

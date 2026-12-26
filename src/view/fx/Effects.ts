@@ -20,12 +20,12 @@ const IMPACTS: Record<ImpactKind, { chips: Spray; light?: Spray }> = {
   ground: { chips: { count: 5, color: 0x6b5138, size: 0.12, life: 0.5, speed: 1, up: 1, gravity: 5 } },
 };
 
-/** Oltre questa distanza le scintille di una riparazione generale non si vedrebbero. */
+/** Beyond this distance the sparks of a general repair would not be seen. */
 const WELD_SIGHT = 18;
-/** Altezza della canna quando il sopravvissuto imbraccia un'arma. */
+/** Height of the barrel when the survivor shoulders a weapon. */
 const HERO_AIM = 1.38;
 
-/** Traduce gli eventi del mondo in particelle, lampi, macchie e scosse. */
+/** Translates the events of the world into particles, flashes, stains and shakes. */
 export class Effects {
   private readonly light: Particles;
   private readonly matter: Particles;
@@ -75,7 +75,7 @@ export class Effects {
     if (light) this.light.emit(x, y, z, { ...light, angle: angle + Math.PI, cone: 2.4 });
   }
 
-  /** Scintille di chi ripara. */
+  /** Sparks of someone repairing. */
   private weld(s: Structure, count: number): void {
     this.light.emit(s.x, 0.9, s.y, { count, color: 0xffb050, size: 0.06, life: 0.5, speed: 2.4, up: 2.4, gravity: 8, spread: 0.6 });
   }
@@ -103,7 +103,7 @@ export class Effects {
     for (let i = 0; i < 3; i++) this.decals.stain(x, y, 2.4);
   }
 
-  /** Un gonfio che scoppia: gas verdastro, brandelli e una pozza. */
+  /** A bursting bloater: greenish gas, shreds and a puddle. */
   private splatter(x: number, y: number): void {
     this.lamps.burst(x, 1.2, y, 60, 0xb6e05a);
     this.camera.shake(0.7);
@@ -128,7 +128,7 @@ export class Effects {
     this.light.emit(x, y, z, { count: 1, color: 0xffc45a, size: size * 0.6, life: 0.32, speed: 0.1, up: 1.2, spread: 0.12, alpha: 0.7 });
   }
 
-  /** Fuochi, fumaioli e scarichi delle macchine accese. */
+  /** Fires, smokestacks and exhausts of running machines. */
   private smoulder(s: Structure): void { if (s.active) this.vents[s.defId]?.(s); }
 
   private readonly vents: Readonly<Record<string, (s: Structure) => void>> = {
@@ -154,7 +154,7 @@ export class Effects {
     this.matter.emit(x, y, z, { count: 1, color, size: 0.4, life: 2.6, speed: 0.25, up: 0.85, spread: 0.15, grow: 1.1, drag: 0.25, alpha });
   }
 
-  /** Polvere sospesa di giorno, lucciole di brace la notte. */
+  /** Dust floating by day, ember fireflies at night. */
   private ambient(): void {
     const { focus } = this.camera;
     const at = (): number => (Math.random() - 0.5) * 22;

@@ -5,7 +5,7 @@ import { P } from './palette';
 export type Draw = (m: ModelBuilder) => void;
 const H = 2;
 
-/** Braccio di muro: dal centro della casella verso +x, lungo mezza casella. */
+/** Wall arm: from the center of the tile towards +x, half a tile long. */
 const planks =
   (surface = P.plank): Draw =>
   (m) => {
@@ -103,7 +103,7 @@ function brickCourse(m: ModelBuilder, cx: number, width: number): void {
   if (m.rand(0, 1) > 0.4) m.box([width * 0.6, m.rand(0.08, 0.22), 0.2], [cx, 1.83, 0], P.brick, { bend: 0.02 });
 }
 
-/** Pannelli che occupano la casella intera, orientati come il muro in cui stanno. */
+/** Panels that take up the whole tile, oriented like the wall they stand in. */
 export const PANEL_MODELS: Readonly<Record<string, Draw>> = {
   loophole: (m) => {
     m.corrugated(1, 0.95, [0, 0, 0], P.rust);

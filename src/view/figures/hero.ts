@@ -8,13 +8,13 @@ const HALF = Math.PI / 2;
 export const HERO: Build = { ...HUMAN, shoulder: 0.215, neck: 0.35 };
 const HIPS = 0.92;
 
-/** Le falde davanti seguono le cosce, quella dietro il suo osso; in cintura stanno ferme. */
+/** The front flaps follow the thighs, the back one its own bone; at the waist they stay still. */
 function coatTail(x: number, y: number, z: number): Binding {
   const free = ramp(HIPS + 0.05, HIPS - 0.32, y);
   if (z < 0.02) return ['hips', 'skirt', free];
   return ['hips', x > 0 ? 'thighL' : 'thighR', free * 0.92];
 }
-/** Spacchi: davanti, sui fianchi e dietro, più larghi verso l'orlo. */
+/** Slits: at the front, on the hips and at the back, wider towards the hem. */
 const vents = (x: number, y: number, z: number): number => {
   const open = ramp(HIPS + 0.03, HIPS - 0.4, y);
   const front = z > 0 ? 0.03 + open * 0.05 - Math.abs(x) : -1;
@@ -32,7 +32,7 @@ function clothes(s: Sculptor): void {
     trunk(c, { limbs: 1, chest: 1.2, belly: 1.06 }, 0.022);
     for (const side of SIDES) {
       arm(c, side, HERO, 1.2, 0.013);
-      // Polsini risvoltati.
+      // Turned-up cuffs.
       c.on(limb('fore', side)).limb([0, -0.15, 0], [0, -0.2, 0], 0.05, 0.053);
     }
   });
@@ -40,7 +40,7 @@ function clothes(s: Sculptor): void {
     c.on('hips').flare([0, 0.07, 0], { top: 0.168, bottom: 0.27, height: 0.56, thick: 0.03, deep: 0.86, drape: 0.02 });
   });
   s.layer(T.coatDark, { cell: 0.017, blend: 0.03, relief: folds(0.004) }, (c) => {
-    // Bavero alzato e falda di tempesta sulle spalle.
+    // Raised collar and storm flap over the shoulders.
     c.on('chest').hoop([0, 0.285, -0.012], 0.105, 0.03, 0.95, { rx: 0.25 });
     for (const side of SIDES) c.ball([side * 0.1, 0.235, -0.03], [0.115, 0.055, 0.105], { rz: -side * 0.42 });
   });
@@ -50,7 +50,7 @@ function hood(s: Sculptor): void {
   s.layer(T.coatDark, { cell: 0.0145, blend: 0.05, crisp: 0.014, relief: folds(0.006, 0.9), soft: 0.04 }, (c) => {
     c.on('head').ball([0, 0.135, -0.018], [0.122, 0.135, 0.135]).ball([0, 0.2, -0.085], [0.07, 0.07, 0.08]).limb([0, 0.05, -0.06], [0, -0.03, -0.06], 0.1, 0.105);
     c.on('chest').ball([0, 0.29, -0.05], [0.13, 0.06, 0.1]);
-    // Orlo rinforzato attorno al viso.
+    // Reinforced hem around the face.
     c.on('head').hoop([0, 0.112, 0.082], 0.092, 0.017, 1.18, { rx: HALF - 0.1 });
     c.carve(() => { c.on('head').ball([0, 0.1, 0.125], [0.082, 0.102, 0.125]); });
   });
@@ -58,7 +58,7 @@ function hood(s: Sculptor): void {
     c.on('chest').hoop([0, 0.335, 0.012], 0.098, 0.036, 1.05, { rx: 0.22 }).hoop([0, 0.29, 0.02], 0.112, 0.034, 1.05, { rx: 0.34, rz: 0.12 });
     c.limb([0.06, 0.27, 0.12], [0.085, 0.1, 0.165], 0.036, 0.042, 0.5);
   });
-  // Il capo della sciarpa vola dietro la spalla.
+  // The end of the scarf flies behind the shoulder.
   s.layer(T.scarf, { cell: 0.017, relief: folds(0.006, 1.2), torn: (x, y, z) => 1.03 + noise(x * 40, z * 9, 2) * 0.03 - y, bind: (_x, y) => ['chest', 'tail', ramp(1.46, 1.36, y)] }, (c) => {
     c.on('tail').limb([0.13, 0.02, 0.02], [0.17, -0.42, -0.1], 0.036, 0.055, 0.42);
   });
@@ -94,7 +94,7 @@ function extremities(s: Sculptor): void {
 }
 
 function armour(s: Sculptor): void {
-  // Spallaccio ricavato da un cartello stradale: tre lame sovrapposte, legate con una cinghia.
+  // Pauldron made from a road sign: three overlapping blades, tied with a strap.
   s.layer(T.hazard, { cell: 0.0125, crisp: 0.004, blend: 0.006, soft: 0 }, (c) => {
     c.on('armR').slab([-0.05, 0.075, 0], [0.085, 0.013, 0.1], 0.011, { rz: 0.62 }).slab([-0.108, 0.0, 0], [0.013, 0.062, 0.106], 0.011, { rz: -0.16 }).slab([-0.104, -0.095, 0], [0.012, 0.058, 0.092], 0.011, { rz: 0.1 });
   });
@@ -123,12 +123,12 @@ function harness(s: Sculptor): void {
     m.box([0.075, 0.09, 0.05], [0.12, 0.01, 0.105], T.hide, { ry: 0.75, bevel: 0.014 });
     m.box([0.07, 0.03, 0.055], [0.12, 0.075, 0.106], T.hideDark, { ry: 0.75, bevel: 0.01 });
     m.box([0.07, 0.085, 0.05], [-0.125, 0.012, 0.1], T.pack, { ry: -0.8, bevel: 0.014 });
-    // Chiave inglese infilata nella cintura, dietro.
+    // Wrench tucked into the belt, at the back.
     m.cyl([0.012, 0.012, 0.2], [-0.14, -0.1, -0.075], T.steel, { rz: 0.12, seg: 8 });
     m.box([0.055, 0.045, 0.018], [-0.152, 0.09, -0.075], T.steel, { rz: 0.12 });
   });
   s.fix('chest', (m) => {
-    // Abbottonatura dello spolverino.
+    // Buttons of the duster coat.
     m.box([0.034, 0.3, 0.012], [0.012, -0.1, 0.138], T.coatDark, { bevel: 0.004, rx: 0.06 });
     for (let i = 0; i < 4; i++) m.cyl([0.009, 0.009, 0.008], [0.014, -0.075 + i * 0.07, 0.146 + i * 0.003], T.brass, { rx: HALF, seg: 8 });
     m.box([0.024, 0.032, 0.012], [0, 0.074, 0.17], T.brass, { bevel: 0.005 });
@@ -152,7 +152,7 @@ function backpack(s: Sculptor): void {
       m.box([0.022, 0.32, 0.012], [x * 0.75, -0.1, -0.306], T.hideDark, { bevel: 0.004 });
       m.box([0.03, 0.026, 0.012], [x * 0.75, 0.095, -0.314], T.brass, { bevel: 0.004 });
     }
-    // Gavetta, borraccia e corda appese di lato.
+    // Mess tin, canteen and rope hanging at the side.
     m.cyl([0.045, 0.045, 0.13], [0.205, -0.08, -0.2], T.steel, { seg: 14 });
     m.cyl([0.02, 0.026, 0.03], [0.205, 0.05, -0.2], T.dark, { seg: 10 });
     for (let i = 0; i < 3; i++) m.ring(0.058 - i * 0.004, 0.011, [-0.2 - i * 0.012, 0.0, -0.21], T.pack, { ry: HALF, seg: 16 });
@@ -160,7 +160,7 @@ function backpack(s: Sculptor): void {
   });
 }
 
-/** Il sopravvissuto: spolverino, cappuccio, maschera antigas e tutto ciò che possiede sulla schiena. */
+/** The survivor: duster coat, hood, gas mask and everything they own on their back. */
 export function sculptHero(s: Sculptor): void {
   s.layer(T.shirt, { cell: 0.0225 }, (c) => neck(c, HERO, 0.062));
   clothes(s);

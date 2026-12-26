@@ -16,13 +16,13 @@ import { HordePanel } from './HordePanel';
 
 interface Floater { x: number; y: number; text: string; color: string; icon: string | null; age: number }
 interface Notice { text: string; color: string; age: number; big: boolean }
-/** Altezza di una voce sopra l'oggetto vicino. */
+/** Height of an entry above the nearby object. */
 const ROW = 40;
-/** Metà larghezza, ai piedi dell'oggetto, della zona che porta alle voci. */
+/** Half width, at the foot of the object, of the area leading to the entries. */
 const FOOT = 40;
 const QUICK: readonly { vital: VitalId; key: string }[] = [{ vital: 'hunger', key: '7' }, { vital: 'thirst', key: '8' }, { vital: 'health', key: '9' }];
 
-/** Miglior oggetto da consumare per un bisogno, senza sprechi. */
+/** Best item to consume for a need, without waste. */
 export function bestFor(vital: VitalId, count: (id: string) => number, missing: number): string | null {
   const useful = Object.keys(ITEMS).filter((id) => count(id) > 0 && (ITEMS[id].use?.[vital] ?? 0) > 5);
   const waste = (id: string): number => Math.abs((ITEMS[id].use?.[vital] ?? 0) - missing) + ((ITEMS[id].use?.health ?? 0) < 0 ? 60 : 0);
@@ -35,7 +35,7 @@ export class Hud {
   private readonly hordePanel = new HordePanel();
   private readonly minimap = new Minimap();
   private readonly shown: Record<string, number> = { ...VITALS.start };
-  /** Le voci dell'oggetto vicino e il punto dello schermo in cui lui poggia a terra. */
+  /** The entries of the nearby object and the point of the screen where it rests on the ground. */
   private promptArea: { box: Box; foot: { x: number; y: number } } | null = null;
 
   gain(id: string, qty: number, x: number, y: number): void {
@@ -50,7 +50,7 @@ export class Hud {
     if (this.notices.some((n) => n.text === value && n.age < 2)) return;
     this.notices = [...this.notices.slice(-3), { text: value, color, age: 0, big }];
   }
-  /** Il mouse è sulle voci o sta andandoci: dall'oggetto in su la zona si allarga a imbuto fino a loro. */
+  /** The mouse is on the entries or on its way there: from the object upwards the area widens like a funnel up to them. */
   promptHovered(ui: Ui): boolean {
     if (!this.promptArea) return false;
     const { box, foot } = this.promptArea;
@@ -133,7 +133,7 @@ export class Hud {
     ui.text(String(index + 1), box.x + 9, box.y + 14, { size: 16, weight: 700, color: C.muted });
   }
 
-  /** Con l'orda addosso i pulsanti spariscono: un clic di mira non deve aprire un menu. Restano i tasti. */
+  /** With the horde close by the buttons disappear: an aiming click must not open a menu. The keys remain. */
   private drawMenu(ui: Ui, game: GameContext): void {
     if (game.world.horde.active) return;
     const entries: [Glyph, string, string, () => void][] = [
@@ -191,7 +191,7 @@ export class Hud {
     if (goal.count > 1) ui.text(`${Math.min(goal.count, objectives.progress)}/${goal.count}`, box.x + box.w - 26, box.y + 30, { size: 21, weight: 700, align: 'right' });
   }
 
-  /** Restituisce il bordo inferiore del pannello. */
+  /** Returns the bottom edge of the panel. */
   private drawSurroundings(ui: Ui, game: GameContext): number {
     const { noise, power, survival } = game.world;
     const nets = power.nets.filter((net) => net.consumers.length > 0 || net.produced > 0);
@@ -212,7 +212,7 @@ export class Hud {
     return box.y + box.h;
   }
 
-  /** Un anello a terra dove si sta andando, rosso su chi si attacca: il clic è stato capito. */
+  /** A ring on the ground where you are heading, red on whoever you attack: the click was understood. */
   private drawOrder(ui: Ui, game: GameContext): void {
     const { current } = game.world.orders;
     if (!current) return;
@@ -254,7 +254,7 @@ export class Hud {
     });
   }
 
-  /** Una voce: pulsante quando il mouse è libero, promemoria del tasto quando serve a combattere. */
+  /** An entry: a button when the mouse is free, a reminder of the key when it is needed for fighting. */
   private drawChoice(ui: Ui, row: Box, label: string, key: string, enabled: boolean, clickable: boolean): boolean {
     if (clickable) ui.block(row);
     const pressed = clickable && ui.cell(row, { enabled });
@@ -306,7 +306,7 @@ export class Hud {
   }
 }
 
-/** Effetto di ciò che si consuma, o a cosa serve ciò che si tiene. */
+/** Effect of what is consumed, or what a kept item is for. */
 export function describeUse(id: string): string {
   return text.itemNote[id] ?? Object.entries(ITEMS[id].use ?? {}).map(([vital, amount]) => `${text.vital[vital as VitalId]} ${amount > 0 ? '+' : ''}${amount}`).join('  ');
 }

@@ -25,7 +25,7 @@ function empty(): World {
 }
 const run = (world: World, seconds: number): void => { for (let t = 0; t < seconds; t += DT) world.step(DT); };
 const byName = (a: string, b: string): number => a.localeCompare(b);
-/** Il salvataggio come torna dal disco: testo e poi di nuovo oggetto. */
+/** The save as it comes back from disk: text and then an object again. */
 function stored(world: World): ReturnType<typeof serialize> {
   const written = JSON.stringify(serialize(world));
   return JSON.parse(written);
@@ -395,7 +395,7 @@ describe('orda', () => {
 describe('orde annunciate', () => {
   const plan = (day: number, seed: number, previous: string | null = null): HordePlan => planHorde({ day, size: 30, previous, open: SIDES }, new Rng(seed));
   const seeds = Array.from({ length: 60 }, (_, i) => i);
-  /** Mattina di una notte d'orda, con un piano scelto. */
+  /** Morning of a horde night, with a chosen plan. */
   const eve = (kind: string, day = 12): World => {
     const world = empty();
     world.clock.hours = (day - 1) * 24 + 9;
@@ -542,7 +542,7 @@ describe('zombie speciali', () => {
 describe('il mattino dopo', () => {
   const plan: HordePlan = { day: 4, kind: 'normal', sides: ['east'], size: 3, waves: [], known: false };
   const slay = (world: World, z: Zombie, by?: string): void => world.combat.hurtZombie(z, { damage: 9999, angle: 0, knockback: 0, burn: 0, shock: 0, by });
-  /** Orda in corso, con gli zombie dati attorno al rifugio. */
+  /** Horde in progress, with the given zombies around the shelter. */
   const night = (kinds: string[], hour = 23): { world: World; foes: Zombie[] } => {
     const world = empty();
     world.clock.hours = 3 * 24 + hour;
@@ -579,7 +579,7 @@ describe('il mattino dopo', () => {
     run(world, 0.2);
     world.addStructure('ballista', 50, 44, 0).find(TurretBehavior)!.ammo = 5;
     spawn(world, 56.5, 44.5).hp = 1;
-    run(world, 5); // tempo per due colpi: la balista può mancare il primo
+    run(world, 5); // time for two shots: the ballista may miss the first
     expect(by).toEqual(['spikes', 'ballista']);
   });
   it('più grande è l’orda, più roba resta; i grossi lasciano la cassetta, e l’orda dopo spazza via', () => {
@@ -639,7 +639,7 @@ describe('riparare tutto', () => {
     const world = battered();
     world.addStructure('woodwall', 80, 80, 0).hp = 85;
     world.player.bag.add('wood', 50);
-    // 11 muri a metà: 11 × 4 × 0,5 × 0,35 = 7,7
+    // 11 walls at half health: 11 × 4 × 0.5 × 0.35 = 7.7
     expect(world.maintenance.estimate().cost).toEqual({ wood: 8 });
     expect(world.maintenance.mendAll()).toMatchObject({ left: 0 });
     expect(world.player.bag.count('wood')).toBe(42);
@@ -652,7 +652,7 @@ describe('riparare tutto', () => {
     table.hp = 1;
     expect(world.maintenance.mendAll()).toEqual({ problem: 'cost' });
     world.player.bag.add('wood', 3);
-    // Ogni muro costa 0,7: con 3 assi se ne riparano quattro.
+    // Each wall costs 0.7: 3 planks repair four of them.
     expect(world.maintenance.mendAll()).toMatchObject({ cost: { wood: 3 }, left: 7 });
     expect(table.hp).toBe(1);
     expect(world.player.bag.count('wood')).toBe(0);

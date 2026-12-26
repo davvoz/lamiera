@@ -24,10 +24,10 @@ export function assemblyStations(parts: readonly string[]): StationId[] {
 export const partsFor = (blueprint: BlueprintId, slot: string): string[] =>
   Object.keys(PARTS).filter((id) => PARTS[id].blueprint === blueprint && PARTS[id].slot === slot);
 
-/** Tipo, pezzi e usura. */
+/** Type, parts and wear. */
 export type SavedGear = [BlueprintId, string[], number];
 
-/** Arma o attrezzo inventato dal giocatore, un pezzo per innesto. */
+/** Weapon or tool invented by the player, one part per slot. */
 export class Gear {
   readonly stats: GearStats;
   constructor(readonly blueprint: BlueprintId, readonly parts: readonly string[], public wear = 0) {
@@ -39,7 +39,7 @@ export class Gear {
   get ammo(): string | undefined { return PARTS[this.core].ammo; }
   get auto(): boolean { return this.blueprint === 'melee' || PARTS[this.core].auto === true; }
   get condition(): number { return Math.max(0, 1 - this.wear / this.stats.durability); }
-  /** Consuma l'oggetto; vero quando si rompe. */
+  /** Wears the item; true when it breaks. */
   use(): boolean {
     this.wear += 1;
     return this.wear >= this.stats.durability;

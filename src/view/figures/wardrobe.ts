@@ -3,14 +3,14 @@ import type { Palette } from './FigureCrowd';
 import { type Gait, GAITS } from './gaits';
 
 const shades = (...hex: number[]): THREE.Color[] => hex.map((c) => new THREE.Color(c));
-/** Incarnati lividi e stracci spenti, uno sgargiante ogni tanto. */
+/** Livid complexions and dull rags, a gaudy one now and then. */
 const SKINS = shades(0xadb898, 0xa3a99a, 0xb8ae96, 0x94a599, 0x8b7d6c, 0xa8937f);
 const SHIRTS = shades(0x8296a3, 0xa9543f, 0xa09972, 0x647c63, 0xbdb6a3, 0x786489, 0xbd9040, 0x60707f);
 const TROUSERS = shades(0x56657a, 0x6e5f4d, 0x535c4a, 0x7a7064, 0x4a4a55);
 const HAIR = shades(0x241c17, 0x3c2a1c, 0x57534e, 0x6b5a3c, 0x191719);
 
 const palettes = new Map<number, Palette>();
-/** I colori di un individuo, sempre gli stessi a parità di `look`. */
+/** The colors of an individual, always the same for the same `look`. */
 export function wardrobe(look: number): Palette {
   let palette = palettes.get(look);
   if (!palette) {

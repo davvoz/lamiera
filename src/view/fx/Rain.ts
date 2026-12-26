@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 const DROPS = 2600;
-/** Pioggia che segue la camera: ogni goccia ricade nel riquadro visibile, tutto nello shader. */
+/** Rain that follows the camera: every drop falls back into the visible box, all in the shader. */
 export class Rain {
   private readonly material = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false,

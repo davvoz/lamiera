@@ -1,7 +1,7 @@
-/** Passi verso le otto caselle attorno: spostamento e lunghezza. */
+/** Steps to the eight surrounding tiles: offset and length. */
 export const NEIGHBOURS = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 1.42], [-1, 1, 1.42], [1, -1, 1.42], [-1, -1, 1.42]] as const;
 
-/** Heap binario minimo su indici di casella. */
+/** Binary min-heap over tile indices. */
 export class TileHeap {
   private readonly keys: number[] = [];
   private readonly tiles: number[] = [];

@@ -10,7 +10,7 @@ const OK = new THREE.Color(0x8dff9a);
 const BAD = new THREE.Color(0xff4a30);
 const LIFTED = new THREE.Color(0xffb347);
 
-/** Anteprima di ciò che si sta per costruire, più la griglia attorno al cursore. */
+/** Preview of what is about to be built, plus the grid around the cursor. */
 export class BuildGhost {
   private readonly group = new THREE.Group();
   private readonly grid: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
@@ -35,7 +35,7 @@ export class BuildGhost {
 
   hide(): void { this.group.visible = false; this.grid.visible = false; this.mark.visible = false; }
 
-  /** `origin`: la struttura che si sta spostando, segnata dov'è finché non la si posa. */
+  /** `origin`: the structure being moved, marked where it stands until it is placed. */
   show(defId: string, spots: readonly GhostSpot[], rot: number, cursor: { x: number; y: number }, origin: Structure | null): void {
     this.showGrid(cursor);
     this.frame(origin, LIFTED);
@@ -56,7 +56,7 @@ export class BuildGhost {
     this.pool.slice(used).forEach((mesh) => { mesh.visible = false; });
   }
 
-  /** Contorno della struttura indicata o, più caldo, di quella col menu aperto. */
+  /** Outline of the structure pointed at or, warmer, of the one with its menu open. */
   outline(target: Structure | null, cursor: { x: number; y: number }, chosen: boolean): void {
     this.showGrid(cursor);
     this.group.visible = false;

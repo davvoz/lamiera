@@ -19,13 +19,13 @@ export interface GameEvents {
   gearBroken: { gear: Gear };
   placed: { id: string; structure: Structure };
   structureRemoved: { structure: Structure; destroyed: boolean };
-  /** Spostata o girata, con tutto ciò che contiene. */
+  /** Moved or rotated, with everything it contains. */
   structureMoved: { structure: Structure };
   structureHit: { structure: Structure; amount: number };
   repaired: { structure: Structure };
-  /** Riparazione di tutto il rifugio in una volta. */
+  /** Repair of the whole shelter at once. */
   mended: MendPlan;
-  /** Un segnaposto piantato sulla mappa, o col simbolo cambiato. */
+  /** A marker pinned on the map, or given a new symbol. */
   marked: { marker: Marker };
   toggled: { structure: Structure };
   doorMoved: { structure: Structure; open: boolean };
@@ -37,31 +37,31 @@ export interface GameEvents {
   shot: { x: number; y: number; angle: number; turret: boolean; core: string };
   dryFire: Record<string, never>;
   dodge: Record<string, never>;
-  /** Il giocatore ha ordinato qualcosa a cui non si arriva. */
+  /** The player ordered something that cannot be reached. */
   unreachable: Record<string, never>;
-  /** È arrivato, ma non può farlo: ecco perché. */
+  /** The player got there but cannot do it: here is why. */
   refused: { problem: HandlingProblem };
   footstep: { x: number; y: number };
   impact: { x: number; y: number; angle: number; kind: ImpactKind };
   explosion: { x: number; y: number; radius: number; gore: boolean };
   zombieHit: { zombie: Zombie; damage: number; angle: number };
-  /** `by`: `player`, il tipo di difesa che l'ha finito, o null se è scoppiato da solo. */
+  /** `by`: `player`, the type of defense that finished it off, or null if it burst by itself. */
   zombieDied: { zombie: Zombie; angle: number; by: string | null };
   zombieScream: { zombie: Zombie };
   zombieAttack: { zombie: Zombie };
   playerHurt: { amount: number };
   playerDied: Record<string, never>;
-  /** All'alba di una notte d'orda: che orda sarà e da dove. */
+  /** At dawn of a horde night: which horde it will be and from where. */
   hordeForecast: { plan: HordePlan };
-  /** La radio ha rivelato la composizione. */
+  /** The radio has revealed the make-up. */
   hordeIntel: { plan: HordePlan };
   hordeSoon: { plan: HordePlan; hours: number };
   hordeStart: { plan: HordePlan };
   hordeEnd: { size: number };
   dawn: { day: number };
-  /** È il momento di salvare. */
+  /** It is time to save. */
   checkpoint: { day: number };
-  /** È l'alba ma l'orda non è finita: si salverà dopo. */
+  /** It is dawn but the horde is not over: saving will happen later. */
   checkpointDelayed: Record<string, never>;
   dusk: { day: number };
   weather: { state: string };

@@ -13,20 +13,20 @@ const LOOKS: readonly [Handling, Glyph, string][] = [['relocate', 'relocate', C.
 const WIDTH = 290;
 const ROW = 52;
 const PAD = 20;
-/** Materiali per riga in ciò che si recupera. */
+/** Materials per row in what is recovered. */
 const PER_ROW = 3;
-/** Distanza dall'oggetto, che deve restare in vista mentre lo si gira. */
+/** Distance from the object, which must stay in view while it is rotated. */
 const GAP = 80;
 
-/** Menu accanto alla struttura cliccata: tutto ciò che se ne può fare, a portata di mouse. */
+/** Menu beside the clicked structure: everything that can be done with it, within reach of the mouse. */
 export class StructureMenu {
   private shown: Structure | null = null;
 
-  /** `floor`: la quota sotto la quale comincia il cassetto della costruzione. */
+  /** `floor`: the height below which the build drawer begins. */
   draw(ui: Ui, game: GameContext, floor: number): void {
     const { build, world } = game;
     const { chosen } = build;
-    // Il clic che lo apre non deve premere anche un suo pulsante.
+    // The click that opens it must not also press one of its buttons.
     const fresh = chosen !== this.shown;
     this.shown = chosen;
     if (!chosen || fresh) return;
@@ -50,7 +50,7 @@ export class StructureMenu {
     if (ui.button({ x: box.x + WIDTH - 52, y: box.y + 12, w: 34, h: 34 }, '×', { size: 24, color: C.plateLight })) build.cancel();
   }
 
-  /** Le voci che hanno senso: una rovina si può solo smontare, un oggetto sano non si ripara. */
+  /** The entries that make sense: a ruin can only be dismantled, an intact object is not repaired. */
   private entries({ build, world }: GameContext, chosen: Structure): Entry[] {
     return LOOKS.map(([action, glyph, color]) => ({ action, glyph, color, problem: build.problemOf(world.building, action, chosen) }))
       .filter(({ action, problem }) => problem !== 'ruin' && (action !== 'repair' || chosen.hp < chosen.def.hp));
@@ -77,7 +77,7 @@ export class StructureMenu {
   }
 }
 
-/** Perché certe voci sono spente. Se riguarda solo alcune, dice quali: le altre si possono usare. */
+/** Why some entries are off. If it concerns only some, it says which: the others can be used. */
 function reasons(entries: readonly Entry[]): string[] {
   const problems = [...new Set(entries.map(({ problem }) => problem))].filter((p) => p !== null);
   return problems.map((problem) => {

@@ -21,7 +21,7 @@ export class Weather {
     world.events.emit('weather', { state });
   }
 
-  /** Certe orde portano il loro tempo. */
+  /** Some hordes bring their own weather. */
   impose(world: World, state: WeatherState, hours: number): void {
     this.until = world.clock.hours + hours;
     if (this.state === state) return;

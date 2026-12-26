@@ -1,5 +1,5 @@
-// Partita di prova con tastiera e mouse veri. Uso: node tools/playtest.mjs [giorno|costruzione|svago|mouse|ordini|comandi|vigilia|mattino|mappa|fabbrica|cassa|tutto|partite|orda ...]  (serve `npm run dev`)
-// Il dominio viene solo letto per sapere dove andare; ciò che è "regalato" per brevità è dichiarato nei nomi dei passi.
+// Test game with real keyboard and mouse. Usage: node tools/playtest.mjs [giorno|costruzione|svago|mouse|ordini|comandi|vigilia|mattino|mappa|fabbrica|cassa|tutto|partite|orda ...]  (needs `npm run dev`)
+// The domain is only read to know where to go; whatever is "given" for brevity is declared in the names of the steps.
 import { mkdirSync } from 'node:fs';
 import { launch, openGame, sculpted } from './lib.mjs';
 import { stage } from './stage.mjs';
@@ -10,7 +10,7 @@ const check = (name, ok, detail = '') => { console.log(`${ok ? 'ok  ' : 'FAIL'} 
 const wait = (page, ms) => page.waitForTimeout(ms);
 const read = (page, fn, arg) => page.evaluate(fn, arg);
 
-/** Annota dove l'interfaccia disegna pulsanti e icone, così il mouse può raggiungerli. */
+/** Records where the interface draws buttons and icons, so that the mouse can reach them. */
 const watchUi = (page) => read(page, () => {
   const { ui } = window.lamiera.game;
   window.spots = new Map();
@@ -32,12 +32,12 @@ async function click(page, key) {
 }
 const screenOf = (page, x, y, h = 0) => read(page, ([a, b, c]) => { const p = window.lamiera.view.rig.toScreen(a, c, b); return { x: p.x, y: p.y }; }, [x, y, h]);
 
-/** All'inizio della partita la visuale scivola verso il personaggio: prima di cliccare qualcosa del mondo si aspetta che si fermi. */
+/** At the start of a game the view glides towards the character: before clicking anything in the world, wait for it to stop. */
 const settled = (page) => page.waitForFunction(() => {
   const { world, view } = window.lamiera.game;
   return Math.hypot(view.rig.focus.x - world.player.x, view.rig.focus.z - world.player.y) < 0.02;
 }, null, { timeout: 5000 });
-/** Cammina verso un punto premendo WASD; se resta incastrato, per un attimo scarta di lato. */
+/** Walks towards a point by pressing WASD; if it gets stuck, it sidesteps for a moment. */
 async function walk(page, target, near, limit = 6000) {
   const held = new Set();
   const end = Date.now() + limit;
@@ -68,7 +68,7 @@ const nearest = (page, item, skip, pick) => read(page, ([id, skipped, pickable])
 }, [item, skip, pick]);
 const count = (page, id) => read(page, (i) => window.lamiera.game.world.player.bag.count(i), id);
 
-/** Per capire un controllo fallito: dove sta il personaggio, che ordine sta eseguendo e chi ha attorno. */
+/** To understand a failed check: where the character is, which order it is carrying out and who is around. */
 const trail = (page) => read(page, () => {
   const { player, orders, zombies } = window.lamiera.game.world;
   const { current } = orders;
@@ -129,7 +129,7 @@ async function firstDay(browser) {
   await click(page, 'Vita');
   check('posa il falò', await placeNear(page, 's:campfire', 'campfire'));
   await page.keyboard.press('KeyB');
-  // Una cassa dà legno anche lei, ma prima si perquisisce: qui serve un albero vero.
+  // A crate gives wood too, but it gets searched first: a real tree is needed here.
   const others = await read(page, () => [...window.lamiera.game.world.nodes.values()].filter((n) => n.defId !== 'tree' && n.defId !== 'pine').map((n) => n.id));
   const tree = await nearest(page, 'wood', others, false);
   const before = await count(page, 'wood');
@@ -142,7 +142,7 @@ async function firstDay(browser) {
   await page.mouse.up();
   check('abbatte un albero col mouse', await count(page, 'wood') > before, `(${before} → ${await count(page, 'wood')}) ${JSON.stringify(tree)} ${await trail(page)}`);
   await page.screenshot({ path: 'shots/play-day.png' });
-  // L'ordine di abbattere l'albero va avanti da solo: senza fermarlo, tra il salvataggio e il ricaricamento arriva altra legna.
+  // The order to fell the tree goes on by itself: unless it is stopped, more wood arrives between saving and reloading.
   const saved = await read(page, () => { const { game } = window.lamiera; game.world.orders.cancel(); game.save(); return { wood: game.world.player.bag.count('wood'), structures: game.world.structures.size, objective: game.world.objectives.index }; });
   await page.reload();
   await page.waitForFunction(() => window.lamiera);
@@ -190,7 +190,7 @@ async function fortress(browser) {
   await click(page, 't:Ruota');
   await page.screenshot({ path: 'shots/play-menu.png' });
   check('dal menu, due clic su Ruota lo girano due volte', await benchRot() === 3, `(${await benchRot()})`);
-  // Come su un PC lento: il mouse arriva sul pulsante e clicca prima che si disegni un altro fotogramma.
+  // As on a slow PC: the mouse reaches the button and clicks before another frame is drawn.
   await page.mouse.move(400, 300);
   await wait(page, 150);
   await read(page, () => {
@@ -202,7 +202,7 @@ async function fortress(browser) {
   check('un clic fulmineo su Ruota vale lo stesso e il menu resta aperto', await benchRot() === 0 && await read(page, () => window.lamiera.game.build.chosen !== null), `(${await benchRot()})`);
   await click(page, '×');
   await moveThings(page);
-  // La visuale ha seguito il personaggio: il muro va ricercato sullo schermo.
+  // The view has followed the character: the wall must be found again on the screen.
   await clickAt(page, 44.5, 53.5);
   await wait(page, 100);
   await page.screenshot({ path: 'shots/play-dismantle.png' });
@@ -235,7 +235,7 @@ async function clickAt(page, x, y) {
   await wait(page, 120);
 }
 
-/** Sposta una cassa piena (regalata) col solo mouse, portandola a piedi e girandola; poi annulla un secondo spostamento. */
+/** Moves a full crate (given) with the mouse alone, walking it over and rotating it; then cancels a second move. */
 async function moveThings(page) {
   await read(page, () => { const { world } = window.lamiera.game; world.addStructure('crate', 49, 58, 0).behaviors[0].inventory.add('gear', 5); });
   const crate = () => read(page, () => { const { world } = window.lamiera.game; const s = [...world.structures.values()].filter((o) => o.defId === 'crate' && !o.wild).at(-1); return { x: s.rect.x, y: s.rect.y, rot: s.rot, gears: s.behaviors[0].inventory.count('gear') }; });
@@ -265,7 +265,7 @@ async function moveThings(page) {
   check('Annulla la lascia dov\'era', lifted && !(await carrying()) && after.x === 49 && after.y === 55);
 }
 
-/** Un falò (regalato) ha due azioni: si cliccano senza tastiera, il clic sull'oggetto fa la prima, coi morti addosso si colpisce. */
+/** A campfire (given) has two actions: they are clicked without the keyboard, clicking the object does the first, with the dead close by it strikes. */
 async function touching(browser) {
   const page = await openGame(browser, 'mouse');
   await watchUi(page);
@@ -275,7 +275,7 @@ async function touching(browser) {
     [...world.nodes.values()].filter((n) => Math.hypot(n.x - 47, n.y - 56) < 10).forEach((n) => world.removeNode(n));
     [...world.structures.values()].filter((s) => Math.hypot(s.x - 47, s.y - 56) < 10).forEach((s) => world.removeStructure(s, false));
     world.zombies.length = 0;
-    // La cassa sta dietro il falò: il mouse, salendo verso le voci, le passa sopra.
+    // The crate is behind the campfire: on its way up to the entries, the mouse passes over it.
     world.addStructure('campfire', 47, 56, 0);
     world.addStructure('crate', 47, 55, 0);
   });
@@ -303,7 +303,7 @@ async function touching(browser) {
   const strike = async (dx) => {
     await read(page, async (d) => { const { Zombie } = await import('/src/domain/model/Zombie.ts'); const { world } = window.lamiera.game; world.zombies.length = 0; world.zombies.push(new Zombie(world.nextId(), 'walker', world.player.x + d, world.player.y, false, 0.5)); window.swings = 0; }, dx);
     await wait(page, 150);
-    // Premuto e lasciato subito: su un PC lento cade tutto in un fotogramma.
+    // Pressed and released at once: on a slow PC it all falls within one frame.
     await page.mouse.click(fire.x, fire.y);
     await wait(page, 150);
     return read(page, () => ({ swings: window.swings, screen: window.lamiera.game.screen !== null }));
@@ -312,7 +312,7 @@ async function touching(browser) {
   check('con uno zombie addosso il clic colpisce e non apre niente', close.swings > 0 && !close.screen, JSON.stringify(close));
   const away = await strike(9);
   check('con uno zombie lontano il clic usa ancora l\'oggetto', away.swings === 0 && away.screen, JSON.stringify(away));
-  // Un cespuglio subito dietro un albero, tutti e due a portata.
+  // A bush right behind a tree, both within reach.
   await page.keyboard.press('Escape');
   const plants = await read(page, () => {
     const { world } = window.lamiera.game;
@@ -336,7 +336,7 @@ async function touching(browser) {
   await page.context().close();
 }
 
-/** Come in Dota: col destro si va, si raccoglie, si usa e si attacca, senza toccare la tastiera. */
+/** As in Dota: with the right button you walk, pick up, use and attack, without touching the keyboard. */
 async function ordering(browser) {
   const page = await openGame(browser, 'ordini');
   await watchUi(page);
@@ -390,7 +390,7 @@ async function ordering(browser) {
   check('due clic: di corsa', fast > slow * 1.4, `(${slow.toFixed(1)} → ${fast.toFixed(1)}) ${await trail(page)}`);
   await idle();
   const spot = await me();
-  // Un albero vicino coprirebbe la cassa e il clic andrebbe a lui.
+  // A nearby tree would cover the crate and the click would go to it.
   await read(page, ({ x, y }) => { const { world } = window.lamiera.game; [...world.nodes.values()].filter((n) => Math.hypot(n.x - x + 3, n.y - y) < 6).forEach((n) => world.removeNode(n)); world.addStructure('crate', Math.floor(x) - 4, Math.floor(y), 0); }, spot);
   await settled(page);
   await right(Math.floor(spot.x) - 3.5, Math.floor(spot.y) + 0.5, 0.4);
@@ -465,12 +465,12 @@ async function leisure(browser) {
   await page.context().close();
 }
 
-/** Comandi: sguardo, telecamera, mira, menu. */
+/** Controls: gaze, camera, aim, menu. */
 async function handling(browser) {
   const page = await openGame(browser, 'comandi');
   await stage(page, { hour: 10, at: [46.5, 56.5], gear: true });
   await read(page, () => { const { world } = window.lamiera.game; [...world.nodes.values()].filter((n) => Math.hypot(n.x - 46, n.y - 56) < 12).forEach((n) => world.removeNode(n)); world.zombies.length = 0; world.player.bag.entries().forEach(([id, qty]) => world.player.bag.take(id, qty)); });
-  // Un clic su un muro in rovina lo smonterebbe: attorno resta solo terreno.
+  // A click on a ruined wall would dismantle it: only bare ground is left around.
   await read(page, () => { const { world } = window.lamiera.game; [...world.structures.values()].filter((s) => Math.hypot(s.x - 46, s.y - 56) < 14).forEach((s) => world.removeStructure(s, false)); });
   check('zaino leggero nella prova', await read(page, () => !window.lamiera.game.world.player.overweight));
   const state = () => read(page, () => { const { game, view } = window.lamiera; const { player } = game.world; return { x: player.x, y: player.y, look: Math.cos(player.facing), camX: view.rig.focus.x - player.x, swing: player.swing, paused: game.screen !== null }; });
@@ -531,7 +531,7 @@ async function handling(browser) {
   await page.context().close();
 }
 
-/** Giornata di vigilia: annuncio, radio, freccia, poi i nuovi zombie in azione. */
+/** Day before the horde: announcement, radio, arrow, then the new zombies in action. */
 async function eve(browser) {
   const page = await openGame(browser, 'vigilia');
   await watchUi(page);
@@ -570,7 +570,7 @@ async function eve(browser) {
   await page.context().close();
 }
 
-/** Il mattino dopo: orda vera che finisce, mucchi, resoconto all'alba, riparazione con un tasto. */
+/** The morning after: a real horde that ends, piles, report at dawn, repair with one key. */
 async function morning(browser) {
   const page = await openGame(browser, 'mattino');
   await watchUi(page);
@@ -596,7 +596,7 @@ async function morning(browser) {
   await page.keyboard.press('KeyT', { delay: 40 });
   await wait(page, 150);
   check('durante l\'orda non si ripara tutto', await now(() => { const { world } = window.lamiera.game; return world.horde.active && world.player.hasHammer && world.maintenance.damaged().length >= 6; }));
-  // Abbattuti dalla prova appena compaiono, vicino al giocatore: qui conta ciò che viene dopo.
+  // Killed by the test as soon as they appear, near the player: what matters here is what comes after.
   const ended = page.waitForFunction(() => {
     const { world } = window.lamiera.game;
     world.horde.timer = Math.min(world.horde.timer, 0.2);
@@ -644,7 +644,7 @@ async function morning(browser) {
   await page.context().close();
 }
 
-/** Da sola: qui si misurano i fotogrammi. */
+/** On its own: frames are measured here. */
 async function horde(browser) {
   const page = await openGame(browser, 'orda');
   await stage(page, { hour: 21.95, base: true, at: [37.4, 58.5], gear: true, torch: true });
@@ -679,7 +679,7 @@ async function horde(browser) {
   await page.context().close();
 }
 
-/** Fabbrica mappa e segnaposto con i pulsanti veri (materiali regalati), poi pianta, cambia e toglie. */
+/** Crafts map and markers with the real buttons (materials given), then pins, changes and removes. */
 async function mapping(browser) {
   const page = await openGame(browser, 'mappa');
   await stage(page, { hour: 9, base: true, at: [46.5, 62.5] });
@@ -701,7 +701,7 @@ async function mapping(browser) {
   await page.keyboard.press('KeyM', { delay: 40 });
   await wait(page, 200);
   check('M apre la mappa', await isOpen());
-  // Il foglio sta in un riquadro quadrato: 1110×830 con margini 36 e 88/32, come in MapScreen.
+  // The sheet sits in a square box: 1110×830 with margins 36 and 88/32, as in MapScreen.
   const pixel = (x, y) => read(page, ([a, b]) => { const { ui } = window.lamiera.game; const side = 830 - 120; const left = (ui.w - 1110) / 2 + 36; const top = (ui.h - 830) / 2 + 88; return { x: (left + (a / 96) * side) * ui.scale, y: (top + (b / 96) * side) * ui.scale }; }, [x, y]);
   const tap = async (x, y, button = 'left') => { const p = await pixel(x, y); await page.mouse.move(p.x, p.y); await wait(page, 60); await page.mouse.click(p.x, p.y, { button, delay: 50 }); await wait(page, 120); };
   await tap(52, 70);
@@ -731,13 +731,13 @@ async function mapping(browser) {
 
 const browser = await launch();
 const guard = (name, run) => run(browser).catch((e) => check(name, false, String(e.message).slice(0, 300)));
-/** Prova ogni pezzo delle invenzioni passando da un tipo d'arma all'altro, poi controlla che un errore isolato non fermi il gioco. */
+/** Tries every part of the inventions while switching between weapon types, then checks that an isolated error does not stop the game. */
 async function inventing(browser) {
   const page = await openGame(browser, 'fabbrica');
   await watchUi(page);
   await stage(page, { screen: 'invent', gear: true });
   await read(page, () => window.lamiera.game.world.player.bag.add('wood', 20));
-  /** Fotogrammi disegnati da ora: ne bastano sei, con tempo largo perché le partite girano insieme. */
+  /** Frames drawn from now on: six are enough, with plenty of time because the games run together. */
   const frames = () => read(page, () => new Promise((done) => {
     const { game } = window.lamiera;
     const { frame } = game;
@@ -768,7 +768,7 @@ async function inventing(browser) {
   check('un errore isolato non blocca il gioco', after > 5 && page.problems.some((t) => t.includes('voluto')), `(${after} fotogrammi)`);
 }
 
-/** Attrezzi nelle casse: si ripongono e si riprendono con un clic, e restano lì dopo il ricaricamento. */
+/** Tools in crates: they are stowed and taken back with a click, and stay there after reloading. */
 async function stowing(browser) {
   const page = await openGame(browser, 'cassa');
   await watchUi(page);
@@ -799,7 +799,7 @@ async function stowing(browser) {
   check('nessun errore di pagina (cassa)', page.problems.length === 0);
 }
 
-/** Muri, porte, pavimenti e tetti (regalati): si prendono dove si vedono, si girano, si spostano e si smontano. */
+/** Walls, doors, floors and roofs (given): they are picked where they are seen, rotated, moved and dismantled. */
 async function anything(browser) {
   const page = await openGame(browser, 'tutto');
   await watchUi(page);
@@ -839,7 +839,7 @@ async function anything(browser) {
   await click(page, 't:Sposta');
   await press(51.5, 57.5, 0);
   check('sposta il pavimento e lascia la cassa', await at('floor', 50, 56) === null && (await at('floor', 51, 57))?.id === 'woodfloor' && (await at('body', 50, 56))?.id === 'crate');
-  // Il tetto è nascosto: si clicca la casella che copre.
+  // The roof is hidden: click the tile it covers.
   await press(46.5, 57.5, 0);
   await wait(page, 700);
   await page.screenshot({ path: 'shots/play-roofs.png' });
@@ -858,7 +858,7 @@ async function anything(browser) {
   check('nessun errore di pagina (tutto)', page.problems.length === 0);
 }
 
-/** I tre posti: ricaricando si riprende da dove si era; da morti o tornando al titolo, dall'alba (orologio spostato a mano). Il legno è regalato, per riconoscere le partite. */
+/** The three slots: reloading resumes from where you were; after dying or going back to the title, from dawn (clock moved by hand). The wood is given, to tell the games apart. */
 async function slots(browser) {
   const page = await openGame(browser, 'partite');
   await watchUi(page);

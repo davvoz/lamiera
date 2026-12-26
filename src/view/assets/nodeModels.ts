@@ -4,7 +4,7 @@ import type { Draw } from './wallModels';
 
 const HALF = Math.PI / 2;
 
-/** Ramo che si assottiglia e si divide; i figli partono scaglionati lungo il padre. */
+/** Branch that tapers and splits; its children start staggered along the parent. */
 function branch(m: ModelBuilder, length: number, r: number, depth: number): void {
   m.cyl([r * 0.45, r, length], [0, 0, 0], P.bark, { seg: 6 });
   if (depth === 0) return;
@@ -16,7 +16,7 @@ function branch(m: ModelBuilder, length: number, r: number, depth: number): void
   }
 }
 
-/** Palco di pino: un ramo con ciuffi di aghi rinsecchiti. */
+/** Tier of a pine: a branch with tufts of withered needles. */
 function bough(m: ModelBuilder, length: number): void {
   m.cyl([0.008, 0.028, length], [0, 0, 0], P.bark, { seg: 4 });
   for (let i = 0; i < 5; i++) {
@@ -112,7 +112,7 @@ const heap = (m: ModelBuilder, n: number, spread: number, size: number, tones: S
   }
 };
 
-/** Modelli con il numero di varianti: ogni nodo ne sceglie una dal proprio id. */
+/** Models with their number of variants: each node picks one from its own id. */
 export const NODE_MODELS: Readonly<Record<string, { variants: number; draw: (m: ModelBuilder, variant: number) => void }>> = {
   tree: {
     variants: 4,
@@ -224,7 +224,7 @@ export const NODE_MODELS: Readonly<Record<string, { variants: number; draw: (m: 
       m.box([0.76, 0.05, 0.76], [0.04, 0.54, 0.02], P.plankDark, { ry: 0.09 });
     },
   },
-  /** Zaino sfondato, stracci e un barattolo. */
+  /** Torn backpack, rags and a tin. */
   spoils: {
     variants: 3,
     draw: (m, v) => {
@@ -240,7 +240,7 @@ export const NODE_MODELS: Readonly<Record<string, { variants: number; draw: (m: 
       m.box([0.32, 0.03, 0.09], [0.14, 0.03, -0.24], P.rust, { ry: 0.9, bend: 0.01 });
     },
   },
-  /** Cassetta di ferro aperta: la portava uno grosso. */
+  /** Open iron box: a big one was carrying it. */
   trove: {
     variants: 2,
     draw: (m, v) => {

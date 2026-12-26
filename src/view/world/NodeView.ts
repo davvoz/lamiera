@@ -11,7 +11,7 @@ import { nodeModel, nodePose } from './nodePose';
 interface Falling { matrix: THREE.Matrix4; id: string; age: number; axis: THREE.Vector3; origin: THREE.Vector3 }
 const UP = new THREE.Vector3(0, 1, 0);
 
-/** Alberi, relitti e macerie, più ciò che è solo scenario: erba, sassi e il bosco oltre il confine. */
+/** Trees, wrecks and rubble, plus what is only scenery: grass, stones and the woods beyond the border. */
 export class NodeView {
   private readonly batch: BatchSet;
   private readonly detail: BatchSet;
@@ -90,7 +90,7 @@ export class NodeView {
     this.batch.push(nodeModel(node), this.matrix, this.tint.setScalar(node.lootable || !node.def.loot ? 1 : 0.8), 0, 1 - node.hp / node.def.hp, hit * 0.12);
   }
 
-  /** Gli alberi cadono, il resto crolla su sé stesso. */
+  /** Trees fall over, the rest collapses on itself. */
   private topple(node: ResourceNode): void {
     const tree = node.defId === 'tree' || node.defId === 'pine';
     const matrix = new THREE.Matrix4().makeRotationY(node.rot * (Math.PI / 2) + (tree ? node.id * 1.7 : 0));

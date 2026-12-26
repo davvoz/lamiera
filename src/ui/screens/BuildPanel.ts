@@ -11,7 +11,7 @@ import { StructureMenu } from './StructureMenu';
 const CATEGORIES = Object.keys(text.category) as StructureCategory[];
 const CARD = 112;
 
-/** Cassetto in basso: categorie, carte con il modello vero, dettagli di ciò che si guarda. */
+/** Bottom drawer: categories, cards with the real model, details of what you are looking at. */
 export class BuildPanel {
   private scroll = 0;
   private hovered: string | null = null;
@@ -83,7 +83,7 @@ export class BuildPanel {
     costRow(ui, def.cost, game.world.crafting.stock(), area.x - 4, area.y + 136);
   }
 
-  /** Con un pezzo in mano: girarlo o lasciar perdere, senza tasti. I muri si orientano da soli. */
+  /** With a piece in hand: rotate it or give up, without keys. Walls orient themselves. */
   private drawHeld(ui: Ui, { build }: GameContext, y: number): void {
     const turns = build.held !== null && !STRUCTURES[build.held].joins;
     if (turns && ui.button({ x: ui.w / 2 - 168, y, w: 160, h: 44 }, text.handling.rotate, { size: 20, color: C.plateLight })) build.act('rotate');
@@ -97,7 +97,7 @@ export class BuildPanel {
     if (build.target && build.target !== build.chosen) this.drawTarget(ui, build.target);
   }
 
-  /** Accanto al cursore: cos'è e quanto è rotto. */
+  /** Next to the cursor: what it is and how broken it is. */
   private drawTarget(ui: Ui, target: Structure): void {
     const { x, y } = ui.mouse;
     ui.text(text.structure[target.defId][0], x + 26, y - 44, { size: 20, weight: 700, shadow: true });

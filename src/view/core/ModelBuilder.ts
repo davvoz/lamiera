@@ -4,9 +4,9 @@ import { Rng } from '../../domain/core/Rng';
 import { KIND, type Kind } from './kinds';
 
 export interface Surface { readonly kind: Kind; readonly color: number; readonly wear: number; readonly glow: number; readonly rough: number }
-export interface Placement { rx?: number; ry?: number; rz?: number; /** Irregolarità dei vertici. */ bend?: number; bevel?: number; open?: boolean; seg?: number; arc?: number }
+export interface Placement { rx?: number; ry?: number; rz?: number; /** Irregularity of the vertices. */ bend?: number; bevel?: number; open?: boolean; seg?: number; arc?: number }
 
-/** Tre misure: una posizione, o le dimensioni di un pezzo. */
+/** Three measures: a position, or the dimensions of a piece. */
 export type Triple = readonly [number, number, number];
 export interface Turn { rx?: number; ry?: number; rz?: number; scale?: number }
 
@@ -22,7 +22,7 @@ export const skin = surface(KIND.skin, 0.6, 0.75);
 export const leather = surface(KIND.leather, 0.6, 0.55);
 export const glow = (color: number, power = 3): Surface => ({ kind: KIND.plain, color, wear: 0, glow: power, rough: 0.5 });
 
-/** Parallelepipedo con spigoli smussati; gli smussi prendono una tinta più chiara, come vernice consumata. */
+/** Box with beveled edges; the bevels take a lighter tint, like worn paint. */
 function chamferBox(w: number, h: number, d: number, bevel: number): { geometry: THREE.BufferGeometry; edge: Float32Array } {
   const half = [w / 2, h / 2, d / 2];
   const b = Math.min(bevel, ...half.map((v) => v * 0.45));
@@ -65,7 +65,7 @@ function chamferBox(w: number, h: number, d: number, bevel: number): { geometry:
   return { geometry, edge: new Float32Array(edges) };
 }
 
-/** Coordinate della grana in metri, con la venatura lungo il lato maggiore. */
+/** Grain coordinates in meters, with the veining along the longest side. */
 function grainUv(geometry: THREE.BufferGeometry): void {
   geometry.computeBoundingBox();
   const size = geometry.boundingBox!.getSize(new THREE.Vector3()).toArray();
@@ -86,22 +86,22 @@ function grainUv(geometry: THREE.BufferGeometry): void {
   geometry.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
 }
 
-/** Compone un modello da pezzi semplici in un'unica geometria. `y` è sempre la base del pezzo. */
+/** Assembles a model from simple pieces into a single geometry. `y` is always the base of the piece. */
 export class ModelBuilder {
   private readonly parts: THREE.BufferGeometry[] = [];
   private readonly rng: Rng;
   private readonly stack: THREE.Matrix4[] = [new THREE.Matrix4()];
-  /** `grounded`: scurisce verso terra. Falso per ciò che si tiene in mano o si muove. */
+  /** `grounded`: darkens towards the ground. False for what is held in hand or moves. */
   constructor(seed = 1, private readonly grounded = true) { this.rng = new Rng(seed * 7919); }
 
-  /** Il sistema di riferimento in cui si sta disegnando. */
+  /** The frame of reference currently being drawn in. */
   private get frame(): THREE.Matrix4 { return this.stack.at(-1) as THREE.Matrix4; }
 
   rand(min: number, max: number): number { return this.rng.range(min, max); }
 
   /**
-   * Disegna dentro un sistema di riferimento spostato e ruotato.
-   * Prima inclina (rx), poi orienta attorno alla verticale (ry): così una raggiera si apre in tutte le direzioni.
+   * Draws inside a shifted and rotated frame of reference.
+   * Tilts first (rx), then orients around the vertical (ry): this way a fan opens in every direction.
    */
   at(position: Triple, draw: () => void, { rx = 0, ry = 0, rz = 0, scale = 1 }: Turn = {}): this {
     const local = new THREE.Matrix4().compose(new THREE.Vector3(...position), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ')), new THREE.Vector3(scale, scale, scale));
@@ -111,12 +111,12 @@ export class ModelBuilder {
     return this;
   }
 
-  /** Misure: larghezza, altezza, profondità. */
+  /** Measures: width, height, depth. */
   box([w, h, d]: Triple, [x, y, z]: Triple, s: Surface, p: Placement = {}): this {
     const { geometry, edge } = chamferBox(w, h, d, p.bevel ?? 0.022);
     return this.add(geometry, [x, y + h / 2, z], s, p, edge);
   }
-  /** Misure: raggio in alto, raggio in basso, altezza. */
+  /** Measures: top radius, bottom radius, height. */
   cyl([top, bottom, h]: Triple, [x, y, z]: Triple, s: Surface, p: Placement = {}): this {
     return this.add(new THREE.CylinderGeometry(top, bottom, h, p.seg ?? 12, 1, p.open ?? false, 0, p.arc ?? Math.PI * 2), [x, y + h / 2, z], s, p);
   }
@@ -138,7 +138,7 @@ export class ModelBuilder {
     const curve = new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p)));
     return this.add(new THREE.TubeGeometry(curve, seg, r, 6), [0, 0, 0], s, {});
   }
-  /** Lamiera ondulata verticale, larga `w` e alta `h`. */
+  /** Vertical corrugated sheet, `w` wide and `h` high. */
   corrugated(w: number, h: number, [x, y, z]: Triple, s: Surface, p: Placement = {}): this {
     const waves = Math.max(8, Math.round(w * 40));
     const geometry = new THREE.BoxGeometry(w, h, 0.012, waves, 1, 1);
@@ -147,7 +147,7 @@ export class ModelBuilder {
     geometry.computeVertexNormals();
     return this.add(geometry, [x, y + h / 2, z], s, p);
   }
-  /** Lama o sagoma piatta estrusa da un contorno 2D. */
+  /** Blade or flat shape extruded from a 2D outline. */
   shape(outline: [number, number][], depth: number, position: Triple, s: Surface, p: Placement = {}): this {
     const geometry = new THREE.ExtrudeGeometry(new THREE.Shape(outline.map(([a, b]) => new THREE.Vector2(a, b))), { depth, bevelEnabled: false });
     geometry.translate(0, 0, -depth / 2);
@@ -165,7 +165,7 @@ export class ModelBuilder {
     return this;
   }
 
-  /** Sposta i vertici in modo coerente: quelli coincidenti si muovono insieme. */
+  /** Moves the vertices consistently: coincident ones move together. */
   private bend(geometry: THREE.BufferGeometry, amount: number): void {
     const position = geometry.getAttribute('position');
     const moved = new Map<string, number[]>();
@@ -178,7 +178,7 @@ export class ModelBuilder {
     geometry.computeVertexNormals();
   }
 
-  /** Colore, usura e un'ombra finta verso terra e sotto i piani. */
+  /** Color, wear and a fake shadow towards the ground and under the surfaces. */
   private paint(geometry: THREE.BufferGeometry, s: Surface, edge?: Float32Array): void {
     const position = geometry.getAttribute('position');
     const normal = geometry.getAttribute('normal');

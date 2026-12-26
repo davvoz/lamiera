@@ -1,11 +1,11 @@
 import type { World } from '../World';
 
 /**
- * Il momento a cui si torna dopo la morte: l'alba. Se l'orda è ancora in corso si aspetta che finisca,
- * altrimenti si potrebbe riprendere all'infinito da un istante senza scampo.
+ * The moment you go back to after death: dawn. If the horde is still on, it waits for it to end,
+ * otherwise you could keep resuming forever from an instant with no way out.
  */
 export class Checkpoint {
-  /** L'alba è passata ma si aspetta la fine dell'orda. */
+  /** Dawn has passed but the end of the horde is awaited. */
   due = false;
 
   constructor(private readonly world: World) {

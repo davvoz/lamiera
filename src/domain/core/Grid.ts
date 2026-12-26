@@ -12,7 +12,7 @@ export class Grid<T> {
   }
 }
 
-/** Vero se `test` vale per ogni casella dell'area. */
+/** True if `test` holds for every tile of the area. */
 export function everyTile(area: Rect, test: (x: number, y: number) => boolean): boolean {
   for (let y = area.y; y < area.y + area.h; y++) {
     for (let x = area.x; x < area.x + area.w; x++) if (!test(x, y)) return false;

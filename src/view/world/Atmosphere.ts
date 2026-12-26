@@ -7,7 +7,7 @@ import { type Mood, MOODS } from './palettes';
 
 const SHADOW_SPAN = 19;
 
-/** Sole, luna, cielo, nebbia e colore generale, secondo ora e tempo. */
+/** Sun, moon, sky, fog and overall color, according to hour and weather. */
 export class Atmosphere {
   private readonly sun = new THREE.DirectionalLight(0xffffff, 1);
   private readonly hemi = new THREE.HemisphereLight(0xffffff, 0x000000, 1);
@@ -30,7 +30,7 @@ export class Atmosphere {
     scene.environment = this.skyEnvironment();
   }
 
-  /** Un cielo dipinto da riflettere: orizzonte caldo, zenit freddo. */
+  /** A painted sky to reflect: warm horizon, cold zenith. */
   private skyEnvironment(): THREE.Texture {
     const sky = new THREE.Scene();
     const dome = new THREE.Mesh(new THREE.SphereGeometry(20, 24, 16), new THREE.ShaderMaterial({
@@ -81,7 +81,7 @@ export class Atmosphere {
     return this.tones.a.setHex(a[key]).lerp(this.tones.b.setHex(b[key]), t);
   }
 
-  /** Il sole attraversa il cielo; di notte lo sostituisce una luna ferma. L'ombra avanza a scatti di texel per non tremare. */
+  /** The sun crosses the sky; at night a still moon replaces it. The shadow advances in texel steps so as not to shimmer. */
   private placeSun(world: World, focus: THREE.Vector3): void {
     const { hour, isNight } = world.clock;
     const swing = isNight ? 0.35 : ((hour - 13) / 7.5) * 1.05;

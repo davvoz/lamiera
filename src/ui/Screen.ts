@@ -1,13 +1,13 @@
 import type { GameContext } from '../app/GameContext';
 import type { Ui } from './kit/Ui';
 
-/** Una schermata. Quella aperta riceve i tasti e può fermare il tempo. */
+/** A screen. The open one receives the keys and can stop time. */
 export interface Screen {
-  /** Ferma la simulazione mentre è aperta. */
+  /** Stops the simulation while it is open. */
   readonly pauses: boolean;
-  /** Il personaggio non si muove mentre è aperta. */
+  /** The character does not move while it is open. */
   readonly modal: boolean;
-  /** Il clic destro agisce su ciò che contiene, quindi non la chiude. */
+  /** Right click acts on what it contains, so it does not close it. */
   readonly ownsRightClick?: boolean;
   draw(ui: Ui, game: GameContext, dt: number): void;
   close?(game: GameContext): void;

@@ -7,7 +7,7 @@ import { type Ground, World } from './World';
 
 interface Road { horizontal: boolean; at: number; width: number }
 const ROADS: readonly Road[] = [{ horizontal: true, at: 43, width: 6 }, { horizontal: false, at: 58, width: 5 }];
-/** [rovina, x, y] attorno all'incrocio. */
+/** [ruin, x, y] around the crossroads. */
 const SITES: readonly (readonly [string, number, number])[] = [
   ['cottage', 36, 53], ['station', 66, 31], ['clinic', 66, 53], ['garage', 40, 30], ['shop', 45, 8], ['house', 12, 30], ['house', 72, 72],
   ['cottage', 14, 58], ['garage', 80, 12], ['shop', 34, 76], ['cottage', 74, 88], ['house', 14, 80],
@@ -18,7 +18,7 @@ const SCATTER: readonly (readonly [string, number])[] = [
   ['barrel', 26], ['tires', 20], ['trash', 45], ['crate', 22], ['pallet', 20],
 ];
 const ROADSIDE: readonly (readonly [string, number])[] = [['car', 13], ['van', 5], ['lamppost', 14], ['roadsign', 8], ['barrel', 8], ['tires', 7]];
-/** Roba garantita vicino alla partenza, perché i primi minuti funzionino con ogni seme. */
+/** Supplies guaranteed near the start, so that the first minutes work with any seed. */
 const STARTER: readonly (readonly [string, number])[] = [['branches', 7], ['scrapheap', 6], ['tree', 6], ['shrub', 2], ['trash', 2], ['crate', 1], ['barrel', 1]];
 
 export class WorldGenerator {
@@ -68,7 +68,7 @@ export class WorldGenerator {
     s.hp = s.def.hp * this.world.rng.range(0.35, 0.8);
   }
 
-  /** Rotazione che appoggia un mobile al muro più vicino: 0 = muro a nord. */
+  /** Rotation that sets a piece of furniture against the nearest wall: 0 = wall to the north. */
   private againstWall(rows: readonly string[], x: number, y: number): number {
     const sides = [rows[y - 1]?.[x], rows[y]?.[x - 1], rows[y + 1]?.[x], rows[y]?.[x + 1]].map((c) => c ?? ' ');
     return Math.max(0, sides.findIndex((c) => '#w'.includes(c)));

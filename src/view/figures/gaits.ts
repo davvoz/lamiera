@@ -1,16 +1,16 @@
-/** Come si muove un corpo. Gli angoli sono in radianti, a passo pieno. */
+/** How a body moves. Angles are in radians, at full stride. */
 export interface Gait {
-  /** Apertura delle gambe e piega del ginocchio che avanza. */
+  /** Opening of the legs and bend of the advancing knee. */
   readonly swing: number; readonly knee: number;
-  /** Quanto resta piegato sulle ginocchia. */
+  /** How much the knees stay bent. */
   readonly crouch: number;
-  /** Busto in avanti e schiena curva. */
+  /** Torso forward and back hunched. */
   readonly lean: number; readonly hunch: number;
-  /** Dondolio laterale e torsione delle spalle. */
+  /** Sideways sway and twist of the shoulders. */
   readonly sway: number; readonly twist: number;
-  /** Gamba destra trascinata, da 0 a 1. */
+  /** Right leg dragged, from 0 to 1. */
   readonly limp: number;
-  /** Velocità a cui il passo è pieno. */
+  /** Speed at which the stride is full. */
   readonly full: number;
 }
 
@@ -25,5 +25,5 @@ export const GAITS = {
   waddle: { swing: 0.36, knee: 0.55, crouch: 0.08, lean: -0.08, hunch: 0.16, sway: 0.2, twist: 0.16, limp: 0, full: 0.9 },
 } as const satisfies Record<string, Gait>;
 
-/** Radianti di ciclo per metro percorso: il piede a terra non deve scivolare. */
+/** Radians of cycle per meter travelled: the foot on the ground must not slide. */
 export const cadence = (gait: Gait, leg: number): number => Math.PI / (2 * leg * Math.sin(gait.swing));

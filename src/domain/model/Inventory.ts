@@ -10,7 +10,7 @@ export class Inventory {
   get weight(): number { return this.entries().reduce((sum, [id, qty]) => sum + ITEMS[id].weight * qty, 0); }
   add(id: string, qty: number): void { if (qty > 0) this.counts.set(id, this.count(id) + qty); }
 
-  /** Toglie fino a `qty` e restituisce quanto ha tolto davvero. */
+  /** Removes up to `qty` and returns how much was really removed. */
   take(id: string, qty: number): number {
     const taken = Math.min(qty, this.count(id));
     const left = this.count(id) - taken;
@@ -29,7 +29,7 @@ export class Inventory {
   toJSON(): Record<string, number> { return Object.fromEntries(this.counts); }
 }
 
-/** Più inventari visti come una sola scorta: zaino e casse vicine. */
+/** Several inventories seen as a single stock: bag and nearby crates. */
 export class Stock {
   constructor(private readonly sources: readonly Inventory[]) {}
   count(id: string): number { return this.sources.reduce((sum, source) => sum + source.count(id), 0); }

@@ -1,6 +1,6 @@
 import { cloth, glow, leather, metal, plain, skin } from '../core/ModelBuilder';
 
-/** Superfici dei personaggi. Quelle quasi bianche prendono il colore dall'individuo. */
+/** Surfaces of the characters. The almost white ones take their color from the individual. */
 export const T = {
   flesh: skin(0xe6e2da, 0.75, 0.62), rawFlesh: skin(0x6e2a22, 0.8, 0.4), bone: plain(0xcfc3a2, 0.5, 0.6), tooth: plain(0xb9a878, 0.5, 0.45), socket: plain(0x0c0909, 0, 0.9),
   rag: cloth(0xe4dfd4, 0.85), ragHeavy: cloth(0xd6d0c4, 0.7), hair: cloth(0xe8e4dc, 0.5, 0.75),

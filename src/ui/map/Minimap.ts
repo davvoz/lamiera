@@ -6,15 +6,15 @@ import { drawMap } from './mapView';
 
 const SIDE = 260;
 const EDGE = 14;
-/** Caselle visibili da un bordo all'altro. */
+/** Tiles visible from one edge to the other. */
 const SPAN = 36;
 
-/** I dintorni, girati come la visuale. C'è solo con una mappa nello zaino. */
+/** The surroundings, turned like the view. Only present with a map in the bag. */
 export class Minimap {
   draw(ui: Ui, game: GameContext, top: number): void {
     const { world } = game;
     if (!world.cartography.hasMap) return;
-    // Con l'orda addosso un colpo tirato da questa parte non deve aprire la mappa.
+    // With the horde close by, a shot fired this way must not open the map.
     const calm = !world.horde.active;
     const plate = { x: ui.w - 24 - SIDE, y: top, w: SIDE, h: SIDE };
     const box = { x: plate.x + EDGE, y: plate.y + EDGE, w: SIDE - EDGE * 2, h: SIDE - EDGE * 2 };

@@ -1,4 +1,4 @@
-/** Luce del giorno per ora. Tra due momenti si interpola. */
+/** Daylight by hour. Between two moments it is interpolated. */
 export interface Mood { hour: number; sun: number; sunPower: number; sky: number; ground: number; ambient: number; fog: number; exposure: number; tint: number; saturation: number }
 
 export const MOODS: readonly Mood[] = [

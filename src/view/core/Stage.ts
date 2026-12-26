@@ -5,7 +5,7 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { gradeShader } from './grade';
 
-/** Renderer, scena e post-produzione. Non conosce il gioco. */
+/** Renderer, scene and post-processing. Knows nothing about the game. */
 export class Stage {
   readonly renderer: THREE.WebGLRenderer;
   readonly scene = new THREE.Scene();

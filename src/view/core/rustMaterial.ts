@@ -43,7 +43,7 @@ float surfMetal;
 float surfHeight;
 float ditherAt(vec2 p) { return fract(52.9829189 * fract(dot(floor(p), vec2(0.06711056, 0.00583715)))); }
 
-// Pelle morta: chiazze livide, vene scure, piaghe umide.
+// Dead skin: livid blotches, dark veins, wet sores.
 vec3 flesh(vec3 paint, float wear, vec4 wide, vec4 fine) {
   float vein = 1.0 - smoothstep(0.0, 0.5, texture2D(uGrunge, vGrain * 0.85 + 0.21).b);
   float sore = smoothstep(0.6, 0.76, wide.r * 0.55 + fine.g * 0.45) * wear;
@@ -139,7 +139,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0, 0.86, 0.7), vState.z);
 
 export interface RustMaterialOptions { cutaway?: boolean; glow?: number }
 
-/** Materiale PBR unico: vernice, ruggine, venature e crepe sono calcolate dai vertici, senza texture per modello. */
+/** Single PBR material: paint, rust, veining and cracks are computed from the vertices, with no per-model textures. */
 export class RustMaterial extends THREE.MeshStandardMaterial {
   readonly own = { uGlow: { value: 0 }, uCutOn: { value: 0 }, uFade: { value: 1 } };
 

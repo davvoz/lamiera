@@ -6,24 +6,24 @@ export interface Marker { readonly x: number; readonly y: number; readonly kind:
 export type MarkProblem = 'map' | 'marker' | 'outside';
 export type SavedMarker = [number, number, MarkerKind];
 
-/** La mappa fabbricata e i segnaposto che ci si pianta sopra. */
+/** The crafted map and the markers pinned on it. */
 export class Cartography {
   private pins: Marker[] = [];
   constructor(private readonly world: World) {}
 
   get markers(): readonly Marker[] { return this.pins; }
-  /** La mappa si legge solo se è nello zaino. */
+  /** The map can be read only if it is in the bag. */
   get hasMap(): boolean { return this.world.player.bag.count(MAPPING.map) > 0; }
-  /** Segnaposto ancora da piantare. */
+  /** Markers still to be pinned. */
   get spare(): number { return this.world.player.bag.count(MAPPING.marker); }
 
-  /** Il segnaposto più vicino a un punto della mappa, se è abbastanza vicino. */
+  /** The marker nearest to a point of the map, if it is near enough. */
   at(p: Point): Marker | null {
     const near = this.pins.filter((m) => dist(m, p) <= MAPPING.reach);
     return near.toSorted((a, b) => dist(a, p) - dist(b, p))[0] ?? null;
   }
 
-  /** Pianta un segnaposto; su uno che c'è già ne cambia gratis il simbolo. */
+  /** Pins a marker; on an existing one it changes the symbol for free. */
   mark(p: Point, kind: MarkerKind): MarkProblem | null {
     if (!this.hasMap) return 'map';
     if (!this.world.ground.inside(Math.floor(p.x), Math.floor(p.y))) return 'outside';
@@ -35,7 +35,7 @@ export class Cartography {
     return null;
   }
 
-  /** Toglie un segnaposto e lo rimette nello zaino. */
+  /** Removes a marker and puts it back in the bag. */
   unmark(marker: Marker): void {
     if (!this.pins.includes(marker)) return;
     this.pins = this.pins.filter((m) => m !== marker);

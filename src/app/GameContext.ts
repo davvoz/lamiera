@@ -3,33 +3,33 @@ import type { SlotSummary } from '../infra/SaveRepository';
 import type { Screen } from '../ui/Screen';
 import type { BuildMode } from './BuildMode';
 
-/** Ciò che le schermate possono chiedere al gioco. */
+/** What the screens can ask of the game. */
 export interface GameContext {
   readonly world: World;
   readonly build: BuildMode;
-  /** Le partite salvate, un posto ciascuna; nullo se è libero. */
+  /** The saved games, one per slot; null if the slot is free. */
   readonly slots: readonly (SlotSummary | null)[];
   volume: number;
   open(screen: Screen | null): void;
-  /** Riprende la partita di quel posto da dove era rimasta, o dal suo checkpoint, o ne comincia una nuova se è libero. */
+  /** Resumes that slot's game from where it was left, or from its checkpoint, or starts a new one if the slot is free. */
   playSlot(slot: number): void;
   eraseSlot(slot: number): void;
   retryFromDawn(): void;
-  /** Torna al titolo; ciò che si è fatto dopo il checkpoint si perde. */
+  /** Back to the title; whatever was done after the checkpoint is lost. */
   quitToTitle(): void;
   say(message: string, tone?: 'info' | 'good' | 'warn' | 'bad'): void;
   sound(id: string): void;
-  /** Coordinate logiche dell'interfaccia di un punto del mondo. */
+  /** Logical interface coordinates of a point in the world. */
   locate(x: number, height: number, y: number): { x: number; y: number };
-  /** Di quanto è girata la visuale, in radianti. */
+  /** How far the view is turned, in radians. */
   readonly viewYaw: number;
-  /** Apre o chiude la mappa grande; senza mappa dice come averla. */
+  /** Opens or closes the full-size map; without a map, says how to get one. */
   toggleMap(): void;
-  /** Ripara tutto ciò che i materiali permettono, e dice com'è andata. */
+  /** Repairs everything the materials allow, and reports how it went. */
   mendAll(): void;
-  /** Le voci dell'oggetto vicino si possono cliccare? Con i morti addosso il clic serve a colpire. */
+  /** Can the entries of the nearby object be clicked? With the dead close by, a click is for striking. */
   readonly handsOn: boolean;
-  /** Esegue la prima o la seconda azione dell'oggetto vicino. */
+  /** Performs the first or second action of the nearby object. */
   interact(index: number): void;
   consume(id: string): void;
   discardItem(id: string): void;

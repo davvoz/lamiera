@@ -25,12 +25,12 @@ export const NODES: Readonly<Record<string, NodeDef>> = {
   pump: { size: [1, 1], hp: 110, tool: 'salvage', yields: { scrap: 9, electronics: 2, plastic: 2 }, solid: true, loot: 'pump', searchSeconds: 2 },
   lamppost: { size: [1, 1], hp: 90, tool: 'salvage', yields: { scrap: 9, glass: 1, electronics: 2 }, solid: true },
   roadsign: { size: [1, 1], hp: 40, tool: 'salvage', yields: { sheet: 1, scrap: 2 }, solid: true },
-  /** Dopo un'orda: ciò che i morti avevano addosso. */
+  /** After a horde: what the dead were carrying. */
   spoils: { size: [1, 1], hp: 1, tool: 'salvage', yields: {}, solid: false, pick: true, loot: 'spoils' },
   trove: { size: [1, 1], hp: 1, tool: 'salvage', yields: {}, solid: false, pick: true, loot: 'trove' },
 };
 
-/** [oggetto, minimo, massimo, peso] */
+/** [item, minimum, maximum, weight] */
 export const LOOT: Readonly<Record<string, LootTable>> = {
   car: { rolls: [1, 3], items: [['fuel', 1, 3, 5], ['cloth', 1, 3, 3], ['chem', 1, 2, 3], ['can', 1, 1, 2], ['water', 1, 1, 2], ['electronics', 1, 2, 2]] },
   van: { rolls: [2, 4], items: [['fuel', 2, 4, 5], ['rope', 1, 2, 3], ['gear', 1, 2, 2], ['pipe', 1, 2, 3], ['sheet', 1, 3, 3], ['battery', 1, 1, 2]] },
