@@ -5,6 +5,7 @@ import '@fontsource/saira-stencil-one/latin-400.css';
 import { GameController } from './app/GameController';
 import { Input } from './app/Input';
 import { LanguageChoice } from './app/LanguageChoice';
+import { Tutorial } from './app/Tutorial';
 import { pickLanguage, setLanguage, text } from './i18n';
 import { createPlatform } from './infra/platform/createPlatform';
 import type { KeyValueStore, Platform } from './infra/platform/Platform';
@@ -23,10 +24,11 @@ function addCanvas(): HTMLCanvasElement {
 async function boot(platform: Platform): Promise<void> {
   platform.loadingStart();
   const storage = (): KeyValueStore => platform.storage;
-  const language = new LanguageChoice(new LocalSettingsRepository(storage), platform.locale);
+  const settings = new LocalSettingsRepository(storage);
+  const language = new LanguageChoice(settings, platform.locale);
   await Promise.all([`20px ${DISPLAY}`, `500 20px ${BODY}`, `600 20px ${BODY}`, `700 20px ${BODY}`].map((font) => document.fonts.load(font)));
   const view = new GameView(addCanvas());
-  const game = new GameController(view, addCanvas(), new Input(globalThis.window), { platform, saves: new LocalSaveRepository(storage), language });
+  const game = new GameController(view, addCanvas(), new Input(globalThis.window), { platform, saves: new LocalSaveRepository(storage), language, tutorial: new Tutorial(settings) });
   const resize = (): void => game.resize(window.innerWidth, window.innerHeight, Math.min(1.5, globalThis.devicePixelRatio));
   window.addEventListener('resize', resize);
   document.addEventListener('visibilitychange', () => {

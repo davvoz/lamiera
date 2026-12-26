@@ -41,6 +41,13 @@ describe('lingua del gioco', () => {
     open(storage, 'it-IT');
     expect(language()).toBe('it');
   });
+  it('la lingua e il tutorial già visto non si cancellano a vicenda', () => {
+    const storage = memory();
+    new LocalSettingsRepository(() => storage).tutorialDone = true;
+    open(storage, 'it-IT').next();
+    const { language: chosen, tutorialDone } = new LocalSettingsRepository(() => storage);
+    expect([chosen, tutorialDone]).toEqual(['en', true]);
+  });
   it('impostazioni rovinate, sconosciute o vietate non fermano il gioco', () => {
     vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     ['{', '{"language":"xx"}', '{"language":7}', '[]'].forEach((stored) => {

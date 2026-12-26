@@ -146,12 +146,13 @@ export class Hud {
   /** With the horde close by the buttons disappear: an aiming click must not open a menu. The keys remain. */
   private drawMenu(ui: Ui, game: GameContext): void {
     if (game.world.horde.active) return;
-    const entries: [Glyph, string, string, () => void][] = [
-      ['hammer', 'B', text.ui.build, () => game.build.toggle()], ['gear', 'C', text.ui.craft, () => game.sound('menu:craft')], ['bag', 'I', text.ui.bag, () => game.sound('menu:bag')],
+    const entries: [Glyph, string, string, () => void, string?][] = [
+      ['hammer', 'B', text.ui.build, () => game.build.toggle(), 'menu:build'], ['gear', 'C', text.ui.craft, () => game.sound('menu:craft'), 'menu:craft'], ['bag', 'I', text.ui.bag, () => game.sound('menu:bag')],
       ['pause', 'P', text.ui.help, () => game.sound('menu:pause')],
     ];
-    entries.forEach(([glyph, key, label, run], i) => {
+    entries.forEach(([glyph, key, label, run, name], i) => {
       const box = { x: ui.w - 24 - (entries.length - i) * MENU.step + 8, y: ui.h - 110, w: MENU.w, h: MENU.h };
+      if (name) ui.mark(name, box);
       ui.plate(box);
       if (ui.over(box)) { ui.rect({ x: box.x + 3, y: box.y + 3, w: box.w - 6, h: box.h - 6 }, C.amber, 6, 0.13); ui.tooltip(`${label} (${key})`); }
       ui.glyph(glyph, box.x + 42, box.y + 36, 38, C.cream);
@@ -213,19 +214,17 @@ export class Hud {
     ui.text(title, box.x + 26, box.y + 30, { size: 22, weight: 700, color: C.amber, max: 280 });
     ui.text(hint, box.x + 26, box.y + 58, { size: 18, color: C.muted, max: 330 });
     if (goal.count > 1) ui.text(`${Math.min(goal.count, objectives.progress)}/${goal.count}`, box.x + box.w - 26, box.y + 30, { size: 21, weight: 700, align: 'right' });
-    if (objectives.index === 0) this.drawBasics(ui, box.y + box.h + 12);
+    this.drawLessons(ui, game, box.y + box.h + 12);
   }
 
-  /** The mouse in three lines, until the first objective is reached: a new player has not seen any menu. */
-  private drawBasics(ui: Ui, y: number): void {
-    const basics = text.controls.slice(0, 3);
-    const box = { x: 24, y, w: 380, h: 24 + basics.length * 30 };
+  /** How far the guide has got, and the way out for whoever does not need it. */
+  private drawLessons(ui: Ui, game: GameContext, y: number): void {
+    const { lesson } = game;
+    if (!lesson) return;
+    const box = { x: 24, y, w: 380, h: 58 };
     ui.plate(box);
-    basics.forEach(([key, action], i) => {
-      const row = box.y + 27 + i * 30;
-      ui.text(key, box.x + 104, row, { size: 18, weight: 700, color: C.amber, align: 'right' });
-      ui.text(action, box.x + 116, row, { size: 18, max: box.w - 134 });
-    });
+    for (let i = 0; i < lesson.steps; i++) ui.rect({ x: box.x + 26 + i * 36, y: box.y + 25, w: 28, h: 8 }, i <= lesson.step ? C.amber : C.faint, 4, i < lesson.step ? 0.5 : 1);
+    if (ui.button({ x: box.x + box.w - 194, y: box.y + 11, w: 176, h: 36 }, text.tutorial.skip, { size: 18, color: C.plateLight })) game.skipTutorial();
   }
 
   /** Returns the bottom edge of the panel. */
@@ -268,7 +267,8 @@ export class Hud {
   private drawPrompt(ui: Ui, game: GameContext): void {
     const { current } = game.world.interaction;
     this.promptArea = null;
-    if (!current || game.build.active) return;
+    // While learning to gather there is one thing to look at: the one the guide points at. The keys work all the same.
+    if (!current || game.build.active || game.lesson?.teach === 'gather') return;
     const { target, prompts } = current;
     const isNode = target instanceof ResourceNode;
     const at = game.locate(target.x, isNode ? 1.3 : 1.5, target.y);

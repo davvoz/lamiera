@@ -2,6 +2,7 @@ import type { World } from '../domain/World';
 import type { SlotSummary } from '../infra/SaveRepository';
 import type { Screen } from '../ui/Screen';
 import type { BuildMode } from './BuildMode';
+import type { Progress } from './Tutorial';
 
 /** What the screens can ask of the game. */
 export interface GameContext {
@@ -31,6 +32,9 @@ export interface GameContext {
   readonly viewYaw: number;
   /** Turns the view to one side, like its keys: to be repeated at every frame while the button is down. */
   turnView(side: number): void;
+  /** Where the guide for new players has got to; null if it is over. */
+  readonly lesson: Progress | null;
+  skipTutorial(): void;
   /** Opens or closes the full-size map; without a map, says how to get one. */
   toggleMap(): void;
   /** Repairs everything the materials allow, and reports how it went. */

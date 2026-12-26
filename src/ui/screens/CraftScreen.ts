@@ -100,6 +100,7 @@ export class CraftScreen implements Screen {
         const cell = { x: area.x + (i % 7) * 98, y: y + 18 + Math.floor(i / 7) * step, w: 90, h: size };
         const { station, cost } = PARTS[id];
         const usable = game.world.crafting.stock().affords(cost) && (!station || near.has(station));
+        if (chosen[index] !== id) ui.mark(`part:${id}`, cell);
         if (ui.cell(cell, { active: chosen[index] === id })) chosen[index] = id;
         if (id === 'none' || id === 'bare') ui.text('—', cell.x + 45, cell.y + size / 2, { size: 30, align: 'center', color: C.muted });
         else ui.icon(`p:${id}`, cell.x + 45, cell.y + size / 2, size * 0.89, usable ? 1 : 0.42);
@@ -144,7 +145,10 @@ export class CraftScreen implements Screen {
     this.drawAssemblyCost(ui, game, { ...area, y: top }, parts);
     const full = player.gears.length >= MAX_GEARS;
     const label = full ? text.message.full : text.ui.assemble;
-    if (ui.button({ x: area.x + 10, y: top + 580, w: area.w - 36, h: 60 }, label, { enabled: crafting.canAssemble(parts), size: full ? 22 : 28 }) && crafting.assemble(this.blueprint, parts)) game.sound('craft');
+    const enabled = crafting.canAssemble(parts);
+    const go = { x: area.x + 10, y: top + 580, w: area.w - 36, h: 60 };
+    if (enabled) ui.mark('assemble', go);
+    if (ui.button(go, label, { enabled, size: full ? 22 : 28 }) && crafting.assemble(this.blueprint, parts)) game.sound('craft');
   }
 
   /** Up to six materials: two rows of three. */

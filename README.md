@@ -53,6 +53,12 @@ After a horde the fallen leave piles to pick up with a click: the larger the hor
 | P | pause, controls, language | V / Del | while building: move / dismantle what you point at |
 | M | map and markers | | |
 
+## Tutorial
+
+New players learn while playing: an animated mouse shows which button to press, on the real thing to click, first in the world and then in the menus. Four lessons (wood, scrap, hammer, campfire), plus how to strike the first zombie; one button skips it, and once completed or skipped it never comes back.
+
+The lessons are in `config/tutorial.ts`, one per objective. `app/Tutorial.ts` keeps no script: every frame it works out the next click from the state of the game, so it also works for whoever does things their own way. It points only at what a click would really take. Controls get a name with `ui.mark`, and `ui/screens/Coach.ts` draws the hint. `node tools/playtest.mjs tutorial` plays by clicking only where the guide points.
+
 ## Saves
 
 Three games, one per slot, chosen from the title. Whoever has none goes straight into the game, in the first slot. The game saves itself **at dawn**, and at the start of a new game; if the horde is still going on at dawn, it saves as soon as it is beaten back. Dying or going back to the title returns you to that point. Closing or reloading the page does not: the game is set aside every few seconds (`SAVE.suspendEvery`) and when the page is hidden, and resumes from where it was. `domain/systems/Checkpoint.ts` decides the moment, the slots are `SAVE.slots` in `config/balance.ts`.
@@ -116,4 +122,5 @@ src/app/       Input, build mode, GameController that connects everything
 | a variant of a zombie | a sculpting function in its file in `view/figures/` (`walkers.ts` for walkers): just add it to the list at the bottom |
 | a marker symbol | `config/markers.ts`, the texts, its look in `MARKER_LOOK` (`ui/map/mapView.ts`) |
 | a kind of horde | an entry in `config/hordes.ts` and the texts |
+| a tutorial lesson | an entry in `LESSONS` (`config/tutorial.ts`), named after its objective |
 | a building to explore | an ASCII map in `config/prefabs.ts` |

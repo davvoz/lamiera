@@ -9,6 +9,8 @@ import type { Prompt } from '../domain/behaviors/Behavior';
 import { distToRect, type Point } from '../domain/core/math';
 import { deserialize, serialize } from '../domain/save';
 import type { Interaction } from '../domain/systems/Interaction';
+import type { ResourceNode } from '../domain/model/ResourceNode';
+import type { Structure } from '../domain/model/Structure';
 import { World } from '../domain/World';
 import { WorldGenerator } from '../domain/WorldGenerator';
 import { fill, gearName, itemName, text } from '../i18n';
@@ -21,6 +23,7 @@ import { BagScreen, StorageScreen } from '../ui/screens/BagScreen';
 import { BuildPanel } from '../ui/screens/BuildPanel';
 import { CraftScreen } from '../ui/screens/CraftScreen';
 import { headcountLabel, sidesLabel } from '../ui/screens/HordePanel';
+import { drawCoach } from '../ui/screens/Coach';
 import { bestFor, Hud } from '../ui/screens/Hud';
 import { LoadingScreen } from '../ui/screens/LoadingScreen';
 import { MapScreen } from '../ui/screens/MapScreen';
@@ -33,6 +36,7 @@ import type { GameContext } from './GameContext';
 import type { Input } from './Input';
 import type { LanguageChoice } from './LanguageChoice';
 import { PointerOrders } from './PointerOrders';
+import type { Progress, Tutorial } from './Tutorial';
 import { ViewTurn } from './ViewTurn';
 
 const STEP = 1 / 60;
@@ -41,7 +45,7 @@ const HANDLING_KEYS = ['relocate', 'rotate', 'dismantle'] as const satisfies rea
 const TONES = { info: C.cream, good: C.green, warn: C.amber, bad: C.red } as const;
 
 /** What the game needs from outside: where it runs, what it keeps. */
-export interface Services { readonly platform: Platform; readonly saves: SaveRepository; readonly language: LanguageChoice }
+export interface Services { readonly platform: Platform; readonly saves: SaveRepository; readonly language: LanguageChoice; readonly tutorial: Tutorial }
 
 /** Connects domain, view, interface and audio. The rules of the game do not live here. */
 export class GameController implements GameContext {
@@ -64,11 +68,13 @@ export class GameController implements GameContext {
   private readonly platform: Platform;
   private readonly saves: SaveRepository;
   private readonly language: LanguageChoice;
+  private readonly tutorial: Tutorial;
 
-  constructor(private readonly view: GameView, uiCanvas: HTMLCanvasElement, private readonly input: Input, { platform, saves, language }: Services) {
+  constructor(private readonly view: GameView, uiCanvas: HTMLCanvasElement, private readonly input: Input, { platform, saves, language, tutorial }: Services) {
     this.platform = platform;
     this.saves = saves;
     this.language = language;
+    this.tutorial = tutorial;
     this.ui = new Ui(uiCanvas, input, view.icons);
     this.pointer = new PointerOrders(view);
     this.ui.onPress = () => this.audio.play('click');
@@ -108,6 +114,7 @@ export class GameController implements GameContext {
     this.hud.clear();
     this.view.bind(world);
     this.sounds.bind(world);
+    this.tutorial.bind(world);
     this.listen(world);
   }
 
@@ -203,6 +210,8 @@ export class GameController implements GameContext {
   }
   get viewYaw(): number { return this.view.rig.yaw; }
   turnView(side: number): void { this.viewTurn.press(side); }
+  get lesson(): Progress | null { return this.tutorial.progress(this.world); }
+  skipTutorial(): void { this.tutorial.skip(); }
   toggleMap(): void {
     if (this.world.cartography.hasMap) this.toggle(MapScreen, () => new MapScreen());
     else this.say(text.map.missing, 'warn');
@@ -414,6 +423,27 @@ export class GameController implements GameContext {
     if (this.build.active) this.buildPanel.draw(ui, this);
     ui.inert = false;
     this.screen?.draw(ui, this, dt);
+    if (this.playing && !this.screen?.pauses) this.guide();
     ui.end();
+  }
+
+  /** Comes last: it points at what has just been drawn. */
+  private guide(): void {
+    const { ui, world, build, tutorial } = this;
+    if (tutorial.finished(world, this.screen !== null || build.active)) this.hud.notify(text.tutorial.done, C.green, true);
+    const hint = tutorial.hint(world, build, { marks: ui.marks, free: (point) => this.inView(point), thingAt: (point) => this.thingAt(point) });
+    if (hint) drawCoach(ui, this, hint);
+  }
+
+  private thingAt({ x, y }: Point): ResourceNode | Structure | null {
+    const at = this.view.rig.toScreen(x, 0, y);
+    return this.view.picker.thing(this.world, at.x, at.y);
+  }
+
+  /** Can this point of the ground be clicked, with room around it for a hint? Panels are full of gaps where nobody would click. */
+  private inView({ x, y }: Point): boolean {
+    const { ui, view: { rig } } = this;
+    const at = this.locate(x, 0, y);
+    return rig.faces(x, y) && at.x > 40 && at.x < ui.w - 40 && at.y > 110 && at.y < ui.h - 150 && !ui.panelAt(at.x, at.y);
   }
 }

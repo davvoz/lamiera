@@ -58,6 +58,9 @@ export class CameraRig {
     return { x: (v.x * 0.5 + 0.5) * this.stage.width, y: (0.5 - v.y * 0.5) * this.stage.height, depth };
   }
 
+  /** What is behind the camera would be projected upside down, as if it were in front. */
+  faces(x: number, y: number): boolean { return this.scratch.set(x, 0, y).applyMatrix4(this.stage.camera.matrixWorldInverse).z < -1; }
+
   /** Movement relative to the camera. */
   orient(mx: number, my: number): Point {
     const c = Math.cos(this.yaw);

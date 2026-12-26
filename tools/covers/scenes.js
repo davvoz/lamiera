@@ -31,6 +31,8 @@ export function build({ hour, day = 8, at, clear = 0, things = [], foes = [], ac
   player.torch = torch;
   // The camera shows the hands of a rested character.
   Object.keys(player.vitals).forEach((id) => { player.vitals[id] = 95; });
+  // The guide for new players has no place in the images.
+  game.skipTutorial();
   game.adopt(world);
   game.startPlaying();
 }

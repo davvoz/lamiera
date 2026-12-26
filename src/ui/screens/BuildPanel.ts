@@ -24,7 +24,9 @@ export class BuildPanel {
     const category = tabs(ui, box.x + 24, box.y - 34, CATEGORIES.map((id) => [id, text.category[id]] as [StructureCategory, string]), build.category, Math.min(132, (box.w - 424) / CATEGORIES.length - 8));
     if (category !== build.category) { build.category = category; this.scroll = 0; }
     this.drawMendAll(ui, game, { x: box.x + box.w - 392, y: box.y - 34, w: 230, h: 44 });
-    const closed = ui.button({ x: box.x + box.w - 154, y: box.y - 34, w: 130, h: 44 }, text.ui.close, { size: 20 });
+    const leave = { x: box.x + box.w - 154, y: box.y - 34, w: 130, h: 44 };
+    ui.mark('close', leave);
+    const closed = ui.button(leave, text.ui.close, { size: 20 });
     this.drawCards(ui, game, { x: box.x + 24, y: box.y + 26, w: box.w - 48 - 430, h: 152 });
     this.drawDetails(ui, game, { x: box.x + box.w - 430, y: box.y + 22, w: 400, h: 160 });
     this.drawHints(ui, game, box.y - 58);
@@ -54,6 +56,7 @@ export class BuildPanel {
     ui.within(area, () => ids.forEach((id, i) => {
       const card = { x: area.x + i * (CARD + 8) - this.scroll, y: area.y + 2, w: CARD, h: 140 };
       const affordable = stock.affords(STRUCTURES[id].cost) && (world.player.hasHammer || STRUCTURES[id].bare === true);
+      ui.mark(`card:${id}`, card);
       if (ui.cell(card, { active: build.selected === id })) build.choose(id);
       if (ui.over(card)) this.hovered = id;
       ui.icon(`s:${id}`, card.x + CARD / 2, card.y + 54, 96, affordable ? 1 : 0.42);

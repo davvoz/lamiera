@@ -15,6 +15,8 @@ export async function stage(page, scene) {
     const { Gear } = await import('/src/domain/model/Gear.ts');
     const { Zombie } = await import('/src/domain/model/Zombie.ts');
     const { game } = window.lamiera;
+    // The guide for new players would end up in every image.
+    if (!scene.tutorial) game.skipTutorial();
     const world = new WorldGenerator(12).generate();
     world.clock.hours = ((scene.day ?? 2) - 1) * 24 + (scene.hour ?? 9);
     if (scene.plan) world.horde.plan = { day: scene.day ?? 2, known: false, ...scene.plan };

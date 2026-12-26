@@ -14,7 +14,7 @@ mkdirSync(OUT, { recursive: true });
 const base = { hour: 10, base: true, at: [48.5, 59.9], gear: true };
 const SCENES = {
   title: { play: false, filled: true },
-  newcomer: { hour: 8, at: [46.5, 56.5] },
+  newcomer: { hour: 8, at: [46.5, 56.5], tutorial: true },
   hud: { ...base, day: 6, map: true, plan: { kind: 'pincer', sides: ['east', 'west'], size: 24, known: true, waves: [['walker', 'walker', 'brute', 'runner'], ['runner', 'bloated'], ['saboteur', 'screamer']] } },
   horde: { ...base, hour: 23, zombies: 12, map: true },
   craft: { ...base, screen: 'craft' },

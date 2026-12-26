@@ -13,6 +13,7 @@ There is more to life than fighting: cook, grow vegetables, play the guitar, bui
 - Tools and weapons assembled from separate parts
 - Five kinds of horde, from runner packs to the armored colossus
 - Saves itself at every dawn; three game slots
+- A short tutorial inside the game, shown rather than written, that can be skipped
 
 **Controls:**
 - Right click: go there, use or attack what you click (double click: run)

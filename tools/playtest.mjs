@@ -1,4 +1,4 @@
-// Test game with real keyboard and mouse. Usage: node tools/playtest.mjs [giorno|costruzione|svago|mouse|ordini|comandi|portatile|vigilia|mattino|mappa|fabbrica|cassa|tutto|partite|lingua|orda ...]  (needs `npm run dev`)
+// Test game with real keyboard and mouse. Usage: node tools/playtest.mjs [giorno|costruzione|svago|mouse|ordini|comandi|portatile|tutorial|vigilia|mattino|mappa|fabbrica|cassa|tutto|partite|lingua|orda ...]  (needs `npm run dev`)
 // The domain is only read to know where to go; whatever is "given" for brevity is declared in the names of the steps.
 import { mkdirSync } from 'node:fs';
 import { launch, openGame, sculpted, toEmptyTitle } from './lib.mjs';
@@ -538,6 +538,72 @@ async function touchpad(browser) {
   await page.context().close();
 }
 
+/** The guide for new players: whoever clicks only where it points, with the button it shows, must get to the end. */
+async function guided(browser) {
+  const page = await openGame(browser, 'tutorial', { width: 800, height: 450 });
+  const enter = (seed) => page.evaluate(async (s) => {
+    const { WorldGenerator } = await import('/src/domain/WorldGenerator.ts');
+    const { game } = window.lamiera;
+    game.freshWorld = () => new WorldGenerator(s).generate();
+    // Otherwise it would resume the game played so far.
+    game.eraseSlot(0);
+    game.playSlot(0);
+    if (window.hint !== undefined) return;
+    const { tutorial } = game;
+    const real = tutorial.hint.bind(tutorial);
+    window.hint = null;
+    tutorial.hint = (...args) => { window.hint = real(...args); return window.hint; };
+  }, seed);
+  const look = () => read(page, () => {
+    const { game } = window.lamiera;
+    const { hint } = window;
+    const at = hint && ('box' in hint ? { x: hint.box.x + hint.box.w / 2, y: hint.box.y + hint.box.h / 2 } : game.locate(hint.point.x, 0, hint.point.y));
+    return { goal: game.world.objectives.current.id, lesson: game.lesson, kills: game.world.player.kills, busy: game.screen !== null || game.build.active, button: hint?.button, twice: hint?.twice, at: at && [at.x * game.ui.scale, at.y * game.ui.scale] };
+  });
+  /** Obeys the guide until `done`, for a minute at most. */
+  const obey = async (done) => {
+    let clicks = 0;
+    for (const end = Date.now() + 60000; Date.now() < end;) {
+      const now = await look();
+      if (done(now)) return clicks;
+      if (now.at) {
+        await page.mouse.move(...now.at);
+        await wait(page, 40);
+        for (let i = now.twice ? 2 : 1; i > 0; i--) { await page.mouse.click(...now.at, { button: now.button }); await wait(page, 60); }
+        clicks++;
+      }
+      await wait(page, 200);
+    }
+    return null;
+  };
+  // In this world a heap of scrap lies hidden behind a wall.
+  await enter(11);
+  await wait(page, 300);
+  await page.screenshot({ path: 'shots/play-tutorial.png' });
+  check('la guida parte con la partita', (await look()).lesson?.step === 0 && (await look()).button === 'right');
+  await read(page, () => { const { game } = window.lamiera; const zombie = game.world.zombies[0]; const { player } = game.world; game.world.zombies = [zombie]; Object.assign(zombie, { x: player.x + 3.5, y: player.y + 1, mode: 'chase' }); game.world.ai.indexBuckets(game.world.zombies); });
+  check('mostra come abbattere il primo zombie', await obey(({ kills }) => kills > 0) !== null, `(salute ${await read(page, () => Math.round(window.lamiera.game.world.player.vitals.health))})`);
+  const clicks = await obey(({ lesson, busy }) => lesson === null && !busy);
+  check('chi clicca solo dove indica arriva in fondo', clicks !== null && (await look()).goal === 'bed', `(${clicks} clic, ${(await look()).goal})`);
+  await enter(12);
+  await wait(page, 300);
+  const fresh = await look();
+  check('finita, non torna in una partita nuova', fresh.lesson === null && !fresh.at && fresh.goal === 'wood' && fresh.kills === 0, JSON.stringify(fresh));
+  await read(page, () => { window.lamiera.game.tutorial.settings.tutorialDone = false; });
+  await enter(12);
+  await watchUi(page);
+  await wait(page, 300);
+  await click(page, 'Salta il tutorial');
+  await wait(page, 200);
+  const skipped = await look();
+  check('si può saltare', skipped.lesson === null && !skipped.at && skipped.goal === 'wood', JSON.stringify(skipped));
+  await page.reload();
+  await sculpted(page);
+  check('ricaricando resta saltata', await read(page, () => window.lamiera.game.tutorial.settings.tutorialDone));
+  check('nessun errore di pagina (tutorial)', page.problems.length === 0);
+  await page.context().close();
+}
+
 /** Controls: gaze, camera, aim, menu. */
 async function handling(browser) {
   const page = await openGame(browser, 'comandi');
@@ -1028,7 +1094,7 @@ async function languages(browser) {
   await page.context().close();
 }
 
-const SCENARIOS = { giorno: firstDay, costruzione: fortress, svago: leisure, mouse: touching, ordini: ordering, comandi: handling, portatile: touchpad, vigilia: eve, mattino: morning, mappa: mapping, fabbrica: inventing, cassa: stowing, tutto: anything, partite: slots, lingua: languages };
+const SCENARIOS = { giorno: firstDay, costruzione: fortress, svago: leisure, mouse: touching, ordini: ordering, comandi: handling, portatile: touchpad, tutorial: guided, vigilia: eve, mattino: morning, mappa: mapping, fabbrica: inventing, cassa: stowing, tutto: anything, partite: slots, lingua: languages };
 const wanted = process.argv.slice(2);
 const chosen = (name) => wanted.length === 0 || wanted.includes(name);
 await Promise.all(Object.entries(SCENARIOS).filter(([name]) => chosen(name)).map(([name, run]) => guard(name, run)));

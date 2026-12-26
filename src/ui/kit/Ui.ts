@@ -25,6 +25,8 @@ export class Ui {
   private tip: { lines: string[]; title: string } | null = null;
   private readonly plates = new Map<string, HTMLCanvasElement>();
   private clip: Box | null = null;
+  /** The controls that can be pressed in this frame, by name: the guide for new players points at them. */
+  readonly marks = new Map<string, Box>();
   /** While it is on, what is drawn does not respond to the mouse. */
   inert = false;
   onPress: () => void = () => undefined;
@@ -49,6 +51,7 @@ export class Ui {
     ctx.setTransform(this.scale * this.ratio, 0, 0, this.scale * this.ratio, 0, 0);
     this.mouse = { x: this.input.mouse.x / this.scale, y: this.input.mouse.y / this.scale };
     this.collecting = [];
+    this.marks.clear();
     this.tip = null;
   }
   end(): void {
@@ -58,8 +61,14 @@ export class Ui {
 
   /** Is the pointer, where it is now, over a panel? With the previous frame's position, a fast click would land on the world. */
   get covered(): boolean {
-    const [x, y] = [this.input.mouse.x / this.scale, this.input.mouse.y / this.scale];
-    return this.panels.some((panel) => contains(panel, x, y));
+    return this.panelAt(this.input.mouse.x / this.scale, this.input.mouse.y / this.scale);
+  }
+  panelAt(x: number, y: number): boolean { return this.panels.some((panel) => contains(panel, x, y)); }
+
+  /** Gives a name to a control, unless it is covered or out of view. */
+  mark(name: string, b: Box): void {
+    const seen = this.clip === null || contains(this.clip, b.x + b.w / 2, b.y + b.h / 2);
+    if (!this.inert && seen) this.marks.set(name, b);
   }
 
   over(b: Box): boolean {

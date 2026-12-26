@@ -35,14 +35,18 @@ export function dialog(ui: Ui, wanted: number, tall: number, title: string, clos
   const box = { x: (ui.w - w) / 2, y: (ui.h - h) / 2, w, h };
   ui.plate(box);
   ui.text(title, box.x + 40, box.y + 46, { size: 36, font: 'display' });
-  const closed = ui.button({ x: box.x + w - 78, y: box.y + 24, w: 46, h: 46 }, closeLabel, { size: 30 });
+  const cross = { x: box.x + w - 78, y: box.y + 24, w: 46, h: 46 };
+  ui.mark('close', cross);
+  const closed = ui.button(cross, closeLabel, { size: 30 });
   return { area: { x: box.x + 36, y: box.y + 88, w: w - 72, h: h - 120 }, closed };
 }
 
 export function tabs<T extends string>(ui: Ui, x: number, y: number, entries: readonly [T, string][], current: T, width = 170, size = 20): T {
   let chosen = current;
   entries.forEach(([id, label], i) => {
-    if (ui.button({ x: x + i * (width + 8), y, w: width, h: 44 }, label, { active: id === current, size, color: C.plateLight })) chosen = id;
+    const tab = { x: x + i * (width + 8), y, w: width, h: 44 };
+    if (id !== current) ui.mark(`tab:${id}`, tab);
+    if (ui.button(tab, label, { active: id === current, size, color: C.plateLight })) chosen = id;
   });
   return chosen;
 }

@@ -4,29 +4,36 @@ import type { KeyValueStore } from './platform/Platform';
 export interface SettingsRepository {
   /** The language chosen with the button; null if it was never chosen. */
   language: string | null;
+  /** The guide for new players was completed or skipped: it is not shown again, not even in a new game. */
+  tutorialDone: boolean;
 }
+type Settings = { -readonly [K in keyof SettingsRepository]: SettingsRepository[K] };
 
 const KEY = 'lamiera.settings';
 
 /** Read once, then kept in memory. */
 export class LocalSettingsRepository implements SettingsRepository {
-  private chosen: string | null;
+  private readonly settings: Settings;
 
-  constructor(private readonly storage: () => KeyValueStore) { this.chosen = this.read(); }
+  constructor(private readonly storage: () => KeyValueStore) { this.settings = this.read(); }
 
-  get language(): string | null { return this.chosen; }
-  set language(code: string | null) {
-    this.chosen = code;
-    try { this.storage().setItem(KEY, JSON.stringify({ language: code })); } catch (error) { console.warn('Impostazioni non salvate', error); }
+  get language(): string | null { return this.settings.language; }
+  set language(language: string | null) { this.write({ language }); }
+  get tutorialDone(): boolean { return this.settings.tutorialDone; }
+  set tutorialDone(tutorialDone: boolean) { this.write({ tutorialDone }); }
+
+  private write(change: Partial<Settings>): void {
+    Object.assign(this.settings, change);
+    try { this.storage().setItem(KEY, JSON.stringify(this.settings)); } catch (error) { console.warn('Impostazioni non salvate', error); }
   }
 
-  private read(): string | null {
+  private read(): Settings {
     try {
-      const stored = JSON.parse(this.storage().getItem(KEY) ?? 'null') as { language?: unknown } | null;
-      return typeof stored?.language === 'string' ? stored.language : null;
+      const stored = JSON.parse(this.storage().getItem(KEY) ?? 'null') as Partial<Record<keyof Settings, unknown>> | null;
+      return { language: typeof stored?.language === 'string' ? stored.language : null, tutorialDone: stored?.tutorialDone === true };
     } catch (error) {
       console.warn('Impostazioni illeggibili', error);
-      return null;
+      return { language: null, tutorialDone: false };
     }
   }
 }
