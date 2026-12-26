@@ -23,6 +23,8 @@ export interface SaveData {
   night?: NightState;
   /** Assente nelle partite salvate prima della mappa. */
   markers?: SavedMarker[];
+  /** Assente nelle partite salvate prima dei checkpoint. */
+  checkpointDue?: boolean;
 }
 
 const GROUND_CODES = { dirt: 'd', grass: 'g', asphalt: 'a', concrete: 'c' } as const;
@@ -45,6 +47,7 @@ export function serialize(world: World): SaveData {
     horde: { plan: structuredClone(horde.plan), active: horde.active },
     night: world.night.save(),
     markers: world.cartography.save(),
+    checkpointDue: world.checkpoint.due,
   };
 }
 
@@ -73,6 +76,7 @@ export function deserialize(data: SaveData): World {
   world.horde.active = data.horde?.active === true || world.zombies.some((z) => z.horde);
   if (data.night) world.night.load(data.night);
   world.cartography.load(data.markers ?? []);
+  world.checkpoint.due = data.checkpointDue === true;
   [world.objectives.index, world.objectives.progress] = data.objective;
   return world;
 }

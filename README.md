@@ -52,6 +52,10 @@ Dopo l'orda i caduti lasciano mucchi da raccogliere con un clic: più è grande 
 | Esc / P | pausa | V / Canc | in costruzione: sposta / smonta ciò che si indica |
 | M | mappa e segnaposto | | |
 
+## Salvataggi
+
+Tre partite, una per posto, scelte dal titolo. Si salva da sola **all'alba**, e all'inizio di una partita nuova; se all'alba l'orda è ancora in corso, si salva appena è respinta. Morire o tornare al titolo riporta a quel punto. Chiudere o ricaricare la pagina no: la partita è messa da parte ogni pochi secondi (`SAVE.suspendEvery`) e quando la pagina si nasconde, e si riprende da dove era. Il momento lo decide `domain/systems/Checkpoint.ts`, i posti sono `SAVE.slots` in `config/balance.ts`.
+
 ## Architettura
 
 Le dipendenze vanno solo verso il dominio. ESLint blocca gli import nel verso opposto.

@@ -1,7 +1,7 @@
-// Partita di prova con tastiera e mouse veri. Uso: node tools/playtest.mjs [giorno|costruzione|svago|mouse|ordini|comandi|vigilia|mattino|mappa|fabbrica|cassa|tutto|orda ...]  (serve `npm run dev`)
+// Partita di prova con tastiera e mouse veri. Uso: node tools/playtest.mjs [giorno|costruzione|svago|mouse|ordini|comandi|vigilia|mattino|mappa|fabbrica|cassa|tutto|partite|orda ...]  (serve `npm run dev`)
 // Il dominio viene solo letto per sapere dove andare; ciò che è "regalato" per brevità è dichiarato nei nomi dei passi.
 import { mkdirSync } from 'node:fs';
-import { launch, openGame } from './lib.mjs';
+import { launch, openGame, sculpted } from './lib.mjs';
 import { stage } from './stage.mjs';
 
 mkdirSync('shots', { recursive: true });
@@ -112,7 +112,7 @@ async function placeNear(page, icon, id) {
 async function firstDay(browser) {
   const page = await openGame(browser, 'primo giorno');
   await watchUi(page);
-  await click(page, 'Comincia');
+  await click(page, 't:1');
   const wood = await gather(page, 'wood', 15, 25000);
   check('raccoglie legno cliccando i rami', wood >= 8, `(${wood})`);
   const scrap = await gather(page, 'scrap', 7, 16000);
@@ -390,7 +390,8 @@ async function ordering(browser) {
   check('due clic: di corsa', fast > slow * 1.4, `(${slow.toFixed(1)} → ${fast.toFixed(1)}) ${await trail(page)}`);
   await idle();
   const spot = await me();
-  await read(page, ({ x, y }) => { const { world } = window.lamiera.game; world.addStructure('crate', Math.floor(x) - 4, Math.floor(y), 0); }, spot);
+  // Un albero vicino coprirebbe la cassa e il clic andrebbe a lui.
+  await read(page, ({ x, y }) => { const { world } = window.lamiera.game; [...world.nodes.values()].filter((n) => Math.hypot(n.x - x + 3, n.y - y) < 6).forEach((n) => world.removeNode(n)); world.addStructure('crate', Math.floor(x) - 4, Math.floor(y), 0); }, spot);
   await settled(page);
   await right(Math.floor(spot.x) - 3.5, Math.floor(spot.y) + 0.5, 0.4);
   await page.waitForFunction(() => window.lamiera.game.screen !== null, null, { timeout: 6000 }).catch(() => undefined);
@@ -519,7 +520,7 @@ async function handling(browser) {
   await page.keyboard.up('KeyW');
   const [a, b, turn] = [start, await state(), await yaw()];
   const [mx, my] = [b.x - a.x, b.y - a.y];
-  check('a mappa girata W va verso l\'alto dello schermo', (-mx * Math.sin(turn) - my * Math.cos(turn)) / Math.hypot(mx, my) > 0.98);
+  check('a mappa girata W va verso l\'alto dello schermo', (-mx * Math.sin(turn) - my * Math.cos(turn)) / Math.hypot(mx, my) > 0.98, `(${mx.toFixed(2)}, ${my.toFixed(2)}, visuale ${turn.toFixed(2)}) ${await trail(page)}`);
   await page.keyboard.press('Escape');
   await wait(page, 200);
   check('Esc apre la pausa', (await state()).paused);
@@ -788,7 +789,7 @@ async function stowing(browser) {
   await page.reload();
   await page.waitForFunction(() => window.lamiera, null, { timeout: 30000 });
   await watchUi(page);
-  await click(page, 'Continua');
+  await click(page, 't:1');
   const loaded = await state();
   check('dopo il ricaricamento sono ancora nella cassa', JSON.stringify(loaded.crate) === JSON.stringify(stowed.crate), JSON.stringify(loaded.crate));
   await open();
@@ -857,7 +858,68 @@ async function anything(browser) {
   check('nessun errore di pagina (tutto)', page.problems.length === 0);
 }
 
-const SCENARIOS = { giorno: firstDay, costruzione: fortress, svago: leisure, mouse: touching, ordini: ordering, comandi: handling, vigilia: eve, mattino: morning, mappa: mapping, fabbrica: inventing, cassa: stowing, tutto: anything };
+/** I tre posti: ricaricando si riprende da dove si era; da morti o tornando al titolo, dall'alba (orologio spostato a mano). Il legno è regalato, per riconoscere le partite. */
+async function slots(browser) {
+  const page = await openGame(browser, 'partite');
+  await watchUi(page);
+  const days = () => read(page, () => window.lamiera.game.slots.map((slot) => slot?.day ?? null).join());
+  const give = (n) => read(page, (qty) => window.lamiera.game.world.player.bag.add('wood', qty), n);
+  const leave = async () => { await page.keyboard.press('Escape'); await wait(page, 150); await click(page, 'Torna al titolo'); await click(page, 'Perdi tutto dall’ultima alba. Esci?'); };
+  await page.screenshot({ path: 'shots/play-slots-empty.png' });
+  await click(page, 't:2');
+  check('una partita nuova occupa il posto scelto', await days() === ',1,', await days());
+  const start = await count(page, 'wood');
+  await give(9);
+  await page.reload();
+  await sculpted(page);
+  await watchUi(page);
+  await page.screenshot({ path: 'shots/play-slots-resume.png' });
+  await click(page, 't:2');
+  check('ricaricando la pagina si riprende da dove si era', await count(page, 'wood') === start + 9, `(${await count(page, 'wood')})`);
+  const cost = await read(page, () => { const from = performance.now(); for (let i = 0; i < 20; i++) window.lamiera.game.suspend(); return (performance.now() - from) / 20; });
+  check('mettere da parte la partita non si nota', cost < 8, `(${cost.toFixed(1)} ms)`);
+  await give(24);
+  await read(page, () => { const { world } = window.lamiera.game; world.zombies.length = 0; world.clock.hours = 48 + 5.49; });
+  await page.waitForFunction(() => window.lamiera.game.slots[1].day === 3, null, { timeout: 5000 }).catch(() => undefined);
+  check('all\'alba si salva da sola', await days() === ',3,', await days());
+  await page.screenshot({ path: 'shots/play-slots-dawn.png' });
+  await give(20);
+  await page.keyboard.press('Escape');
+  await wait(page, 150);
+  await click(page, 'Torna al titolo');
+  await page.screenshot({ path: 'shots/play-slots-pause.png' });
+  await click(page, 'Perdi tutto dall’ultima alba. Esci?');
+  await click(page, 't:3');
+  check('un\'altra partita va in un altro posto', await days() === ',3,1' && await count(page, 'wood') === start, await days());
+  await leave();
+  await page.screenshot({ path: 'shots/play-slots.png' });
+  await click(page, 't:2');
+  check('si riprende dall\'alba, senza ciò che è venuto dopo', await count(page, 'wood') === start + 33, `(${await count(page, 'wood')})`);
+  await read(page, () => { const { world } = window.lamiera.game; world.combat.hurtPlayer(world, 999); });
+  await wait(page, 1500);
+  await page.screenshot({ path: 'shots/play-slots-death.png' });
+  await page.reload();
+  await sculpted(page);
+  check('ricaricare da morti non evita la morte', await read(page, () => window.lamiera.game.slots[1].suspended === false));
+  await watchUi(page);
+  await click(page, 't:2');
+  await give(5);
+  await read(page, () => { const { game } = window.lamiera; game.suspend(); game.world.combat.hurtPlayer(game.world, 999); });
+  await wait(page, 1500);
+  await click(page, 'Riprova dall’alba');
+  check('anche da morti si riparte dall\'alba dello stesso posto', await count(page, 'wood') === start + 33 && await read(page, () => window.lamiera.game.world.player.alive));
+  await leave();
+  await click(page, 'Cancella');
+  check('un clic solo non cancella', await days() === ',3,1', await days());
+  await click(page, 'Sicuro?');
+  check('il secondo clic cancella solo quella partita', await days() === ',3,', await days());
+  await page.setViewportSize({ width: 960, height: 540 });
+  await wait(page, 500);
+  await page.screenshot({ path: 'shots/play-slots-small.png' });
+  check('nessun errore di pagina (partite)', page.problems.length === 0);
+}
+
+const SCENARIOS = { giorno: firstDay, costruzione: fortress, svago: leisure, mouse: touching, ordini: ordering, comandi: handling, vigilia: eve, mattino: morning, mappa: mapping, fabbrica: inventing, cassa: stowing, tutto: anything, partite: slots };
 const wanted = process.argv.slice(2);
 const chosen = (name) => wanted.length === 0 || wanted.includes(name);
 await Promise.all(Object.entries(SCENARIOS).filter(([name]) => chosen(name)).map(([name, run]) => guard(name, run)));

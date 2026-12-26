@@ -11,6 +11,7 @@ import { Structure } from './model/Structure';
 import type { Zombie } from './model/Zombie';
 import { Building } from './systems/Building';
 import { Cartography } from './systems/Cartography';
+import { Checkpoint } from './systems/Checkpoint';
 import { Clock } from './systems/Clock';
 import { Combat } from './systems/Combat';
 import { Crafting } from './systems/Crafting';
@@ -62,6 +63,7 @@ export class World {
   readonly objectives = new Objectives(this);
   readonly orders = new Orders(this);
   readonly night = new NightLog(this);
+  readonly checkpoint: Checkpoint;
   private ids = 0;
 
   constructor(readonly seed: number) {
@@ -69,6 +71,8 @@ export class World {
     this.events.on('dawn', () => { scatterAtDawn(this); this.horde.populate(this); this.horde.prepare(this); });
     this.events.on('dusk', () => this.horde.nightfall(this));
     this.events.on('hordeEnd', () => this.player.change('morale', MORALE.hordeSurvived));
+    // Per ultimo: si salva il mondo quando gli altri hanno già reagito all'alba.
+    this.checkpoint = new Checkpoint(this);
   }
 
   nextId(): number { this.ids += 1; return this.ids; }

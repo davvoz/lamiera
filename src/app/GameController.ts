@@ -11,7 +11,7 @@ import type { Interaction } from '../domain/systems/Interaction';
 import { World } from '../domain/World';
 import { WorldGenerator } from '../domain/WorldGenerator';
 import { fill, gearName, itemName, text } from '../i18n';
-import type { SaveRepository } from '../infra/SaveRepository';
+import type { SaveRepository, SlotSummary } from '../infra/SaveRepository';
 import { C } from '../ui/kit/theme';
 import { Ui } from '../ui/kit/Ui';
 import type { Screen } from '../ui/Screen';
@@ -51,20 +51,31 @@ export class GameController implements GameContext {
   private playing = false;
   /** Il clic in corso è iniziato sul mondo, non su un pulsante. */
   private worldPress = false;
-  private sinceSave = 0;
+  /** Il posto della partita in corso. */
+  private slot = 0;
+  private sinceSuspend = 0;
 
   constructor(private readonly view: GameView, uiCanvas: HTMLCanvasElement, private readonly input: Input, private readonly saves: SaveRepository) {
     this.ui = new Ui(uiCanvas, input, view.icons);
     this.pointer = new PointerOrders(view);
     this.ui.onPress = () => this.audio.play('click');
     input.anyGesture = () => this.audio.start();
-    const saved = saves.load('auto');
-    this.adopt(saved ? deserialize(saved) : this.freshWorld());
+    this.adopt(this.titleWorld());
   }
 
   private freshWorld(): World { return new WorldGenerator(Math.floor(Math.random() * 1e9)).generate(); }
 
-  get hasSave(): boolean { return this.saves.load('auto') !== null; }
+  private worldIn(slot: number): World {
+    const saved = this.saves.load(slot);
+    return saved ? deserialize(saved) : this.freshWorld();
+  }
+  /** Dietro al titolo si vede l'ultima partita salvata. */
+  private titleWorld(): World {
+    const times = this.slots.map((slot) => slot?.savedAt ?? 0);
+    return this.worldIn(times.indexOf(Math.max(...times)));
+  }
+
+  get slots(): readonly (SlotSummary | null)[] { return this.saves.slots; }
   get volume(): number { return this.audio.volume; }
   set volume(v: number) { this.audio.volume = v; }
 
@@ -109,11 +120,14 @@ export class GameController implements GameContext {
       const { spoils } = world.night;
       if (spoils > 0) this.say(fill(text.message.spoils, { n: spoils }), 'good');
     });
-    events.on('dawn', ({ day }) => { this.hud.notify(fill(text.message.dawn, { day }), C.cream, true); this.save('dawn'); });
+    events.on('dawn', ({ day }) => { this.hud.notify(fill(text.message.dawn, { day }), C.cream, true); });
+    events.on('checkpoint', () => { if (this.save()) this.say(text.message.saved, 'good'); });
+    events.on('checkpointDelayed', () => this.say(text.message.saveWaits, 'warn'));
     events.on('openStation', ({ id }) => this.open(new CraftScreen('recipes', id)));
     events.on('openStorage', ({ structure }) => this.open(new StorageScreen(structure)));
     events.on('openMinigame', ({ id, structure }) => this.open(new MiniGameScreen(id, structure)));
-    events.on('playerDied', () => this.open(new DeathScreen()));
+    // Chi muore torna al checkpoint: ricaricare la pagina non deve salvarlo.
+    events.on('playerDied', () => { this.saves.dropSuspended(this.slot); this.open(new DeathScreen()); });
   }
 
   // ── Richieste delle schermate ───────────────────────────────
@@ -126,16 +140,21 @@ export class GameController implements GameContext {
   startPlaying(): void {
     this.playing = true;
     this.open(null);
-    if (!this.saves.load('dawn')) this.save('dawn');
   }
-  newGame(): void {
-    this.saves.clear();
-    this.adopt(this.freshWorld());
-  }
-  retryFromDawn(): void {
-    const saved = this.saves.load('dawn');
-    this.adopt(saved ? deserialize(saved) : this.freshWorld());
+  playSlot(slot: number): void {
+    this.slot = slot;
+    this.adopt(this.worldIn(slot));
     this.startPlaying();
+    // L'inizio è il primo checkpoint: chi muore prima dell'alba riparte da qui.
+    if (!this.slots[slot]) this.save();
+  }
+  eraseSlot(slot: number): void { this.saves.erase(slot); }
+  retryFromDawn(): void { this.playSlot(this.slot); }
+  quitToTitle(): void {
+    this.playing = false;
+    this.saves.dropSuspended(this.slot);
+    this.adopt(this.titleWorld());
+    this.open(new TitleScreen());
   }
   say(message: string, tone: keyof typeof TONES = 'info'): void { this.hud.notify(message, TONES[tone]); }
   sound(id: string): void {
@@ -190,12 +209,16 @@ export class GameController implements GameContext {
     player.drop(player.gears[index]);
   }
 
-  save(slot: 'auto' | 'dawn' = 'auto'): void {
-    if (!this.playing || !this.world.player.alive) return;
-    const data = serialize(this.world);
-    this.saves.store('auto', data);
-    if (slot === 'dawn') this.saves.store('dawn', data);
-    this.sinceSave = 0;
+  /** Mette da parte la partita com'è, per ritrovarla se la pagina si ricarica o si chiude. */
+  suspend(): void {
+    this.sinceSuspend = 0;
+    if (this.playing && this.world.player.alive) this.saves.suspend(this.slot, serialize(this.world));
+  }
+  /** Scrive il checkpoint. Lo chiedono solo l'inizio e l'alba. */
+  save(): boolean {
+    const done = this.saves.store(this.slot, serialize(this.world));
+    if (!done) this.say(text.message.saveFailed, 'bad');
+    return done;
   }
 
   // ── Ciclo ───────────────────────────────────────────────────
@@ -211,8 +234,8 @@ export class GameController implements GameContext {
     this.view.render();
     this.drawUi(dt);
     this.sounds.update(dt, paused);
-    this.sinceSave += dt;
-    if (this.sinceSave > SAVE.everySeconds) this.save();
+    this.sinceSuspend += dt;
+    if (this.sinceSuspend > SAVE.suspendEvery) this.suspend();
     this.input.endFrame();
   }
 

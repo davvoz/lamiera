@@ -2,10 +2,13 @@ import { TIME } from '../../config/balance';
 import { clamp } from '../core/math';
 import type { World } from '../World';
 
+/** Il giorno, contando da 1, dopo tante ore di partita. */
+export const dayOf = (hours: number): number => Math.floor(hours / 24) + 1;
+
 export class Clock {
   /** Ore trascorse dalla mezzanotte del giorno 1. */
   hours: number = TIME.startHour;
-  get day(): number { return Math.floor(this.hours / 24) + 1; }
+  get day(): number { return dayOf(this.hours); }
   get hour(): number { return this.hours % 24; }
   get isNight(): boolean { return this.hour >= TIME.dusk || this.hour < TIME.dawn; }
   /** 0 di notte, 1 a mezzogiorno. */

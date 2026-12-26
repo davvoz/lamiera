@@ -59,6 +59,10 @@ export interface GameEvents {
   hordeStart: { plan: HordePlan };
   hordeEnd: { size: number };
   dawn: { day: number };
+  /** È il momento di salvare. */
+  checkpoint: { day: number };
+  /** È l'alba ma l'orda non è finita: si salverà dopo. */
+  checkpointDelayed: Record<string, never>;
   dusk: { day: number };
   weather: { state: string };
   activityStart: { id: string; structure: Structure };

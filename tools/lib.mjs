@@ -5,6 +5,12 @@ export const URL = process.env.GAME_URL ?? 'http://localhost:5180/';
 const FIGURE_COUNT = 14;
 export const launch = () => chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist', '--mute-audio'] });
 
+/** Il gioco è avviato e i personaggi sono scolpiti: succede in sottofondo, e senza aspettare le prime immagini li perderebbero. */
+export async function sculpted(page) {
+  await page.waitForFunction(() => window.lamiera, null, { timeout: 30000 });
+  await page.waitForFunction((count) => window.lamiera.view.characters.figures.ready.size >= count, FIGURE_COUNT, { timeout: 40000 });
+}
+
 /** Apre il gioco e riporta gli errori della pagina. */
 export async function openGame(browser, name, size = { width: 1600, height: 900 }) {
   const context = await browser.newContext({ viewport: size, deviceScaleFactor: 1 });
@@ -14,8 +20,6 @@ export async function openGame(browser, name, size = { width: 1600, height: 900 
   page.on('console', (m) => { if (['error', 'warning'].includes(m.type()) && !m.text().includes('GPU stall')) note(`${m.type()} ${m.text()}`); });
   page.on('pageerror', (e) => note(`pageerror ${e.stack}`));
   await page.goto(URL);
-  await page.waitForFunction(() => window.lamiera, null, { timeout: 30000 });
-  // I personaggi si scolpiscono in sottofondo: senza aspettarli le prime immagini li perderebbero.
-  await page.waitForFunction((count) => window.lamiera.view.characters.figures.ready.size >= count, FIGURE_COUNT, { timeout: 40000 });
+  await sculpted(page);
   return page;
 }

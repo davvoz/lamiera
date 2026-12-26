@@ -1,8 +1,9 @@
 import type { GameContext } from '../../app/GameContext';
-import { fill, text } from '../../i18n';
+import { fill, momentName, text } from '../../i18n';
+import type { SlotSummary } from '../../infra/SaveRepository';
 import type { Screen } from '../Screen';
 import { C } from '../kit/theme';
-import type { Ui } from '../kit/Ui';
+import type { Box, Ui } from '../kit/Ui';
 import { dialog } from '../kit/widgets';
 
 function veil(ui: Ui, width: number, color = '13,8,5'): void {
@@ -23,30 +24,47 @@ function controls(ui: Ui, entries: readonly [string, string][], x: number, y: nu
   });
 }
 
+const CARD = { x: 110, y: 396, w: 470, h: 64, gap: 8 } as const;
+
 export class TitleScreen implements Screen {
   readonly pauses = true;
   readonly modal = true;
-  private confirming = false;
+  /** La partita di cui si è chiesta la cancellazione, in attesa del secondo clic. */
+  private erasing: number | null = null;
   draw(ui: Ui, game: GameContext): void {
     veil(ui, ui.w * 0.62);
     ui.block({ x: 0, y: 0, w: ui.w, h: ui.h });
-    const x = 110;
+    const { x } = CARD;
     ui.text(text.ui.title, x - 6, 230, { size: 168, font: 'display', shadow: true });
     ui.rect({ x, y: 322, w: 96, h: 6 }, C.rust);
     ui.text(text.ui.tagline, x, 362, { size: 30, color: C.muted, shadow: true });
-    if (ui.button({ x, y: 420, w: 330, h: 72 }, game.hasSave ? text.ui.resume : text.ui.start, { size: 32 })) game.startPlaying();
-    if (game.hasSave) this.drawRestart(ui, game, x);
     controls(ui, text.controls, x, ui.h - 230, 2);
+    game.slots.forEach((summary, slot) => this.drawSlot(ui, game, summary, slot));
   }
-  private drawRestart(ui: Ui, game: GameContext, x: number): void {
-    if (!ui.button({ x, y: 504, w: 330, h: 52 }, this.confirming ? text.ui.confirm : text.ui.restart, { size: 22, color: this.confirming ? C.red : C.plateLight })) return;
-    if (this.confirming) { game.newGame(); game.startPlaying(); } else this.confirming = true;
+  private drawSlot(ui: Ui, game: GameContext, summary: SlotSummary | null, slot: number): void {
+    const box = { x: CARD.x, y: CARD.y + slot * (CARD.h + CARD.gap), w: CARD.w, h: CARD.h };
+    const [title, info] = summary
+      ? [fill(text.ui.day, { n: summary.day }), fill(summary.suspended ? text.ui.slotResume : text.ui.slotInfo, { kills: summary.kills, when: momentName(summary.savedAt) })]
+      : [text.ui.newGame, text.ui.newGameHint];
+    const chosen = ui.cell(box);
+    ui.text(String(slot + 1), box.x + 34, box.y + box.h / 2 + 1, { size: 38, font: 'display', align: 'center', color: summary ? C.amber : C.faint });
+    ui.text(title, box.x + 72, box.y + 22, { size: 25, weight: 700, color: summary ? C.cream : C.muted });
+    ui.text(info, box.x + 72, box.y + 46, { size: 18, color: C.muted });
+    if (summary) this.drawErase(ui, game, slot, { x: box.x + box.w + CARD.gap, y: box.y, w: 124, h: box.h });
+    if (chosen) game.playSlot(slot);
+  }
+  private drawErase(ui: Ui, game: GameContext, slot: number, box: Box): void {
+    const sure = this.erasing === slot;
+    if (!ui.button(box, sure ? text.ui.eraseSure : text.ui.erase, { size: 19, color: sure ? C.red : C.plateLight })) return;
+    if (sure) game.eraseSlot(slot);
+    this.erasing = sure ? null : slot;
   }
 }
 
 export class PauseScreen implements Screen {
   readonly pauses = true;
   readonly modal = true;
+  private leaving = false;
   draw(ui: Ui, game: GameContext): void {
     const { area, closed } = dialog(ui, 900, 560, text.ui.paused);
     if (closed) { game.open(null); return; }
@@ -54,10 +72,15 @@ export class PauseScreen implements Screen {
       ui.text(title, area.x + 8 + i * 400, area.y + 8, { size: 23, weight: 700 });
       controls(ui, entries, area.x + i * 400, area.y + 48);
     });
-    ui.text(text.ui.volume, area.x + 8, area.y + 378, { size: 22, weight: 600 });
-    const track = { x: area.x + 108, y: area.y + 366, w: 300, h: 24 };
+    ui.text(text.ui.volume, area.x + 8, area.y + 390, { size: 22, weight: 600 });
+    const track = { x: area.x + 108, y: area.y + 378, w: 300, h: 24 };
     ui.bar(track, game.volume, C.amber);
     if (ui.input.mouse.down && ui.over({ ...track, y: track.y - 10, h: 44 })) game.volume = Math.min(1, Math.max(0, (ui.mouse.x - track.x) / track.w));
+    this.drawLeave(ui, game, { x: area.x + 456, y: area.y + 366, w: 364, h: 48 });
+  }
+  private drawLeave(ui: Ui, game: GameContext, box: Box): void {
+    if (!ui.button(box, this.leaving ? text.ui.toTitleSure : text.ui.toTitle, { size: 19, color: this.leaving ? C.red : C.plateLight })) return;
+    if (this.leaving) game.quitToTitle(); else this.leaving = true;
   }
 }
 
@@ -75,6 +98,6 @@ export class DeathScreen implements Screen {
     ui.text(text.ui.dead, ui.w / 2, ui.h * 0.36, { size: 88, font: 'display', align: 'center', color: C.red, shadow: true });
     ui.text(fill(text.ui.deadStats, { day: clock.day, kills: player.kills }), ui.w / 2, ui.h * 0.36 + 80, { size: 30, align: 'center' });
     if (ui.button({ x: ui.w / 2 - 190, y: ui.h * 0.56, w: 380, h: 70 }, text.ui.dawnRetry, { size: 29 })) game.retryFromDawn();
-    if (ui.button({ x: ui.w / 2 - 190, y: ui.h * 0.56 + 84, w: 380, h: 52 }, text.ui.restart, { size: 22, color: C.plateLight })) { game.newGame(); game.startPlaying(); }
+    if (ui.button({ x: ui.w / 2 - 190, y: ui.h * 0.56 + 84, w: 380, h: 52 }, text.ui.toTitle, { size: 22, color: C.plateLight })) game.quitToTitle();
   }
 }

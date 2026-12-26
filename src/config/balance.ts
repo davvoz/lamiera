@@ -67,7 +67,7 @@ export const BUILDING = { refund: 0.6, damagedRefund: 0.35, repairShare: 0.35, r
 export const POWER = { link: 8.5, attach: 7, tick: 0.25 } as const;
 export const NOISE = { decay: 14, max: 40 } as const;
 export const SCAVENGE = { perDawn: 16, safeRadius: 9, spoilsReach: 2 } as const;
-export const SAVE = { version: 1, everySeconds: 30 } as const;
+export const SAVE = { version: 1, slots: 3, suspendEvery: 10 } as const;
 
 export const HORDES = {
   firstNight: 2, every: 2, hour: 22,

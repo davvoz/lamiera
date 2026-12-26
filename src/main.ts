@@ -20,7 +20,7 @@ async function boot(): Promise<void> {
   const game = new GameController(view, addCanvas(), new Input(globalThis.window), new LocalSaveRepository());
   const resize = (): void => game.resize(window.innerWidth, window.innerHeight, Math.min(1.5, globalThis.devicePixelRatio));
   window.addEventListener('resize', resize);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) game.save(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) game.suspend(); });
   resize();
   if (import.meta.env.DEV) Object.assign(globalThis, { lamiera: { game, view } });
 

@@ -56,7 +56,7 @@ export async function stage(page, scene) {
       [...world.structures.values()].filter((s) => !s.wild).forEach((s, i) => { if (i % 4 === 0) s.hp *= 0.55; });
     }
     (scene.piles ?? []).forEach(([id, dx, dy]) => world.addNode(id, Math.floor(player.x + dx), Math.floor(player.y + dy), 0));
-    if (scene.play !== false) game.startPlaying();
+    if (scene.play !== false) { game.startPlaying(); game.save(); }
     if (scene.build) { game.build.active = true; game.build.category = scene.build; }
     // Il menu più affollato: oggetto rotto, con pavimento e tetto, dal rimborso lungo e troppo lontano.
     if (scene.menu) { const seen = world.body.get(49, 53); seen.hp *= 0.4; const at = { x: seen.x, y: seen.y }; game.build.update(world, { cursor: at, pressed: at, seen }, { clicked: true, released: false }, true); }

@@ -1,4 +1,5 @@
 import type { World } from '../domain/World';
+import type { SlotSummary } from '../infra/SaveRepository';
 import type { Screen } from '../ui/Screen';
 import type { BuildMode } from './BuildMode';
 
@@ -6,12 +7,16 @@ import type { BuildMode } from './BuildMode';
 export interface GameContext {
   readonly world: World;
   readonly build: BuildMode;
-  readonly hasSave: boolean;
+  /** Le partite salvate, un posto ciascuna; nullo se è libero. */
+  readonly slots: readonly (SlotSummary | null)[];
   volume: number;
   open(screen: Screen | null): void;
-  startPlaying(): void;
-  newGame(): void;
+  /** Riprende la partita di quel posto da dove era rimasta, o dal suo checkpoint, o ne comincia una nuova se è libero. */
+  playSlot(slot: number): void;
+  eraseSlot(slot: number): void;
   retryFromDawn(): void;
+  /** Torna al titolo; ciò che si è fatto dopo il checkpoint si perde. */
+  quitToTitle(): void;
   say(message: string, tone?: 'info' | 'good' | 'warn' | 'bad'): void;
   sound(id: string): void;
   /** Coordinate logiche dell'interfaccia di un punto del mondo. */

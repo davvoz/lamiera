@@ -33,6 +33,7 @@ L'utente parla italiano: rispondi in italiano.
 - Movimento: `gaits.ts` (andature), `Skeleton.ts` (passo con appoggio a terra), `arms.ts` (colpi, mira con le mani portate sull'arma), `falls.ts` (tre modi di cadere), `tasks.ts` (seduto, a letto, schivata, lavoro).
 - Costo misurato sulla RTX 3060 con 84 personaggi: 2 ms a fotogramma (prima 0,5). Le ombre usano una sagoma semplificata (`SHADOW_MESH`).
 - Ultime verifiche passate: 117 test, lint, build, partite automatiche in tutti gli scenari. Sul PC dell'utente, a 1600×900, 60 fotogrammi al secondo anche con 81 zombie in campo.
+- Tre posti di salvataggio aggiunti il 25 dicembre 2026 (l'utente: «come nei classici giochi, si salva al checkpoint, solo da lì si può riprendere»). Subito dopo ha voluto anche la ripresa automatica: ricaricando o chiudendo la pagina si riprende da dove si era (`suspend`, ogni 10 secondi e quando la pagina si nasconde), ma morire o tornare al titolo cancella la partita sospesa e riporta al checkpoint. `systems/Checkpoint.ts` emette `checkpoint` all'alba, o a fine orda se all'alba è ancora in corso (scelta mia, per non salvare un istante senza scampo). `infra/SaveRepository.ts` tiene i posti (`lamiera.slot1`–`3`, più `.suspended`) e porta nel primo le vecchie `lamiera.dawn` e `lamiera.auto`.
 
 ### Mai verificato
 - Audio all'ascolto.
@@ -62,7 +63,7 @@ Prima di dichiarare finito un lavoro:
 ```
 npm run check                                              # lint, test, build
 npm run dev                                                # in un altro terminale, serve ai due comandi sotto
-node tools/playtest.mjs giorno costruzione svago mouse ordini comandi vigilia mattino mappa fabbrica cassa tutto   # tastiera e mouse simulati, in parallelo
+node tools/playtest.mjs giorno costruzione svago mouse ordini comandi vigilia mattino mappa fabbrica cassa tutto partite   # tastiera e mouse simulati, in parallelo
 node tools/playtest.mjs orda                               # da solo: misura i fotogrammi
 npm run shots                                              # poi guarda le immagini in shots/
 node tools/figures.mjs shots hero walkers giants           # personaggi da vicino, fronte e retro; senza nomi li fa tutti
@@ -71,7 +72,7 @@ node tools/figures.mjs shots hero walkers giants           # personaggi da vicin
 - Per ogni regola nuova aggiungi un test in `tests/domain.test.ts`; per ogni comando nuovo, un passo in `tools/playtest.mjs`.
 - Ogni modifica grafica va guardata negli screenshot, non solo compilata.
 - ESLint non controlla la cartella `tools/`.
-- Tutti gli scenari insieme sovraccaricano il PC e danno falsi errori: lanciarne al massimo otto alla volta. Il 25 dicembre 2026 «un clic destro su una cassa» (scenario `ordini`) è fallito una volta sola, causa non trovata, poi nove volte su nove a posto.
+- Tutti gli scenari insieme sovraccaricano il PC e danno falsi errori: lanciarne al massimo otto alla volta. Il 25 dicembre 2026 «a mappa girata W» (scenario `comandi`) è fallito una volta su molte, causa non trovata: ora il controllo stampa spostamento e visuale.
 - Gli script usano il Chrome installato e l'oggetto globale `window.lamiera` (`game`, `view`).
 - `tools/stage.mjs` prepara scene già avviate. Con `gear: true` lo zaino è sovraccarico e il personaggio va al 55% della velocità: svuotalo se misuri il movimento.
 
