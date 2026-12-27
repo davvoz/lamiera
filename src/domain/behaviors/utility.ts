@@ -1,4 +1,4 @@
-import type { ActivityConfig, AuraConfig, BedConfig, DoorConfig, LightConfig, LureConfig, ReceiverConfig, StationConfig, StorageConfig } from '../../config/types';
+import type { ActivityConfig, AuraConfig, BedConfig, DoorConfig, LightConfig, LureConfig, ReceiverConfig, StationConfig, StorageConfig, TowConfig } from '../../config/types';
 import { dist } from '../core/math';
 import { Gear, type SavedGear } from '../model/Gear';
 import { Inventory } from '../model/Inventory';
@@ -33,6 +33,12 @@ export class StorageBehavior extends Behavior<StorageConfig> {
     const { items, gears } = 'items' in (data as object) ? data as SavedStorage : { items: data as Record<string, number>, gears: [] };
     Object.entries(items).forEach(([id, qty]) => this.inventory.add(id, qty));
     this.gears.push(...gears.map((gear) => Gear.from(gear)));
+  }
+}
+
+export class TowBehavior extends Behavior<TowConfig> {
+  override prompts(world: World): Prompt[] {
+    return [{ id: 'tow', enabled: world.towing.cart === null, run: () => { world.towing.hitch(this.owner); } }];
   }
 }
 

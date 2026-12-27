@@ -16,6 +16,7 @@ import { BuildGhost } from './world/BuildGhost';
 import { CharacterView } from './world/CharacterView';
 import { GroundView } from './world/GroundView';
 import { NodeView } from './world/NodeView';
+import { PitView } from './world/PitView';
 import { ScenePicker } from './world/ScenePicker';
 import { StructureView } from './world/StructureView';
 
@@ -33,6 +34,7 @@ export class GameView {
   readonly picker: ScenePicker;
   private readonly atmosphere: Atmosphere;
   private readonly structures: StructureView;
+  private readonly pits: PitView;
   private readonly nodes: NodeView;
   private readonly characters: CharacterView;
   private readonly decals: Decals;
@@ -50,6 +52,7 @@ export class GameView {
     this.rig = new CameraRig(this.stage);
     this.atmosphere = new Atmosphere(this.stage);
     this.structures = new StructureView(scene, this.models);
+    this.pits = new PitView(scene);
     this.nodes = new NodeView(scene, this.models);
     this.characters = new CharacterView(scene, this.models);
     this.decals = new Decals(scene);
@@ -91,6 +94,7 @@ export class GameView {
     const nodes = this.visible(world.nodes.values());
     this.atmosphere.update(world, rig.focus, dt);
     this.structures.update(structures, dt, !state.roofs && (state.building || world.roofed(player)));
+    this.pits.update(structures);
     this.nodes.update(nodes, rig.focus, RADIUS, dt);
     this.characters.update(rig.focus, RADIUS, dt);
     this.decals.update(world, structures, nodes);

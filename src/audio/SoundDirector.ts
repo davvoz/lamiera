@@ -1,4 +1,5 @@
 import { BurnerBehavior, GeneratorBehavior } from '../domain/behaviors/energy';
+import { PitBehavior } from '../domain/behaviors/pit';
 import { AuraBehavior } from '../domain/behaviors/utility';
 import { dist, type Point } from '../domain/core/math';
 import type { World } from '../domain/World';
@@ -49,6 +50,10 @@ export class SoundDirector {
     events.on('structureHit', ({ structure }) => this.audio.play(structure.def.cost.wood ? 'wood' : 'metal', this.near(structure) * 0.8, 0.7));
     events.on('structureRemoved', ({ structure }) => at('break')(structure));
     events.on('nodeRemoved', ({ node }) => { if (!node.def.pick) at('break', 0.7)(node); });
+    events.on('ignited', at('whoosh'));
+    events.on('poured', at('splash'));
+    events.on('hitched', () => this.audio.play('door'));
+    events.on('unhitched', () => this.audio.play('place', 0.7));
     events.on('doorMoved', ({ structure }) => at('door')(structure));
     events.on('playerHurt', () => this.audio.play('hurt'));
     events.on('consumed', () => this.audio.play('eat'));
@@ -64,7 +69,7 @@ export class SoundDirector {
     audio.setLoop('wind', (0.35 + world.weather.wind * 0.8) * (world.survival.shelter.enclosed ? 0.4 : 1));
     audio.setLoop('rain', world.weather.state === 'rain' ? 1 : 0);
     audio.setLoop('engine', on * loudest((s) => s.find(GeneratorBehavior)?.config.source === 'fuel' && s.find(GeneratorBehavior)?.running === true));
-    audio.setLoop('fire', on * loudest((s) => s.has(BurnerBehavior) && s.active));
+    audio.setLoop('fire', on * loudest((s) => (s.has(BurnerBehavior) || s.has(PitBehavior)) && s.active));
     audio.setLoop('dread', world.horde.active ? on : 0);
     this.radio.update(on * loudest((s) => s.defId === 'radio' && s.active && s.has(AuraBehavior)));
     this.strummer.update(world.player.task?.id === 'guitar', dt);

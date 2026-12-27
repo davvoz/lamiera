@@ -1,4 +1,4 @@
-import { BUILDING, PLAYER, WORLD } from '../../config/balance';
+import { BUILDING, DIGGING, PLAYER, WORLD } from '../../config/balance';
 import { STRUCTURES } from '../../config/structures';
 import type { Cost, StructureDef } from '../../config/types';
 import { StorageBehavior } from '../behaviors/utility';
@@ -8,20 +8,28 @@ import { footprint, type Structure } from '../model/Structure';
 import type { World } from '../World';
 import { nextOrientation } from './orientation';
 
-export type PlaceProblem = 'far' | 'occupied' | 'cost' | 'hammer' | 'support' | 'you';
+/** What has to be in the bag to build or dig. */
+type ToolProblem = 'hammer' | 'shovel';
+export type PlaceProblem = ToolProblem | 'far' | 'occupied' | 'cost' | 'hard' | 'support' | 'you';
 /** Why something already placed cannot be worked on, or moved. */
-export type HandlingProblem = PlaceProblem | 'ruin' | 'horde' | 'gears';
+export type HandlingProblem = PlaceProblem | 'ruin' | 'dug' | 'horde' | 'gears' | 'tired';
 
 /** Rules for building, moving, dismantling and repairing. */
 export class Building {
   constructor(private readonly world: World) {}
 
   /** The reason why it cannot be built, or null if all is well. */
-  problem(defId: string, x: number, y: number, rot: number): PlaceProblem | null {
+  problem(defId: string, x: number, y: number, rot: number): HandlingProblem | null {
     const def = STRUCTURES[defId];
-    const { player, crafting } = this.world;
-    if (!def.bare && !player.hasHammer) return 'hammer';
-    return this.spotProblem(def, footprint(def, x, y, rot), null) ?? (crafting.stock().affords(def.cost) ? null : 'cost');
+    if (def.dug) return this.world.digging.problem(x, y);
+    return this.toolProblem(def) ?? this.spotProblem(def, footprint(def, x, y, rot), null) ?? (this.world.crafting.stock().affords(def.cost) ? null : 'cost');
+  }
+
+  /** The tool missing to build this. What is built with bare hands takes one all the same to be handled later. */
+  toolProblem(def: StructureDef, handling = false): ToolProblem | null {
+    const { player } = this.world;
+    if (def.dug) return player.hasShovel ? null : 'shovel';
+    return (def.bare && !handling) || player.hasHammer ? null : 'hammer';
   }
 
   /** Is the spot fine? `own` is the structure being moved: its tiles count as free. */
@@ -36,12 +44,13 @@ export class Building {
 
   /** The reason why it cannot be worked on, or null if all is well. */
   workProblem(structure: Structure): HandlingProblem | null {
-    if (!this.world.player.hasHammer) return 'hammer';
-    return this.tooFar(structure.rect) ? 'far' : null;
+    const { def, rect } = structure;
+    return this.toolProblem(def, true) ?? (this.tooFar(rect) ? 'far' : null);
   }
 
-  /** Stowed tools go back to the player: if they do not fit, room must be made first. */
+  /** Stowed tools go back to the player: if they do not fit, room must be made first. A trench takes soil to be filled in. */
   dismantleProblem(structure: Structure): HandlingProblem | null {
+    if (structure.def.dug) return this.workProblem(structure) ?? (this.world.crafting.stock().affords(DIGGING.refill) ? null : 'cost');
     const stowed = structure.find(StorageBehavior)?.gears.length ?? 0;
     return this.workProblem(structure) ?? (stowed > 0 && stowed > this.world.crafting.gearRoom ? 'gears' : null);
   }
@@ -49,6 +58,7 @@ export class Building {
   /** Moving is free, so it is not allowed while a horde is on; ruins are rooted to the ground. */
   private fixedProblem(structure: Structure): HandlingProblem | null {
     if (structure.wild) return 'ruin';
+    if (structure.def.dug) return 'dug';
     return this.world.horde.active ? 'horde' : null;
   }
 
@@ -69,7 +79,14 @@ export class Building {
     return true;
   }
 
+  /** Places a whole stroke, tile by tile. Trenches are only marked: digging them takes time. */
+  lay(defId: string, tiles: readonly Point[], rot: number): void {
+    if (STRUCTURES[defId].dug) this.world.digging.trace(tiles);
+    else tiles.forEach(({ x, y }) => this.place(defId, x, y, rot));
+  }
+
   place(defId: string, x: number, y: number, rot: number): boolean {
+    if (STRUCTURES[defId].dug) return this.world.digging.trace([{ x, y }]);
     if (this.problem(defId, x, y, rot) || !this.world.crafting.stock().spend(STRUCTURES[defId].cost)) return false;
     const structure = this.world.addStructure(defId, x, y, rot);
     this.world.noise.emit(structure, 6);
@@ -104,6 +121,7 @@ export class Building {
   dismantle(structure: Structure): boolean {
     const { world } = this;
     if (this.dismantleProblem(structure)) return false;
+    if (structure.def.dug) world.crafting.stock().spend(DIGGING.refill);
     Object.entries(this.refund(structure)).forEach(([id, qty]) => world.give(id, qty, structure));
     const storage = structure.find(StorageBehavior);
     storage?.inventory.entries().forEach(([id, qty]) => world.give(id, qty, structure));
@@ -112,7 +130,10 @@ export class Building {
     return true;
   }
 
-  turnProblem(structure: Structure): HandlingProblem | null { return structure.wild ? 'ruin' : this.workProblem(structure); }
+  turnProblem(structure: Structure): HandlingProblem | null {
+    if (structure.wild) return 'ruin';
+    return structure.def.dug ? 'dug' : this.workProblem(structure);
+  }
 
   /** A quarter turn; if there is no room, half a turn on the same tiles. Wall pieces have rules of their own. */
   turn(structure: Structure): boolean {
@@ -143,6 +164,7 @@ export class Building {
   }
 
   repairProblem(structure: Structure): HandlingProblem | null {
+    if (structure.def.dug) return 'dug';
     return this.workProblem(structure) ?? (this.world.crafting.stock().affords(this.repairCost(structure)) ? null : 'cost');
   }
 

@@ -4,8 +4,8 @@ import { Behavior, type Prompt, type Status } from './Behavior';
 
 const refuelPrompt = (world: World, item: string, full: boolean, add: () => void): Prompt => ({
   id: item === 'wood' ? 'addwood' : 'refuel',
-  enabled: !full && world.player.bag.count(item) > 0,
-  run: () => { if (world.player.bag.take(item, 1) > 0) add(); },
+  enabled: !full && world.atHand.count(item) > 0,
+  run: () => { if (world.atHand.spend({ [item]: 1 })) add(); },
 });
 
 /** Fire that consumes wood and then goes out. */

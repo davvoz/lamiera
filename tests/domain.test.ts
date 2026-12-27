@@ -3,6 +3,7 @@ import { HORDES, MORALE } from '../src/config/balance';
 import { HORDE_KINDS } from '../src/config/hordes';
 import { OBJECTIVES } from '../src/config/objectives';
 import { STRUCTURES } from '../src/config/structures';
+import { PitBehavior } from '../src/domain/behaviors/pit';
 import { TurretBehavior } from '../src/domain/behaviors/defense';
 import { GeneratorBehavior } from '../src/domain/behaviors/energy';
 import { PlanterBehavior, ProducerBehavior } from '../src/domain/behaviors/farming';
@@ -173,7 +174,7 @@ describe('costruzione', () => {
     expect([panelTurn(world, slit), turns(slit, 2)]).toEqual([0, [1, 0]]);
   });
   it('tutto ciò che si costruisce si gira, si sposta e si smonta', () => {
-    const problems = Object.keys(STRUCTURES).filter((id) => !STRUCTURES[id].hidden).filter((id) => {
+    const problems = Object.keys(STRUCTURES).filter((id) => !STRUCTURES[id].hidden && !STRUCTURES[id].dug).filter((id) => {
       const world = empty();
       world.player.gears.push(hammer());
       world.addStructure('woodwall', 46, 46, 0);
@@ -834,5 +835,218 @@ describe('comandi', () => {
     world.player.intent.cursor = { x: 47.5, y: 48.5 };
     world.interaction.update();
     expect(world.interaction.current?.target).toBe(other);
+  });
+});
+
+describe('scavi e fossati', () => {
+  const shovel = (): Gear => new Gear('melee', ['shovel', 'stick', 'none']);
+  const digger = (): World => {
+    const world = empty();
+    world.ground.fill({ x: 40, y: 40, w: 20, h: 18 }, 'dirt');
+    world.player.receive(shovel());
+    return world;
+  };
+  const row = (n: number, x = 50, y = 48): { x: number; y: number }[] => Array.from({ length: n }, (_, i) => ({ x: x + i, y }));
+  const pits = (world: World): PitBehavior[] => [...world.structures.values()].map((s) => s.find(PitBehavior)).filter((pit) => pit !== undefined);
+  const trench = (world: World, x: number, y: number, state: [number, number, boolean] = [0, 0, false]): PitBehavior => {
+    const pit = world.addStructure('trench', x, y, 0).find(PitBehavior);
+    if (!pit) throw new Error('no pit');
+    pit.load(state);
+    return pit;
+  };
+  const prompt = (world: World, pit: PitBehavior, id: string): boolean => {
+    const found = pit.prompts(world).find((p) => p.id === id);
+    if (!found?.enabled) return false;
+    found.run();
+    return true;
+  };
+
+  it('senza pala non si scava, e l’asfalto è troppo duro', () => {
+    const world = digger();
+    expect(world.building.problem('trench', 50, 48, 0)).toBeNull();
+    world.ground.fill({ x: 50, y: 48, w: 1, h: 1 }, 'asphalt');
+    expect(world.building.problem('trench', 50, 48, 0)).toBe('hard');
+    world.player.gears.length = 0;
+    expect(world.building.problem('trench', 51, 48, 0)).toBe('shovel');
+  });
+  it('si segnano le caselle e il sopravvissuto le scava tutte da solo', () => {
+    const world = digger();
+    world.building.lay('trench', row(4), 0);
+    expect(world.nodes.size).toBe(4);
+    run(world, 40);
+    expect([pits(world).length, world.nodes.size]).toEqual([4, 0]);
+    const { bag } = world.player;
+    expect([bag.count('soil'), bag.count('sand')]).toEqual([8, 8]);
+    expect(bag.count('stone')).toBeGreaterThanOrEqual(8);
+    expect(world.player.vitals.energy).toBeLessThan(90);
+  });
+  it('ripassare sulle caselle segnate toglie il segno', () => {
+    const world = digger();
+    world.building.lay('trench', row(3), 0);
+    world.building.lay('trench', row(3), 0);
+    expect([world.nodes.size, pits(world).length]).toEqual([0, 0]);
+  });
+  it('il fossato non si sposta e non si gira, ma si riempie con la terra', () => {
+    const world = digger();
+    const s = trench(world, 50, 48).owner;
+    expect([world.building.move(s, 50, 51, 0), world.building.turn(s), world.building.dismantle(s)]).toEqual([false, false, false]);
+    world.player.bag.add('soil', 3);
+    expect(world.building.dismantle(s)).toBe(true);
+    expect([world.body.get(50, 48), world.player.bag.count('soil')]).toEqual([null, 0]);
+  });
+  it('un fossato rallenta gli zombie, pieno d’acqua di più', () => {
+    const reached = (state?: [number, number, boolean]): number => {
+      const world = digger();
+      if (state) for (let x = 44; x < 47; x++) for (let y = 44; y < 53; y++) trench(world, x, y, state);
+      const z = spawn(world, 42.5, 48.5);
+      run(world, 4);
+      return z.x;
+    };
+    const [bare, dry, wet] = [reached(), reached([0, 0, false]), reached([1, 0, false])];
+    expect(dry).toBeLessThan(bare - 0.4);
+    expect(wet).toBeLessThan(dry - 0.1);
+  });
+  it('l’acqua si divide tra i fossati uniti e spegne chi brucia', () => {
+    const world = digger();
+    const joined = row(4).map(({ x, y }) => trench(world, x, y));
+    world.player.bag.add('dirtywater', 2);
+    expect(prompt(world, joined[0], 'flood')).toBe(true);
+    joined.forEach((pit) => expect(pit.water).toBeCloseTo(1, 1));
+    const z = spawn(world, 51.5, 48.5);
+    z.burn = 5;
+    world.step(DT);
+    expect(z.burn).toBe(0);
+  });
+  it('la pioggia riempie i fossati', () => {
+    const world = digger();
+    const pit = trench(world, 50, 48);
+    Object.assign(world.weather, { state: 'rain', until: 999 });
+    run(world, 30);
+    expect(pit.water).toBeGreaterThan(0.3);
+  });
+  it('la benzina prende fuoco, il fuoco corre lungo il fossato, brucia gli zombie e poi si spegne', () => {
+    const world = digger();
+    const joined = row(6).map(({ x, y }) => trench(world, x, y));
+    world.player.bag.add('fuel', 2);
+    expect(prompt(world, joined[0], 'soak')).toBe(true);
+    expect(world.player.bag.count('fuel')).toBe(1);
+    const z = spawn(world, 54.5, 48.5);
+    const { hp } = z;
+    expect(prompt(world, joined[0], 'ignite')).toBe(true);
+    run(world, 1.5);
+    expect(joined.every((pit) => pit.burning)).toBe(true);
+    expect(z.hp).toBeLessThan(hp - 15);
+    run(world, 40);
+    expect(joined.some((pit) => pit.burning || pit.fuel > 0)).toBe(false);
+  });
+  it('dove c’è acqua la benzina non si versa', () => {
+    const world = digger();
+    const pit = trench(world, 50, 48, [0.6, 0, false]);
+    world.player.bag.add('fuel', 1);
+    expect(prompt(world, pit, 'soak')).toBe(false);
+  });
+  it('uno zombie in fiamme accende la benzina', () => {
+    const world = digger();
+    const pit = trench(world, 50, 48, [0, 0.5, false]);
+    spawn(world, 50.5, 48.5).burn = 3;
+    world.step(DT);
+    expect(pit.burning).toBe(true);
+  });
+  it('un pavimento sopra fa da ponte: chi ci passa non rallenta e non si brucia', () => {
+    const world = digger();
+    trench(world, 48, 48, [0, 1, true]);
+    const { health } = world.player.vitals;
+    world.addStructure('woodfloor', 48, 48, 0);
+    run(world, 2);
+    expect(world.player.vitals.health).toBeGreaterThanOrEqual(health - 0.5);
+    expect(world.pitAt(48, 48)).toBeNull();
+  });
+  it('un anello di fossati non protegge da solo: gli zombie arrivano', () => {
+    const world = digger();
+    for (let i = -2; i <= 2; i++) for (const [x, y] of [[i, -2], [i, 2], [-2, i], [2, i]]) if (!world.body.get(48 + x, 48 + y)) trench(world, 48 + x, 48 + y, [1, 0, false]);
+    const { health } = world.player.vitals;
+    spawn(world, 40.5, 48.5);
+    run(world, 25);
+    expect(world.player.vitals.health).toBeLessThan(health);
+  });
+  it('il fossato si offre solo se indicato, e resta mentre il mouse va verso le voci', () => {
+    const world = digger();
+    const { owner } = trench(world, 49, 48);
+    const { intent } = world.player;
+    const offered = (cursor: { x: number; y: number }, keepTarget: boolean): boolean => {
+      Object.assign(intent, { cursor, keepTarget });
+      world.interaction.update();
+      return world.interaction.current?.target === owner;
+    };
+    expect([offered({ x: 46, y: 46 }, false), offered({ x: 49.5, y: 48.5 }, false), offered({ x: 49.5, y: 46 }, true), offered({ x: 49.5, y: 46 }, false)]).toEqual([false, true, true, false]);
+  });
+  it('acqua, benzina e fuoco restano nel salvataggio', () => {
+    const world = digger();
+    trench(world, 50, 48, [0.5, 0, false]);
+    trench(world, 53, 48, [0, 0.7, true]);
+    const back = deserialize(stored(world));
+    expect(pits(back).map((pit) => pit.save())).toEqual([[0.5, 0, false], [0, 0.7, true]]);
+  });
+});
+
+describe('carretto e betoniera', () => {
+  const loaded = (): { world: World; cart: Structure } => {
+    const world = empty();
+    const cart = world.addStructure('cart', 49, 48, 0);
+    world.towing.hitch(cart);
+    return { world, cart };
+  };
+  it('trainato segue il giocatore, lo rallenta e raccoglie ciò che pesa', () => {
+    const { world, cart } = loaded();
+    expect(world.body.get(49, 48)).toBeNull();
+    world.give('stone', 10, world.player);
+    world.give('water', 1, world.player);
+    expect([world.towing.load?.count('stone'), world.player.bag.count('stone'), world.player.bag.count('water')]).toEqual([10, 0, 3]);
+    const empties = world.towing.pace;
+    world.give('stone', 200, world.player);
+    expect(world.towing.pace).toBeLessThan(empties);
+    world.player.intent.moveX = -1;
+    run(world, 3);
+    expect(Math.hypot(world.towing.at.x - world.player.x, world.towing.at.y - world.player.y)).toBeLessThan(2);
+    expect(world.towing.release()).toBe(true);
+    expect([world.structures.has(cart.id), world.towing.cart]).toEqual([true, null]);
+  });
+  it('ciò che sta sul carretto vale per fabbricare e costruire', () => {
+    const { world } = loaded();
+    world.player.gears.push(hammer());
+    world.give('wood', 4, world.player);
+    expect(world.player.bag.count('wood')).toBe(0);
+    expect(world.building.place('woodwall', 48, 51, 0)).toBe(true);
+    expect(world.towing.load?.count('wood')).toBe(0);
+  });
+  it('schivando lo si molla', () => {
+    const { world } = loaded();
+    world.player.facing = Math.PI;
+    world.motion.dodge(world);
+    expect(world.towing.cart).toBeNull();
+  });
+  it('resta attaccato, col carico, anche dopo il caricamento; le partite vecchie non ne hanno', () => {
+    const { world } = loaded();
+    world.give('sand', 7, world.player);
+    const saved = stored(world);
+    const back = deserialize(saved);
+    expect([back.towing.cart?.defId, back.towing.load?.count('sand')]).toEqual(['cart', 7]);
+    expect(deserialize({ ...saved, cart: undefined }).towing.cart).toBeNull();
+  });
+  it('la betoniera accesa fa il calcestruzzo, e col calcestruzzo si alza il muro più robusto', () => {
+    const world = empty();
+    world.player.gears.push(hammer());
+    for (const [id, n] of [['sand', 2], ['stone', 2], ['dirtywater', 1], ['scrap', 3]] as const) world.player.bag.add(id, n);
+    expect(world.crafting.canCraft('concrete')).toBe(false);
+    world.addStructure('mixer', 49, 49, 0);
+    const generator = world.addStructure('generator', 51, 49, 0).find(GeneratorBehavior);
+    if (generator) generator.left = 300;
+    run(world, 0.5);
+    expect(world.crafting.craft('concrete')).toBe(true);
+    run(world, 15);
+    expect(world.player.bag.count('concrete')).toBe(4);
+    expect(world.building.place('reinforced', 48, 51, 0)).toBe(true);
+    const strongest = Object.values(STRUCTURES).filter((s) => s.joins && !s.hidden).toSorted((a, b) => b.hp - a.hp)[0];
+    expect(strongest).toBe(STRUCTURES.reinforced);
   });
 });

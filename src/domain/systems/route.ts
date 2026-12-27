@@ -10,6 +10,8 @@ export interface Route { readonly steps: Point[]; readonly arrives: boolean }
 const { size } = WORLD;
 /** Barbed wire can be crossed, but it is better to go around it. */
 const SLOW_COST = 4;
+/** A burning trench is crossed only if there is no other way. */
+const FIRE_COST = 40;
 /** Just under the real radius: someone brushing against a wall must not look stuck. */
 const HALF_WIDTH = PLAYER.radius - 0.01;
 
@@ -67,7 +69,12 @@ function exits(world: World, tile: number): [number, number][] {
   const y = Math.floor(tile / size);
   return NEIGHBOURS
     .filter(([dx, dy]) => !world.blocksPlayer(x + dx, y + dy) && !world.blocksPlayer(x + dx, y) && !world.blocksPlayer(x, y + dy))
-    .map(([dx, dy, length]) => [tile + dy * size + dx, length * (world.slowsPlayer(x + dx, y + dy) ? SLOW_COST : 1)]);
+    .map(([dx, dy, length]) => [tile + dy * size + dx, length * footing(world, x + dx, y + dy)]);
+}
+
+function footing(world: World, x: number, y: number): number {
+  if (world.pitAt(x, y)?.burning) return FIRE_COST;
+  return world.slowsPlayer(x, y) ? SLOW_COST : 1;
 }
 
 /** Removes useless waypoints: walk straight as long as the way is clear. */

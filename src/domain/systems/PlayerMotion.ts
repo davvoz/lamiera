@@ -16,6 +16,8 @@ export class PlayerMotion {
     player.dodgeCooldown = PLAYER.dodge.cooldown;
     player.change('energy', -PLAYER.dodge.energy);
     world.cancelTask();
+    // You do not dive with a cart in your hands.
+    world.towing.release();
     world.events.emit('dodge', {});
   }
 
@@ -57,7 +59,7 @@ export class PlayerMotion {
     const { player } = world;
     if (player.dodge > 0) return PLAYER.dodge.speed;
     const slowed = world.slowsPlayer(Math.floor(player.x), Math.floor(player.y)) ? 0.5 : 1;
-    return PLAYER.speed * slowed * (sprinting ? PLAYER.sprint : 1) * (player.overweight ? PLAYER.overweightFactor : 1);
+    return PLAYER.speed * slowed * world.towing.pace * (sprinting ? PLAYER.sprint : 1) * (player.overweight ? PLAYER.overweightFactor : 1);
   }
 
   private advance(world: World, dt: number, sprinting: boolean): void {

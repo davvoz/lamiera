@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { WORLD } from '../../config/balance';
+import type { Structure } from '../../domain/model/Structure';
 import type { World } from '../../domain/World';
 import { shared } from '../core/uniforms';
 
@@ -9,6 +10,8 @@ const MARGIN = 40;
 /** Single terrain: a mask says what is where, the shader blends dirt, grass, asphalt and concrete. */
 export class GroundView {
   readonly mesh: THREE.Mesh;
+  /** One texel per tile: where it is lit the ground is dug, and there is a hole. */
+  private readonly holes = new THREE.DataTexture(new Uint8Array(WORLD.size ** 2), WORLD.size, WORLD.size, THREE.RedFormat);
 
   constructor(world: World) {
     const size = WORLD.size + MARGIN * 2;
@@ -17,7 +20,7 @@ export class GroundView {
     const material = new THREE.MeshStandardMaterial({ roughness: 1 });
     const mask = { value: this.paintMask(world) };
     material.onBeforeCompile = (shader) => {
-      Object.assign(shader.uniforms, shared, { uMask: mask, uSize: { value: WORLD.size } });
+      Object.assign(shader.uniforms, shared, { uMask: mask, uHoles: { value: this.holes }, uSize: { value: WORLD.size } });
       shader.vertexShader = `varying vec3 vWorld;\n${shader.vertexShader}`.replace('#include <begin_vertex>', '#include <begin_vertex>\nvWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;');
       shader.fragmentShader = `${HEAD}\n${shader.fragmentShader}`
         .replace('#include <color_fragment>', BODY)
@@ -29,6 +32,16 @@ export class GroundView {
     mesh.position.set(WORLD.size / 2, 0, WORLD.size / 2);
     mesh.receiveShadow = true;
     this.mesh = mesh;
+    world.structures.forEach((s) => this.pierce(s, true));
+    this.holes.needsUpdate = true;
+    world.events.on('placed', ({ structure }) => this.pierce(structure, true));
+    world.events.on('structureRemoved', ({ structure }) => this.pierce(structure, false));
+  }
+
+  private pierce({ def, rect }: Structure, open: boolean): void {
+    if (!def.dug) return;
+    (this.holes.image.data as Uint8Array)[rect.y * WORLD.size + rect.x] = open ? 255 : 0;
+    this.holes.needsUpdate = true;
   }
 
   /** R asphalt, G grass, B concrete, A road markings. Soft edges thanks to the blur. */
@@ -62,7 +75,7 @@ export class GroundView {
 }
 
 const HEAD = /* glsl */ `
-uniform sampler2D uGrunge, uMask;
+uniform sampler2D uGrunge, uMask, uHoles;
 uniform float uSize, uWet, uTime;
 varying vec3 vWorld;
 float groundRough;
@@ -78,6 +91,7 @@ float stripes(vec2 p) {
 
 const BODY = /* glsl */ `
 vec2 p = vWorld.xz;
+if (texture2D(uHoles, p / uSize).r > 0.5) discard;
 vec4 mask = texture2D(uMask, p / uSize);
 vec4 big = texture2D(uGrunge, p * 0.021);
 vec4 mid = texture2D(uGrunge, p * 0.09 + 0.2);

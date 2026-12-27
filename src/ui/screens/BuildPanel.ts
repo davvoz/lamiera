@@ -55,7 +55,7 @@ export class BuildPanel {
     this.hovered = null;
     ui.within(area, () => ids.forEach((id, i) => {
       const card = { x: area.x + i * (CARD + 8) - this.scroll, y: area.y + 2, w: CARD, h: 140 };
-      const affordable = stock.affords(STRUCTURES[id].cost) && (world.player.hasHammer || STRUCTURES[id].bare === true);
+      const affordable = stock.affords(STRUCTURES[id].cost) && world.building.toolProblem(STRUCTURES[id]) === null;
       ui.mark(`card:${id}`, card);
       if (ui.cell(card, { active: build.selected === id })) build.choose(id);
       if (ui.over(card)) this.hovered = id;
@@ -81,14 +81,14 @@ export class BuildPanel {
     const [name, description] = text.structure[id];
     ui.text(name, area.x, area.y + 12, { size: 25, weight: 700, color: C.amber, max: area.w });
     const height = ui.paragraph(description, area.x, area.y + 42, area.w, { size: 18, color: C.cream });
-    const facts = [fill(text.ui.hp, { n: def.hp }), def.watts ? fill(text.ui.watts, { n: def.watts }) : '', def.beauty ? `${text.ui.beauty} +${def.beauty}` : ''].filter(Boolean).join('  ·  ');
+    const facts = [def.dug ? '' : fill(text.ui.hp, { n: def.hp }), def.watts ? fill(text.ui.watts, { n: def.watts }) : '', def.beauty ? `${text.ui.beauty} +${def.beauty}` : ''].filter(Boolean).join('  ·  ');
     ui.text(facts, area.x, area.y + 46 + height, { size: 18, color: C.muted });
     costRow(ui, def.cost, game.world.crafting.stock(), area.x - 4, area.y + 136);
   }
 
   /** With a piece in hand: rotate it or give up, without keys. Walls orient themselves. */
   private drawHeld(ui: Ui, { build }: GameContext, y: number): void {
-    const turns = build.held !== null && !STRUCTURES[build.held].joins;
+    const turns = build.held !== null && !STRUCTURES[build.held].joins && !STRUCTURES[build.held].dug;
     if (turns && ui.button({ x: ui.w / 2 - 168, y, w: 160, h: 44 }, text.handling.rotate, { size: 20, color: C.plateLight })) build.act('rotate');
     if (ui.button({ x: turns ? ui.w / 2 + 8 : ui.w / 2 - 80, y, w: 160, h: 44 }, text.ui.cancel, { size: 20, color: C.plateLight })) build.cancel();
   }
@@ -110,6 +110,7 @@ export class BuildPanel {
   private hints({ build, world }: GameContext): string[] {
     const { ui: t } = text;
     if (build.carried) return [t.dropClick, t.carry, ...(build.carried.def.joins ? [t.turnLater] : [])];
+    if (build.selected && STRUCTURES[build.selected].dug) return [t.digHint, t.undigHint];
     if (build.selected) return [t.place, ...(STRUCTURES[build.selected].drag ? [t.dragHint] : [])];
     return [world.player.hasHammer ? t.pickHint : text.problem.hammer];
   }

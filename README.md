@@ -33,8 +33,12 @@ After a horde the fallen leave piles to pick up with a click: the larger the hor
 - **Use**: near an object its actions appear, ready to be clicked; a click on the object performs the first one. With the dead close by, a click goes back to striking, and E and G remain.
 - **Gather**: branches and scrap by hand, trees and wrecks with blows, cabinets and vans by searching them. A ruined wall, when clicked, is dismantled and gives rubble (you need the hammer).
 - **Invent**: tools and weapons are assembled from parts (head + handle + mod, or mechanism + stock + mod).
-- **Build**: 65 structures on a grid, in layers (floor, walls and objects, roof). Dragging lays rows and areas.
+- **Build**: 72 structures on a grid, in layers (floor, walls and objects, roof). Dragging lays rows and areas.
 - **Move, rotate, dismantle**: while building, click something you built and a menu opens next to it with everything you can do; if its tile also has a floor or a roof, you switch between them there. Moving is free, even far away, and keeps contents, damage and charge; not during a horde, and ruins can only be dismantled. Dismantling gives back part of the materials. A wall rotated by hand stops following its neighbours until it is rotated again or moved. You need the hammer. V, R and Del are optional shortcuts for what is under the cursor.
+- **Dig**: with a shovel (or, more slowly, a pickaxe) choose the trench in the Defense tab and drag over dirt or grass, not asphalt or concrete. The character digs the marked tiles one after the other; going over them again clears the marks. Soil, sand, clay, stone and some iron ore come out. Digging costs energy.
+- **Trenches**: they slow whoever crosses them. Point at one and click what to pour in: dirty water (rain fills them too) slows more and puts out whoever is burning; gasoline waits until you, a burning zombie or an incendiary shot sets it alight, and then the fire runs along the whole trench. Water and gasoline spread through joined trenches. A floor on top makes a bridge, for you and for the dead. A trench cannot be moved: it is filled in with soil.
+- **Earth and concrete**: soil makes earthworks, sand makes sandbags and glass, clay makes bricks, ore makes scrap. The concrete mixer (30 W) turns sand, stone and dirty water into concrete, for the toughest wall.
+- **Tow**: a cart follows you once hitched, and heavy materials you gather go straight into it. The fuller it is, the slower you walk. The button above the tools leaves it where it is; dodging lets go of it. What it carries counts for building and crafting.
 - **Store**: with a crate or a locker open, a click passes items and tools from one side to the other. Each container holds six tools, which keep their wear.
 - **Find your way**: the map is crafted by hand (3 cloth, 1 wood) and, kept in the bag, turns on the minimap, rotated like the view. M opens it full size: that is where markers are pinned (1 scrap and 1 cloth make 3), with four symbols. Distant ones stay on the edge of the minimap and show the direction.
 - **Power**: generators, sun and wind; poles extend the grid. If there is not enough power, defenses come first.
@@ -117,6 +121,7 @@ src/app/       Input, build mode, GameController that connects everything
 | a structure | an entry in `config/structures.ts` (combining existing behaviors), the texts, a model in `view/assets/structureModels.ts` |
 | a new ability | a `Behavior` class, its type in `config/types.ts`, its registration in `behaviors/registry.ts` |
 | an item or a recipe | `config/items.ts`, the texts, a model in `view/assets/itemModels.ts` |
+| something to dig up | the yields of `digdirt` and `diggrass` and the tables `dirt` and `meadow` in `config/nodes.ts`; a new terrain, in `DIGGING.sites` (`config/balance.ts`) |
 | a weapon part | `config/gear.ts`, the texts, a model of the part: the combinations come by themselves |
 | a zombie | `config/zombies.ts` (`spoils` for a special pile), its appearance in `HORDES.mix`, the texts, its body in `view/figures/` registered in `catalogue.ts`, its gait in `wardrobe.ts` |
 | a variant of a zombie | a sculpting function in its file in `view/figures/` (`walkers.ts` for walkers): just add it to the list at the bottom |

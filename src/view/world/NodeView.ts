@@ -35,7 +35,7 @@ export class NodeView {
     this.world = world;
     this.falling = [];
     world.events.on('nodeHit', ({ node }) => this.hits.set(node.id, 1));
-    world.events.on('nodeRemoved', ({ node }) => { if (!node.def.pick) this.topple(node); });
+    world.events.on('nodeRemoved', ({ node }) => { if (!node.def.pick && !node.def.becomes) this.topple(node); });
     this.scatterDecor(world);
   }
 
@@ -77,8 +77,14 @@ export class NodeView {
     for (const d of this.decor) {
       if (Math.abs(d.x - centre.x) > near || Math.abs(d.z - centre.z) > near) continue;
       if (d.tall) this.batch.push(d.id, d.matrix);
-      else if (!this.world.floor.get(Math.floor(d.x), Math.floor(d.z))) this.detail.push(d.id, d.matrix);
+      else if (this.untouched(Math.floor(d.x), Math.floor(d.z))) this.detail.push(d.id, d.matrix);
     }
+  }
+
+  /** Grass grows neither under a floor nor where someone has dug. */
+  private untouched(x: number, y: number): boolean {
+    const { floor, body, nodeGrid } = this.world;
+    return !floor.get(x, y) && !body.get(x, y)?.def.dug && !nodeGrid.get(x, y)?.def.becomes;
   }
 
   private draw(node: ResourceNode): void {

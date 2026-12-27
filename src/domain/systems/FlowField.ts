@@ -74,6 +74,8 @@ export class FlowField {
   private enterCost(world: World, x: number, y: number): number {
     if (world.nodeGrid.get(x, y)?.def.solid) return WALL;
     const structure = world.body.get(x, y);
-    return structure?.def.solid ? 2 + structure.hp / ZOMBIE_AI.structureCost : 1;
+    if (structure?.def.solid) return 2 + structure.hp / ZOMBIE_AI.structureCost;
+    // Trenches cost the time they take: the horde looks for a bridge or a gap, but never stops in front of one.
+    return 1 / (world.pitAt(x, y)?.drag ?? 1);
   }
 }

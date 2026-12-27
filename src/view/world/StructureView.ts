@@ -3,18 +3,20 @@ import { BUILDING } from '../../config/balance';
 import { TrapBehavior, TurretBehavior } from '../../domain/behaviors/defense';
 import { GeneratorBehavior } from '../../domain/behaviors/energy';
 import { PlanterBehavior } from '../../domain/behaviors/farming';
-import { DoorBehavior } from '../../domain/behaviors/utility';
+import { DoorBehavior, StorageBehavior } from '../../domain/behaviors/utility';
 import type { Structure } from '../../domain/model/Structure';
 import { panelTurn, wallSides } from '../../domain/systems/orientation';
 import type { World } from '../../domain/World';
+import { DRUM, WHEEL } from '../assets/earthModels';
 import type { ModelLibrary } from '../assets/ModelLibrary';
 import { BatchSet } from '../core/InstanceBatch';
 import { RustMaterial } from '../core/rustMaterial';
+import { bankCorners, bankSides, depthAt } from './pits';
 import { HALF } from './structureParts';
 
 interface Pose { x: number; y: number; z: number; turn: number; glow: number; damage: number; flash: number; tilt: number }
 /** Offset from the pose of the structure. */
-interface Offset { dx?: number; dy?: number; dz?: number; turn?: number; roll?: number; scale?: number; batch?: BatchSet }
+interface Offset { dx?: number; dy?: number; dz?: number; turn?: number; roll?: number; /** Tilt towards the front. */ pitch?: number; scale?: number; batch?: BatchSet }
 type Painter = (s: Structure, pose: Pose) => void;
 
 /** Draws every visible structure. The animated cases are painters registered by name. */
@@ -54,6 +56,7 @@ export class StructureView {
     this.solid.begin();
     this.roof.begin();
     visible.forEach((s) => this.draw(s));
+    this.drawTowed();
     this.solid.end();
     this.roof.end();
     this.roof.castShadow(!hideRoof);
@@ -68,6 +71,12 @@ export class StructureView {
     };
     if (s.def.joins && !s.def.panel) this.wall(s, pose);
     else (this.painters[s.defId] ?? this.plain)(s, pose);
+  }
+
+  /** The cart in tow is not on the grid: it is wherever it has been dragged. */
+  private drawTowed(): void {
+    const { cart, at, heading } = this.world.towing;
+    if (cart) this.painters.cart(cart, { x: at.x, z: at.y, y: -depthAt(this.world, at.x, at.y), turn: -heading, glow: 0, damage: 1 - cart.hp / cart.def.hp, flash: 0, tilt: 0 });
   }
 
   private readonly plain: Painter = (s, pose) => {
@@ -111,6 +120,26 @@ export class StructureView {
       this.put('s:windmillbase', pose);
       this.put('s:windmillblades', pose, { dy: 2.95 + pose.y, dz: 0.24, roll: this.time * (2 + this.world.weather.wind * 5) });
     },
+    trench: ({ rect }, pose) => {
+      Object.assign(pose, { x: rect.x + 0.5, y: 0, turn: 0, damage: 0, flash: 0, tilt: 0 });
+      const variant = `#${(rect.x * 3 + rect.y * 5) % 3}`;
+      this.put(`s:trench.floor${variant}`, pose);
+      bankSides(this.world, rect.x, rect.y).forEach((side) => this.put(`s:trench.wall${variant}`, pose, { turn: side * HALF }));
+      bankCorners(this.world, rect.x, rect.y).forEach((side) => this.put('s:trench.corner', pose, { turn: side * HALF }));
+    },
+    cart: (s, pose) => {
+      this.put('s:cartbody', pose);
+      const roll = s === this.world.towing.cart ? -this.world.towing.rolled / WHEEL.radius : 0;
+      for (const side of [-1, 1]) this.put('s:cartwheel', pose, { dx: WHEEL.x, dy: WHEEL.y + pose.y, dz: WHEEL.z * side, roll });
+      const load = s.find(StorageBehavior)?.inventory;
+      if (load && load.weight > 0) this.put('s:cartload', pose, { dy: 0.4 + Math.min(1, load.weight / load.capacity) * 0.2 + pose.y });
+    },
+    mixer: (s, pose) => {
+      const mixing = s.active && this.world.crafting.queue[0]?.id === 'concrete';
+      if (mixing) pose.y += Math.sin(this.time * 47) * 0.006;
+      this.put('s:mixerbase', pose);
+      this.put('s:mixerdrum', pose, { dy: DRUM.y + pose.y, pitch: DRUM.tilt, roll: mixing ? this.time * 3.4 : 0 });
+    },
     sawtrap: (s, pose) => {
       this.put('s:sawtrap', pose);
       const slide = s.active ? Math.sin(this.time * 4) * 0.26 : 0;
@@ -129,10 +158,10 @@ export class StructureView {
   };
 
   /** Places a model in the structure's local coordinates; unless told otherwise it is centered, at the height of the pose. */
-  private put(id: string, pose: Pose, { dx = 0, dy = pose.y, dz = 0, turn = 0, roll = 0, scale = 1, batch = this.solid }: Offset = {}): void {
+  private put(id: string, pose: Pose, { dx = 0, dy = pose.y, dz = 0, turn = 0, roll = 0, pitch = 0, scale = 1, batch = this.solid }: Offset = {}): void {
     this.quaternion.setFromEuler(this.spin.set(pose.tilt, pose.turn, pose.tilt * 0.6));
     this.matrix.compose(ORIGIN.set(pose.x, 0, pose.z), this.quaternion, ONE);
-    this.quaternion.setFromEuler(this.spin.set(0, turn, roll));
+    this.quaternion.setFromEuler(this.spin.set(pitch, turn, roll));
     this.local.compose(OFFSET.set(dx, dy, dz), this.quaternion, SCALE.setScalar(scale));
     batch.push(id, this.matrix.multiply(this.local), undefined, pose.glow, pose.damage, pose.flash);
   }

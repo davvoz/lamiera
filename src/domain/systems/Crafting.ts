@@ -14,11 +14,11 @@ export class Crafting {
   readonly queue: Job[] = [];
   constructor(private readonly world: World) {}
 
-  /** Bag plus nearby crates. */
+  /** Bag, cart in tow and nearby crates. */
   stock(): Stock {
-    const { player, structures } = this.world;
+    const { player, structures, towing } = this.world;
     const crates = [...structures.values()].filter((s) => distToRect(player, s.rect) < PLAYER.storageRange).map((s) => s.find(StorageBehavior)?.inventory);
-    return new Stock([player.bag, ...crates.filter((c) => c !== undefined)]);
+    return new Stock([player.bag, ...[towing.load, ...crates].filter((c) => c !== undefined && c !== null)]);
   }
 
   stations(): Set<StationId> {

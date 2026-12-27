@@ -6,7 +6,19 @@ import { stage } from './stage.mjs';
 const [out = 'shots', ...only] = process.argv.slice(2);
 mkdirSync(out, { recursive: true });
 
+/** A ring of trenches, one side for each content, with a bridge; around it walls, mixer, carts and tiles still to dig. */
+const ditch = (state, x, y, w, h = 1) => Array.from({ length: w * h }, (_, i) => ['trench', x + (i % w), y + Math.floor(i / w), 0, state]);
+const WATER = [0.9, 0, false];
+const EARTH = [
+  ...ditch([0, 0, false], -7, -4, 5), ...ditch(WATER, -2, -4, 8), ...ditch(WATER, 5, -3, 1, 3), ...ditch([0, 0.8, false], -7, 3, 5), ...ditch([0, 0.9, true], 0, 3, 6), ...ditch([0, 0.9, true], 5, 2, 1, 1),
+  ['woodfloor', 1, -4], ['metalfloor', 2, -4],
+  ...['earthwall', 'sandbags', 'newbrick', 'concretewall', 'reinforced'].flatMap((id, i) => [[id, -8 + i * 3, -6], [id, -7 + i * 3, -6]]),
+  ['mixer', 2, 0], ['cart', 3, 1, 0], ['cart', -4, 0, 1], ...[0, 1, 2, 3].map((i) => ['digdirt', -6 + i, 1]), ...[0, 1].map((i) => ['diggrass', -2 + i, 1]),
+];
 const SCENES = {
+  trench: { hour: 10, weather: 'clear', at: [60.5, 58.5], earth: EARTH, freeze: true, foes: [['walker', 0.6, -3.6], ['brute', 5, -1.6], ['walker', -4, -3.5], ['runner', 1.5, -3.9]] },
+  trenchNight: { hour: 23, weather: 'clear', at: [60.5, 58.5], earth: EARTH, cart: 60, freeze: true, foes: [['walker', 1.6, 3.4], ['brute', 3.4, 3.4], ['walker', -4, -3.5]] },
+  buildTrench: { hour: 10, weather: 'clear', base: true, at: [46.5, 64.5], build: 'defense', gear: true },
   title: { play: false },
   day: { hour: 9 },
   noon: { hour: 13, at: [60, 41] },

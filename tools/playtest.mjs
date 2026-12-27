@@ -1,4 +1,4 @@
-// Test game with real keyboard and mouse. Usage: node tools/playtest.mjs [giorno|costruzione|svago|mouse|ordini|comandi|portatile|tutorial|vigilia|mattino|mappa|fabbrica|cassa|tutto|partite|lingua|orda ...]  (needs `npm run dev`)
+// Test game with real keyboard and mouse. Usage: node tools/playtest.mjs [giorno|costruzione|svago|mouse|ordini|comandi|portatile|tutorial|vigilia|mattino|mappa|fabbrica|cassa|tutto|partite|lingua|scavo|orda ...]  (needs `npm run dev`)
 // The domain is only read to know where to go; whatever is "given" for brevity is declared in the names of the steps.
 import { mkdirSync } from 'node:fs';
 import { launch, openGame, sculpted, toEmptyTitle } from './lib.mjs';
@@ -1094,7 +1094,106 @@ async function languages(browser) {
   await page.context().close();
 }
 
-const SCENARIOS = { giorno: firstDay, costruzione: fortress, svago: leisure, mouse: touching, ordini: ordering, comandi: handling, portatile: touchpad, tutorial: guided, vigilia: eve, mattino: morning, mappa: mapping, fabbrica: inventing, cassa: stowing, tutto: anything, partite: slots, lingua: languages };
+/** With the mouse alone: marks a trench, watches it being dug, fills it with water, sets another on fire, crosses one, tows the cart, makes concrete (tools and materials are given). */
+async function digging(browser) {
+  const page = await openGame(browser, 'scavo');
+  await watchUi(page);
+  await stage(page, { hour: 10, at: [40.5, 58.5], weather: 'clear', earth: [] });
+  await read(page, async () => {
+    const { Gear } = await import('/src/domain/model/Gear.ts');
+    const { world } = window.lamiera.game;
+    world.zombies.length = 0;
+    world.ground.fill({ x: 30, y: 50, w: 21, h: 17 }, 'dirt');
+    world.player.receive(new Gear('melee', ['shovel', 'stick', 'none']));
+    world.player.receive(new Gear('melee', ['hammer', 'stick', 'none']));
+    Object.entries({ dirtywater: 8, fuel: 3 }).forEach(([id, n]) => world.player.bag.add(id, n));
+  });
+  const pits = () => read(page, () => [...window.lamiera.game.world.structures.values()].filter((s) => s.def.dug).map((s) => ({ x: s.rect.x, y: s.rect.y, water: s.behaviors[0].water, fuel: s.behaviors[0].fuel, burning: s.behaviors[0].burning })));
+  const marks = () => read(page, () => [...window.lamiera.game.world.nodes.values()].filter((n) => n.def.becomes).length);
+  const drag = async (x1, x2, y) => {
+    const [from, to] = [await screenOf(page, x1, y), await screenOf(page, x2, y)];
+    await page.mouse.move(from.x, from.y);
+    await wait(page, 80);
+    await page.mouse.down();
+    await page.mouse.move(to.x, to.y, { steps: 6 });
+    await wait(page, 80);
+    await page.mouse.up();
+    await wait(page, 150);
+  };
+  /** Points at a trench and clicks one of its entries. */
+  const use = async (x, y, entry) => {
+    const spot = await screenOf(page, x, y);
+    await page.mouse.move(spot.x, spot.y);
+    await wait(page, 200);
+    await click(page, `t:${entry}`);
+    await wait(page, 200);
+  };
+  const near = async (x, y) => {
+    await page.mouse.move(800, 200);
+    await read(page, ([a, b]) => { const { world } = window.lamiera.game; world.orders.cancel(); Object.assign(world.player, { x: a, y: b }); }, [x, y]);
+    await settled(page);
+    await wait(page, 100);
+  };
+  await settled(page);
+  const menu = await read(page, () => ({ x: window.innerWidth, y: window.innerHeight }));
+  await page.mouse.click(menu.x - 285, menu.y - 60, { delay: 50 });
+  await wait(page, 200);
+  await click(page, 'Difesa');
+  await click(page, 's:trench');
+  await drag(38.5, 43.5, 56.5);
+  const marked = await marks();
+  await page.screenshot({ path: 'shots/play-dig.png' });
+  check('un trascinamento segna sei caselle da scavare (pala regalata)', marked + (await pits()).length === 6, `(${marked})`);
+  await click(page, 'Chiudi');
+  await page.waitForFunction(() => [...window.lamiera.game.world.structures.values()].filter((s) => s.def.dug).length === 6, null, { timeout: 45000 }).catch(() => undefined);
+  const dug = await pits();
+  check('le scava tutte da solo, una dopo l’altra', dug.length === 6 && await marks() === 0, await trail(page));
+  check('dallo scavo escono terra, sabbia e pietra', await count(page, 'soil') >= 12 && await count(page, 'sand') >= 12 && await count(page, 'stone') >= 12);
+  await near(41.5, 58);
+  await use(41.5, 56.5, 'Versa acqua sporca');
+  await wait(page, 800);
+  const flooded = await pits();
+  check('un clic lo riempie d’acqua, da un capo all’altro', flooded.every((p) => p.water > 0.8), JSON.stringify(flooded.map((p) => p.water.toFixed(2))));
+  await page.screenshot({ path: 'shots/play-water.png' });
+  await read(page, () => { const { world } = window.lamiera.game; for (let x = 38; x < 44; x++) world.addStructure('trench', x, 61, 0); });
+  await read(page, () => window.lamiera.view.bind(window.lamiera.game.world));
+  await near(41.5, 59.6);
+  await use(41.5, 61.5, 'Versa benzina');
+  check('un clic versa la benzina', (await pits()).filter((p) => p.y === 61).every((p) => p.fuel > 0.3));
+  await use(41.5, 61.5, 'Dai fuoco');
+  await wait(page, 1200);
+  const blazing = await pits();
+  await page.screenshot({ path: 'shots/play-fire.png' });
+  check('un clic le dà fuoco, e il fuoco corre lungo tutto il fossato', blazing.filter((p) => p.y === 61).every((p) => p.burning) && blazing.filter((p) => p.y === 56).every((p) => !p.burning));
+  await near(41.5, 58);
+  const over = await screenOf(page, 41.5, 54.5);
+  await page.mouse.click(over.x, over.y, { button: 'right', delay: 50 });
+  const crossed = await page.waitForFunction(() => window.lamiera.game.world.player.y < 55.2, null, { timeout: 9000 }).then(() => true, () => false);
+  check('col destro si attraversa il fossato', crossed, await trail(page));
+  await read(page, () => { const { world } = window.lamiera.game; world.addStructure('cart', 42, 52, 0); });
+  await near(41.5, 53.6);
+  await use(42.5, 52.5, 'Traina');
+  check('un clic aggancia il carretto', await read(page, () => window.lamiera.game.world.towing.cart !== null));
+  await read(page, () => { const { world } = window.lamiera.game; world.give('stone', 30, world.player); });
+  const away = await screenOf(page, 36.5, 53.5);
+  await page.mouse.click(away.x, away.y, { button: 'right', delay: 50 });
+  await wait(page, 1800);
+  await page.screenshot({ path: 'shots/play-cart.png' });
+  check('segue il giocatore e porta le pietre', await read(page, () => { const { towing, player } = window.lamiera.game.world; return Math.hypot(towing.at.x - player.x, towing.at.y - player.y) < 1.8 && towing.load.count('stone') === 30 && towing.at.x < 41; }));
+  await click(page, 'Molla qui');
+  check('il pulsante lo lascia lì', await read(page, () => window.lamiera.game.world.towing.cart === null && [...window.lamiera.game.world.structures.values()].some((s) => s.defId === 'cart')));
+  await read(page, () => { const { world } = window.lamiera.game; const { x, y } = world.player; world.addStructure('mixer', Math.floor(x) + 2, Math.floor(y) - 1, 0); world.addStructure('generator', Math.floor(x) + 2, Math.floor(y) + 2, 0).behaviors.forEach((b) => { if ('left' in b) b.left = 500; }); });
+  await wait(page, 600);
+  await read(page, () => window.lamiera.game.world.crafting.craft('concrete'));
+  await wait(page, 700);
+  await page.screenshot({ path: 'shots/play-mixer.png' });
+  await page.waitForFunction(() => window.lamiera.game.world.atHand.count('concrete') >= 4, null, { timeout: 15000 }).catch(() => undefined);
+  check('la betoniera accesa fa il calcestruzzo', await read(page, () => { return window.lamiera.game.world.atHand.count('concrete') === 4; }));
+  check('nessun errore di pagina (scavo)', page.problems.length === 0);
+  await page.context().close();
+}
+
+const SCENARIOS = { giorno: firstDay, costruzione: fortress, svago: leisure, mouse: touching, ordini: ordering, comandi: handling, portatile: touchpad, tutorial: guided, vigilia: eve, mattino: morning, mappa: mapping, fabbrica: inventing, cassa: stowing, tutto: anything, partite: slots, lingua: languages, scavo: digging };
 const wanted = process.argv.slice(2);
 const chosen = (name) => wanted.length === 0 || wanted.includes(name);
 await Promise.all(Object.entries(SCENARIOS).filter(([name]) => chosen(name)).map(([name, run]) => guard(name, run)));

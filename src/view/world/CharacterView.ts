@@ -10,6 +10,7 @@ import { FigureLibrary, type FigureModel } from '../figures/FigureLibrary';
 import { cadence, GAITS } from '../figures/gaits';
 import { type Pose, Skeleton } from '../figures/Skeleton';
 import { gaitOf, wardrobe } from '../figures/wardrobe';
+import { depthAt } from './pits';
 
 const FLASH_SPEED = 7;
 const HERO_SCALE = 1.02;
@@ -78,7 +79,7 @@ export class CharacterView {
     this.ready += (Number(player.aiming || player.swing < 1) - this.ready) * (1 - Math.exp(-dt * RAISE_SPEED));
     const at = this.playerSpot();
     this.skeleton.wear(model.build).pose({
-      x: at.x, z: at.y, facing: at.facing, scale: HERO_SCALE, phase: this.phase, speed, time: this.time, gait, arms: ranged ? 'aim' : 'melee', action: player.swing, blow: this.blows, ready: this.ready, crooked: 0,
+      x: at.x, y: -depthAt(this.world, at.x, at.y), z: at.y, facing: at.facing, scale: HERO_SCALE, phase: this.phase, speed, time: this.time, gait, arms: ranged ? 'aim' : 'melee', action: player.swing, blow: this.blows, ready: this.ready, crooked: 0,
       flinch: player.hurt * 0.5, mode: this.playerMode(), fall: player.alive ? undefined : 9,
     });
     this.crowd.push(model, this.skeleton, { glow: 0.55, damage: 0, flash: player.hurt * 0.4, grain: 0, palette: { lamp: player.torch && player.alive ? LAMP.on : LAMP.off } });
@@ -114,7 +115,7 @@ export class CharacterView {
     const flash = Math.max(0, this.flashes.get(z.id) ?? 0);
     const scale = z.def.scale * (0.95 + z.look * 0.1);
     this.skeleton.wear(model.build).pose({
-      x: z.x + (z.shock > 0 ? Math.sin(this.time * 90) * 0.05 : 0), z: z.y, facing: z.facing, scale,
+      x: z.x + (z.shock > 0 ? Math.sin(this.time * 90) * 0.05 : 0), y: -depthAt(this.world, z.x, z.y), z: z.y, facing: z.facing, scale,
       phase: (z.stride * cadence(gait, model.build.thigh + model.build.shin)) / scale + z.look * 9, speed: Math.hypot(z.vx, z.vy) / scale, time: this.time + z.look * 20, gait,
       arms: 'reach', action: z.attack > 0 ? z.attack : 1, crooked: (z.look - 0.5) * 1.5, flinch: flash / Math.sqrt(z.def.mass),
     });
@@ -138,12 +139,12 @@ export class CharacterView {
     const model = this.figures.pick(zombie.kind, zombie.look);
     if (!model) return true;
     this.skeleton.wear(model.build).pose({
-      x: zombie.x, z: zombie.y, facing: c.facing, scale, phase: c.phase, speed: 0, time: 0, gait: gaitOf(zombie.kind, zombie.look), arms: 'reach', action: 1, crooked: (zombie.look - 0.5) * 1.5,
+      x: zombie.x, y: -depthAt(this.world, zombie.x, zombie.y), z: zombie.y, facing: c.facing, scale, phase: c.phase, speed: 0, time: 0, gait: gaitOf(zombie.kind, zombie.look), arms: 'reach', action: 1, crooked: (zombie.look - 0.5) * 1.5,
       // Colossi collapse more slowly.
       fall: c.age * 1.5 / Math.sqrt(scale), fallStyle: Math.floor(zombie.look * 577),
     });
     if (sink > 0) {
-      this.skeleton.root.position.y = -sink;
+      this.skeleton.root.position.y -= sink;
       this.skeleton.root.updateMatrixWorld(true);
     }
     this.pushZombie(model, zombie, Math.max(0, 0.4 - c.age * 3));

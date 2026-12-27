@@ -85,16 +85,12 @@ export class BuildMode {
     this.spots = tiles.map((t) => ({ ...t, ok: this.problemAt(world, id, t) === null }));
     if (!mouse.released || !this.dragFrom) return;
     this.dragFrom = null;
-    tiles.forEach((t) => this.put(world, id, t));
+    if (!this.carried) world.building.lay(id, tiles, this.rot);
+    else if (world.building.move(this.carried, tile.x, tile.y, this.rot)) this.carried = null;
   }
 
   private problemAt(world: World, id: string, { x, y }: Point): HandlingProblem | null {
     return this.carried ? world.building.moveProblem(this.carried, x, y, this.rot) : world.building.problem(id, x, y, this.rot);
-  }
-
-  private put(world: World, id: string, { x, y }: Point): void {
-    if (!this.carried) world.building.place(id, x, y, this.rot);
-    else if (world.building.move(this.carried, x, y, this.rot)) this.carried = null;
   }
 
   /** Walls follow a line, floors and roofs fill a rectangle. */

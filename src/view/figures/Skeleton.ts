@@ -8,7 +8,7 @@ import { poseTask } from './tasks';
 export type Bones = Record<Bone, THREE.Object3D>;
 
 export interface Pose {
-  x: number; z: number; facing: number; scale: number;
+  x: number; z: number; /** Height of the ground underfoot. */ y?: number; facing: number; scale: number;
   /** Step phase in radians and speed in meters per second. */
   phase: number; speed: number; time: number;
   gait: Gait;
@@ -56,7 +56,7 @@ export class Skeleton {
 
   pose(p: Pose): void {
     const { root, bones } = this;
-    root.position.set(p.x, 0, p.z);
+    root.position.set(p.x, p.y ?? 0, p.z);
     root.rotation.set(0, Math.PI / 2 - p.facing, 0);
     root.scale.setScalar(p.scale);
     BONES.forEach((name) => bones[name].rotation.set(0, 0, 0));

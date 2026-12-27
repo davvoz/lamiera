@@ -1,15 +1,18 @@
 import { BUILDING, PLAYER } from '../../config/balance';
-import { LOOT } from '../../config/nodes';
 import { dist, distToRect, type Rect } from '../core/math';
 import type { Prompt } from '../behaviors/Behavior';
 import { ResourceNode } from '../model/ResourceNode';
 import type { Structure } from '../model/Structure';
 import type { World } from '../World';
+import { rollLoot } from './scavenge';
 
 export interface Interaction { readonly target: ResourceNode | Structure; readonly prompts: Prompt[] }
 
 /** Walls and windows of collapsed houses; not doors, since you walk through them. */
 const isRuin = (target: ResourceNode | Structure): boolean => !(target instanceof ResourceNode) && target.wild && target.def.solid && target.behaviors.length === 0;
+
+/** Ruined walls and trenches are everywhere: they are offered only when pointed at, so as not to hide the rest. */
+const isBackdrop = (target: ResourceNode | Structure): boolean => isRuin(target) || (!(target instanceof ResourceNode) && target.def.dug === true);
 
 const POINTED_BONUS = 10;
 const POINTED_MARGIN = 0.3;
@@ -36,11 +39,10 @@ export class InteractionFinder {
     const { player } = this.world;
     if (player.task || !player.alive) return [];
     const front = { x: player.x + Math.cos(player.facing) * 0.8, y: player.y + Math.sin(player.facing) * 0.8 };
-    const { cursor } = player.intent;
+    const { cursor, keepTarget } = player.intent;
     const pointed = (rect: Rect): boolean => cursor !== null && distToRect(cursor, rect) < POINTED_MARGIN;
     const score = (rect: Rect): number => distToRect(player, rect) + distToRect(front, rect) - (pointed(rect) ? POINTED_BONUS : 0);
-    // Ruined walls are everywhere: they are offered only when pointed at, so as not to hide the rest.
-    const offered = (target: ResourceNode | Structure): boolean => this.reaches(target.rect) && (!isRuin(target) || pointed(target.rect));
+    const offered = (target: ResourceNode | Structure): boolean => this.reaches(target.rect) && (!isBackdrop(target) || pointed(target.rect) || (keepTarget && target === this.current?.target));
     return [...this.world.nodesNear(player, 5), ...this.world.structuresNear(player, 3)].filter(offered)
       .map((target) => ({ target, prompts: this.promptsOf(target), score: score(target.rect) })).filter((c) => c.prompts.length > 0);
   }
@@ -86,14 +88,9 @@ export class InteractionFinder {
   }
 
   private loot(node: ResourceNode): void {
-    const { rng, events } = this.world;
-    const table = LOOT[node.def.loot ?? ''];
     node.searched = true;
-    for (let i = rng.int(...table.rolls); i > 0; i--) {
-      const [id, min, max] = rng.weighted(table.items, (entry) => entry[3]);
-      this.world.give(id, rng.int(min, max), node);
-    }
+    rollLoot(this.world, node.def.loot ?? '', node);
     this.world.noise.emit(node, 5);
-    events.emit('searched', { node });
+    this.world.events.emit('searched', { node });
   }
 }

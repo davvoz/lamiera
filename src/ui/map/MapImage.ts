@@ -9,9 +9,10 @@ const PX = 8;
 export const INK = { mine: '#b23f1b', ruin: '#46331f', tree: '#66692f', wreck: '#6d5640', road: '#82704f' } as const;
 const GROUND: Record<Ground, string> = { dirt: '#bba172', grass: '#a9a063', asphalt: INK.road, concrete: '#cab78f' };
 const FLOOR = { mine: '#d09a64', ruin: '#a58a63' } as const;
+const TRENCH = '#54402c';
 const TREES = new Set(['tree', 'pine']);
 /** What changes the drawing. */
-const CHANGES = ['placed', 'structureMoved', 'structureRemoved', 'nodeAdded', 'nodeRemoved'] as const;
+const CHANGES = ['placed', 'structureMoved', 'structureRemoved', 'hitched', 'unhitched', 'nodeAdded', 'nodeRemoved'] as const;
 
 function sheet(size: number): { canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D } {
   const canvas = document.createElement('canvas');
@@ -77,7 +78,10 @@ export class MapImage {
   }
 
   /** Walls touch each other, objects stay detached. */
-  private structure(s: Structure): void { this.block(s.rect, s.wild ? INK.ruin : INK.mine, s.def.joins ? 0 : 1.5); }
+  private structure(s: Structure): void {
+    if (s.def.dug) this.block(s.rect, TRENCH, 0);
+    else this.block(s.rect, s.wild ? INK.ruin : INK.mine, s.def.joins ? 0 : 1.5);
+  }
 
   private block({ x, y, w, h }: Rect, color: string, inset: number): void {
     const { ctx } = this.page;

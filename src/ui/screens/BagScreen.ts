@@ -18,8 +18,8 @@ import { describeUse } from './Hud';
 const CELL = 104;
 /** With bag and crate side by side the cells are smaller: all the items fit and, below, the tools. */
 const SMALL_CELL = 80;
-/** Rows the items need at most with those cells. */
-const ROWS = 5;
+/** Rows the items need at most, in the bag and beside a crate. */
+const ROWS = 6;
 const byCategory = ([a]: [string, number], [b]: [string, number]): number => Object.keys(ITEMS).indexOf(a) - Object.keys(ITEMS).indexOf(b);
 
 function itemGrid(ui: Ui, bag: Inventory, area: Box, onLeft: (id: string) => void, onRight: (id: string) => void, size = CELL): void {
@@ -64,7 +64,7 @@ export class BagScreen implements Screen {
     const { area, closed } = dialog(ui, 1180, 760, text.ui.bag);
     if (closed) { game.open(null); return; }
     weightLine(ui, player.bag, area.x + 700, area.y - 42, PLAYER.carry);
-    itemGrid(ui, player.bag, { ...area, w: 790 }, (id) => { if (ITEMS[id].use) game.consume(id); }, (id) => game.discardItem(id));
+    itemGrid(ui, player.bag, { ...area, w: 790 }, (id) => { if (ITEMS[id].use) game.consume(id); }, (id) => game.discardItem(id), Math.min(CELL, Math.floor((area.h - 12) / ROWS) - 8));
     const side = area.x + 810;
     ui.text(text.ui.gears, side, area.y + 12, { size: 23, font: 'display', color: C.amber });
     player.gears.forEach((gear, i) => {

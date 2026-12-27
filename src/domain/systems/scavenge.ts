@@ -1,10 +1,21 @@
 import { SCAVENGE, WORLD } from '../../config/balance';
+import { LOOT } from '../../config/nodes';
 import { ZOMBIES } from '../../config/zombies';
 import { dist, type Point } from '../core/math';
 import type { World } from '../World';
 
 const DEBRIS: readonly (readonly [string, number])[] = [['branches', 5], ['scrapheap', 5], ['shrub', 3], ['trash', 3], ['tree', 2], ['crate', 1]];
 const COMMON_SPOILS = 'spoils';
+
+/** Hands over what a loot table decides. */
+export function rollLoot(world: World, tableId: string, at: Point): void {
+  const { rng } = world;
+  const table = LOOT[tableId];
+  for (let i = rng.int(...table.rolls); i > 0; i--) {
+    const [id, min, max] = rng.weighted(table.items, (entry) => entry[3]);
+    world.give(id, rng.int(min, max), at);
+  }
+}
 
 /** Wind and passers-by bring new stuff: the world never runs out completely. */
 export function scatterAtDawn(world: World): void {

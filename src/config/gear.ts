@@ -1,6 +1,6 @@
 import type { BlueprintDef, PartDef } from './types';
 
-const ZERO = { damage: 0, speed: 1, reach: 0, knockback: 0, durability: 0, chop: 0, smash: 0, salvage: 0, build: 0, burn: 0, shock: 0, noise: 0, pellets: 0, spread: 0, velocity: 0 };
+const ZERO = { damage: 0, speed: 1, reach: 0, knockback: 0, durability: 0, chop: 0, smash: 0, salvage: 0, dig: 0, build: 0, burn: 0, shock: 0, noise: 0, pellets: 0, spread: 0, velocity: 0 };
 
 /** An object is invented by choosing one part per slot: its stats are the sum of the parts. */
 export const BLUEPRINTS: Readonly<Record<'melee' | 'ranged', BlueprintDef>> = {
@@ -12,7 +12,8 @@ export const PARTS: Readonly<Record<string, PartDef>> = {
   hammer: { blueprint: 'melee', slot: 'head', cost: { scrap: 3 }, add: { damage: 12, smash: 9, build: 1, durability: 90, knockback: 1.5, salvage: 3 } },
   axe: { blueprint: 'melee', slot: 'head', cost: { scrap: 4 }, add: { damage: 18, chop: 15, durability: 80, knockback: 0.6 }, mul: { speed: 0.92 } },
   crowbar: { blueprint: 'melee', slot: 'head', cost: { scrap: 4 }, add: { damage: 13, salvage: 15, smash: 3, durability: 110, knockback: 0.8 } },
-  pick: { blueprint: 'melee', slot: 'head', cost: { scrap: 5 }, add: { damage: 17, smash: 17, durability: 100, reach: 0.1 }, mul: { speed: 0.85 } },
+  pick: { blueprint: 'melee', slot: 'head', cost: { scrap: 5 }, add: { damage: 17, smash: 17, dig: 6, durability: 100, reach: 0.1 }, mul: { speed: 0.85 } },
+  shovel: { blueprint: 'melee', slot: 'head', cost: { scrap: 4 }, add: { damage: 14, dig: 12, durability: 130, knockback: 1.4, reach: 0.1 }, mul: { speed: 0.95 } },
   machete: { blueprint: 'melee', slot: 'head', cost: { scrap: 5 }, add: { damage: 21, chop: 6, durability: 70, reach: 0.2 }, mul: { speed: 1.3 } },
   spikes: { blueprint: 'melee', slot: 'head', cost: { nails: 14, wood: 2 }, add: { damage: 24, durability: 55, knockback: 1.6 } },
   mace: { blueprint: 'melee', slot: 'head', cost: { rubble: 4, rope: 1 }, add: { damage: 27, smash: 13, durability: 75, knockback: 3.4 }, mul: { speed: 0.68 } },

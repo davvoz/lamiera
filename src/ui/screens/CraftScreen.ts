@@ -116,7 +116,7 @@ export class CraftScreen implements Screen {
     const { station, cost, add = {}, mul = {} } = PARTS[id];
     const label = (key: string): string => (text.stat as Record<string, string>)[key] ?? '';
     const signed = (v: number): string => (v > 0 ? `+${v}` : String(v));
-    const plus = Object.entries(add).filter(([key]) => label(key)).map(([key, v]) => (key === 'build' ? label(key) : `${label(key)} ${signed(v)}`));
+    const plus = Object.entries(add).filter(([key]) => label(key)).map(([key, v]) => (key === 'build' || key === 'dig' ? label(key) : `${label(key)} ${signed(v)}`));
     const times = Object.entries(mul).filter(([key]) => label(key)).map(([key, v]) => `${label(key)} ×${v}`);
     const needs = Object.entries(cost).map(([item, qty]) => `${itemName(item)} ${qty}`).join(', ');
     return [[...plus, ...times].join('  ·  '), needs, station ? fill(text.ui.needs, { s: text.station[station] }) : ''].filter(Boolean);
@@ -138,7 +138,7 @@ export class CraftScreen implements Screen {
       ui.text(String(Math.round(stats[key] * 10) / 10), area.x + area.w - 28, y, { size: 18, weight: 700, align: 'right' });
       y += 25;
     });
-    const traits = [stats.build > 0 ? text.stat.build : '', stats.burn > 0 ? text.stat.burn : '', stats.shock > 0 ? text.stat.shock : '', PARTS[parts[0]].ammo ? `${text.stat.ammo}: ${itemName(PARTS[parts[0]].ammo ?? '')}` : ''].filter(Boolean);
+    const traits = [stats.build > 0 ? text.stat.build : '', stats.dig > 0 ? text.stat.dig : '', stats.burn > 0 ? text.stat.burn : '', stats.shock > 0 ? text.stat.shock : '', PARTS[parts[0]].ammo ? `${text.stat.ammo}: ${itemName(PARTS[parts[0]].ammo ?? '')}` : ''].filter(Boolean);
     ui.text(traits.join('  ·  '), area.x + 6, y + 4, { size: 18, weight: 600, color: C.green, max: area.w - 20 });
     const absent = assemblyStations(parts).filter((s) => !crafting.stations().has(s));
     if (absent.length > 0) ui.text(fill(text.ui.needs, { s: absent.map((s) => text.station[s]).join(', ') }), area.x + 6, y + 30, { size: 18, weight: 600, color: C.red, max: area.w - 20 });

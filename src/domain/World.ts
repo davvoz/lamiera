@@ -1,10 +1,12 @@
 import { MORALE, WORLD } from '../config/balance';
 import type { Layer } from '../config/types';
+import { PitBehavior } from './behaviors/pit';
 import { EventBus } from './core/EventBus';
 import { Grid } from './core/Grid';
 import { dist, distToRect, type Point } from './core/math';
 import { Rng } from './core/Rng';
 import type { GameEvents } from './events';
+import { Stock } from './model/Inventory';
 import { Player } from './model/Player';
 import { ResourceNode } from './model/ResourceNode';
 import { Structure } from './model/Structure';
@@ -15,6 +17,7 @@ import { Checkpoint } from './systems/Checkpoint';
 import { Clock } from './systems/Clock';
 import { Combat } from './systems/Combat';
 import { Crafting } from './systems/Crafting';
+import { Digging } from './systems/Digging';
 import { HordeDirector } from './systems/HordeDirector';
 import { InteractionFinder } from './systems/Interaction';
 import { Leisure } from './systems/Leisure';
@@ -27,6 +30,7 @@ import { PlayerMotion } from './systems/PlayerMotion';
 import { PowerGrid } from './systems/PowerGrid';
 import { scatterAtDawn } from './systems/scavenge';
 import { Survival } from './systems/Survival';
+import { Towing } from './systems/Towing';
 import { Weather } from './systems/Weather';
 import { ZombieAI } from './systems/ZombieAI';
 
@@ -57,6 +61,8 @@ export class World {
   readonly leisure = new Leisure(this);
   readonly crafting = new Crafting(this);
   readonly building = new Building(this);
+  readonly digging = new Digging(this);
+  readonly towing = new Towing(this);
   readonly maintenance = new Maintenance(this);
   readonly cartography = new Cartography(this);
   readonly interaction = new InteractionFinder(this);
@@ -83,6 +89,7 @@ export class World {
     this.weather.update(this, dt);
     this.orders.update(dt);
     this.motion.update(this, dt);
+    this.towing.update();
     this.updateTask(dt);
     this.interaction.update();
     this.combat.update(this, dt);
@@ -132,7 +139,21 @@ export class World {
     if (s.x !== from.x || s.y !== from.y) this.power.invalidate();
     this.events.emit('structureMoved', { structure: s });
   }
+  /** Takes a structure off the grid as it is, to carry it around; `attach` puts it back. */
+  detach(s: Structure): void {
+    this.structures.delete(s.id);
+    this.layer(s.def.layer).fill(s.rect, null);
+    this.power.invalidate();
+  }
+  attach(s: Structure, x: number, y: number, rot: number): void {
+    s.settle(x, y, rot, false);
+    this.structures.set(s.id, s);
+    this.layer(s.def.layer).fill(s.rect, s);
+    this.power.invalidate();
+  }
+  /** A hole cannot be broken. */
   damageStructure(s: Structure, amount: number): void {
+    if (s.def.dug) return;
     const dealt = Math.min(amount, Math.max(0, s.hp));
     s.hp -= amount;
     this.events.emit('structureHit', { structure: s, amount: dealt });
@@ -158,8 +179,14 @@ export class World {
 
   give(id: string, qty: number, at: Point): void {
     if (qty <= 0) return;
-    this.player.bag.add(id, qty);
+    this.player.bag.add(id, qty - this.towing.stow(id, qty));
     this.events.emit('gain', { id, qty, x: at.x, y: at.y });
+  }
+
+  /** What the player can use at once: the bag and the cart in tow. */
+  get atHand(): Stock {
+    const { load } = this.towing;
+    return new Stock(load ? [this.player.bag, load] : [this.player.bag]);
   }
 
   private outside(x: number, y: number): boolean { return x < 1 || y < 1 || x >= WORLD.size - 1 || y >= WORLD.size - 1; }
@@ -171,7 +198,12 @@ export class World {
     const isDoor = this.body.get(x, y)?.def.behaviors?.some((b) => b.kind === 'door') === true;
     return !isDoor && this.blocksZombie(x, y);
   }
-  slowsPlayer(x: number, y: number): boolean { return this.body.get(x, y)?.defId === 'barbedwire'; }
+  slowsPlayer(x: number, y: number): boolean { return this.body.get(x, y)?.defId === 'barbedwire' || this.pitAt(x, y) !== null; }
+  /** The trench you would end up in on this tile: with a floor on top, you walk over it. */
+  pitAt(x: number, y: number): PitBehavior | null {
+    const s = this.body.get(x, y);
+    return s?.def.dug && !this.floor.get(x, y) ? s.find(PitBehavior) ?? null : null;
+  }
   stopsShots(x: number, y: number): boolean {
     const s = this.body.get(x, y);
     return this.outside(x, y) || this.nodeGrid.get(x, y)?.def.solid === true || (s?.solid === true && !s.def.low);

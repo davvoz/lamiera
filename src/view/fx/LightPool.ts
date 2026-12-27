@@ -1,9 +1,22 @@
 import * as THREE from 'three';
 import { LightBehavior } from '../../domain/behaviors/utility';
+import { dist } from '../../domain/core/math';
 import type { Structure } from '../../domain/model/Structure';
 import type { World } from '../../domain/World';
 
 const COUNT = 9;
+/** Tiles between two lamps of the same burning trench. */
+const SPACING = 3;
+
+/** A burning trench lights up as a whole: one lamp every few tiles is enough, and leaves some for the rest. */
+function spaced<T extends { s: Structure }>(lit: readonly T[]): T[] {
+  const chosen: T[] = [];
+  for (const entry of lit) {
+    if (chosen.length === COUNT) break;
+    if (!entry.s.def.dug || !chosen.some(({ s }) => s.def.dug && dist(s, entry.s) < SPACING)) chosen.push(entry);
+  }
+  return chosen;
+}
 
 /** A few real lights, assigned to the nearest lit lamps; plus the torch and the muzzle flashes. */
 export class LightPool {
@@ -29,8 +42,9 @@ export class LightPool {
     const lit = visible.map((s) => ({ s, light: s.active ? s.find(LightBehavior) : undefined }))
       .filter((e): e is { s: Structure; light: LightBehavior } => e.light !== undefined)
       .sort((a, b) => Math.hypot(a.s.x - focus.x, a.s.y - focus.z) - Math.hypot(b.s.x - focus.x, b.s.y - focus.z));
+    const chosen = spaced(lit);
     this.lights.forEach((lamp, i) => {
-      const entry = lit[i];
+      const entry = chosen[i];
       if (!entry) { lamp.intensity = 0; return; }
       const { config } = entry.light;
       const flicker = config.flicker ? 0.82 + Math.sin(time * 11 + entry.s.id) * 0.1 + Math.sin(time * 23.7 + entry.s.id * 3) * 0.08 : 1;

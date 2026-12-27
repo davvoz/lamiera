@@ -1,10 +1,12 @@
-import { FISTS, ORDERS, PLAYER } from '../../config/balance';
+import { DIGGING, FISTS, ORDERS, PLAYER } from '../../config/balance';
+import type { ToolStat } from '../../config/types';
 import { clamp, dist, distToRect, type Point, type Rect, rectCenter } from '../core/math';
 import type { Gear } from '../model/Gear';
 import { ResourceNode } from '../model/ResourceNode';
 import type { Structure } from '../model/Structure';
 import type { Zombie } from '../model/Zombie';
 import type { World } from '../World';
+import type { HandlingProblem } from './Building';
 import { canShoot, findRoute, type Route, routeTo } from './route';
 
 export type Thing = ResourceNode | Structure;
@@ -47,6 +49,12 @@ export class Orders {
 
   attack(target: Zombie, run = false): void { this.begin({ kind: 'attack', target, run }); }
 
+  /** Goes on with the marked tiles, starting from the nearest. */
+  dig(run = false): void {
+    const site = this.world.digging.next();
+    if (site) this.harvest(site, run);
+  }
+
   cancel(): void {
     if (!this.current) return;
     this.current = null;
@@ -75,15 +83,27 @@ export class Orders {
     this.age = Infinity;
   }
 
-  /** You do not fell a tree with a firearm: it switches to the most suitable tool, or to bare hands. */
   private harvest(target: ResourceNode, run: boolean): void {
+    if (this.wield(target.def.tool)) this.begin({ kind: 'harvest', target, run });
+    else this.refuse('shovel');
+  }
+
+  /**
+   * You do not fell a tree with a firearm, nor dig with an axe: it switches to the most suitable tool, or to bare hands.
+   * False if nothing the player has will do.
+   */
+  private wield(tool: ToolStat): boolean {
     const { player } = this.world;
-    if (player.gear?.blueprint === 'ranged') {
-      const { tool } = target.def;
-      const [best] = player.gears.filter((gear) => gear.blueprint === 'melee').sort((a, b) => b.stats[tool] - a.stats[tool]);
-      player.equipped = best ? player.gears.indexOf(best) : -1;
-    }
-    this.begin({ kind: 'harvest', target, run });
+    if (player.gear?.blueprint !== 'ranged' && (player.gear?.stats ?? FISTS)[tool] > 0) return true;
+    const [best] = player.gears.filter((gear) => gear.blueprint === 'melee' && gear.stats[tool] > 0).sort((a, b) => b.stats[tool] - a.stats[tool]);
+    if (!best && FISTS[tool] === 0) return false;
+    player.equipped = best ? player.gears.indexOf(best) : -1;
+    return true;
+  }
+
+  private refuse(problem: HandlingProblem): void {
+    this.cancel();
+    this.world.events.emit('refused', { problem });
   }
 
   private doWalk(target: Point): void {
@@ -103,12 +123,23 @@ export class Orders {
 
   private doHarvest(target: ResourceNode): void {
     const { player } = this.world;
-    if (!this.exists(target)) this.cancel();
+    const digging = target.def.tool === 'dig';
+    if (!this.exists(target)) this.afterHarvest(digging);
+    else if (digging && player.vitals.energy < DIGGING.tired) this.refuse('tired');
+    // The tool may have broken, or been swapped for one that will not do.
+    else if ((player.gear?.stats ?? FISTS)[target.def.tool] <= 0 && !this.wield(target.def.tool)) this.refuse('shovel');
     else if (distToRect(player, target.rect) > ORDERS.harvestReach) this.goNear(target.rect, ORDERS.harvestFrom);
     else {
       player.intent.focus = target;
       this.strikeAt(edgeTowards(player, target.rect));
     }
+  }
+
+  /** A trench is dug to the end; for everything else one is enough. */
+  private afterHarvest(digging: boolean): void {
+    const run = this.current?.run;
+    this.cancel();
+    if (digging) this.dig(run);
   }
 
   private doAttack(target: Zombie): void {

@@ -1,6 +1,7 @@
 import { SAVE } from '../config/balance';
 import type { VitalId } from '../config/types';
 import { Gear, type SavedGear } from './model/Gear';
+import { Structure } from './model/Structure';
 import { Zombie } from './model/Zombie';
 import type { SavedMarker } from './systems/Cartography';
 import type { HordePlan } from './systems/hordePlan';
@@ -23,6 +24,8 @@ export interface SaveData {
   night?: NightState;
   /** Absent in games saved before the map. */
   markers?: SavedMarker[];
+  /** The cart in tow: hit points, state, position and direction. Absent if there is none, and in older games. */
+  cart?: { id: string; hp: number; state: unknown[]; x: number; y: number; heading: number };
   /** Absent in games saved before checkpoints. */
   checkpointDue?: boolean;
 }
@@ -47,9 +50,23 @@ export function serialize(world: World): SaveData {
     horde: { plan: structuredClone(horde.plan), active: horde.active },
     night: world.night.save(),
     markers: world.cartography.save(),
+    cart: saveCart(world),
     checkpointDue: world.checkpoint.due,
   };
 }
+
+function saveCart({ towing: { cart, at, heading } }: World): SaveData['cart'] {
+  return cart ? { id: cart.defId, hp: round(cart.hp), state: cart.behaviors.map((b) => b.save()), x: round(at.x), y: round(at.y), heading: round(heading) } : undefined;
+}
+
+function restoreCart(world: World, saved: NonNullable<SaveData['cart']>): void {
+  const cart = new Structure(world.nextId(), saved.id, Math.floor(saved.x), Math.floor(saved.y), 0);
+  cart.hp = saved.hp;
+  restoreState(cart, saved.state);
+  world.towing.follow(cart, saved, saved.heading);
+}
+
+const restoreState = (s: Structure, states: readonly unknown[]): void => s.behaviors.forEach((b, i) => { if (states[i] !== null && states[i] !== undefined) b.load(states[i]); });
 
 export function deserialize(data: SaveData): World {
   const world = new World(data.seed + Math.floor(data.hours * 1000));
@@ -60,9 +77,10 @@ export function deserialize(data: SaveData): World {
   data.structures.forEach(([id, x, y, rot, hp, on, wild, states, turned]) => {
     const s = world.addStructure(id, x, y, rot, wild === 1);
     s.settle(x, y, rot, turned === 1);
-    s.hp = hp;
+    // Rubble walls were once stronger.
+    s.hp = Math.min(hp, s.def.hp);
     s.on = on === 1;
-    s.behaviors.forEach((b, i) => { if (states[i] !== null && states[i] !== undefined) b.load(states[i]); });
+    restoreState(s, states);
   });
   data.nodes.forEach(([id, x, y, rot, hp, searched, given]) => {
     const node = world.addNode(id, x, y, rot);
@@ -76,6 +94,7 @@ export function deserialize(data: SaveData): World {
   world.horde.active = data.horde?.active === true || world.zombies.some((z) => z.horde);
   if (data.night) world.night.load(data.night);
   world.cartography.load(data.markers ?? []);
+  if (data.cart) restoreCart(world, data.cart);
   world.checkpoint.due = data.checkpointDue === true;
   [world.objectives.index, world.objectives.progress] = data.objective;
   return world;

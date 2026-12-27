@@ -42,6 +42,22 @@ export async function stage(page, scene) {
       game.view.world = world;
     }
     if (scene.at) [player.x, player.y] = scene.at;
+    // Earthworks around the player, on cleared ground: [structure, dx, dy, rot, saved state of its first behavior].
+    if (scene.earth) {
+      const [cx, cy] = [Math.floor(player.x), Math.floor(player.y)];
+      const near = (o) => Math.abs(o.x - cx) < 11 && Math.abs(o.y - cy) < 9;
+      [...world.nodes.values()].filter(near).forEach((n) => world.removeNode(n));
+      [...world.structures.values()].filter(near).forEach((s) => world.removeStructure(s, false));
+      for (const [id, dx, dy, rot = 0, state] of scene.earth) {
+        if (STRUCTURES[id]) { const s = world.addStructure(id, cx + dx, cy + dy, rot); if (state) s.behaviors[0].load(state); }
+        else world.addNode(id, cx + dx, cy + dy, 0);
+      }
+    }
+    if (scene.cart) {
+      const cart = world.addStructure('cart', Math.floor(player.x) - 1, Math.floor(player.y), 0);
+      cart.behaviors.find((b) => b.inventory)?.inventory.add('stone', scene.cart);
+      world.towing.hitch(cart);
+    }
     if (scene.gear) {
       player.gears.push(new Gear('melee', ['hammer', 'stick', 'none']), new Gear('melee', ['sawblade', 'pipegrip', 'tesla'], 40), new Gear('ranged', ['scattergun', 'padded', 'drum'], 9), new Gear('melee', ['spikes', 'bat', 'torch']));
       player.equipped = 2;

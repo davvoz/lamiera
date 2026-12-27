@@ -1,11 +1,17 @@
 import { ORDER_CLICK } from '../config/controls';
 import type { Point } from '../domain/core/math';
+import { PitBehavior } from '../domain/behaviors/pit';
+import { ResourceNode } from '../domain/model/ResourceNode';
+import type { Thing } from '../domain/systems/Orders';
 import type { World } from '../domain/World';
 import type { GameView } from '../view/GameView';
 import type { Input } from './Input';
 
 /** `free`: the mouse is over the world and the game responds. `building`: you can only walk, things are handled from their menu. */
 export interface PointerState { free: boolean; building: boolean }
+
+/** A trench is ground to walk on, unless it is full of gasoline: then the right click goes and lights it, even in the middle of a horde. */
+const isGround = (thing: Thing): boolean => !(thing instanceof ResourceNode) && thing.def.dug === true && !thing.find(PitBehavior)?.primed;
 
 /** Right click, as in strategy games: go there, attack that, use this. Two clicks: at a run. */
 export class PointerOrders {
@@ -37,7 +43,8 @@ export class PointerOrders {
     this.run = this.since < ORDER_CLICK.doubleSeconds && Math.hypot(x - this.last.x, y - this.last.y) < ORDER_CLICK.doublePixels;
     this.since = 0;
     this.last = { x, y };
-    this.leading = building || !this.send(world, { x, y }, this.run);
+    const thing = this.view.picker.foe(world, x, y) ? null : this.view.picker.thing(world, x, y);
+    this.leading = building || (thing !== null && isGround(thing)) || !this.send(world, { x, y }, this.run);
     if (this.leading) world.orders.walk(this.view.rig.toGround(x, y), this.run);
   }
 }

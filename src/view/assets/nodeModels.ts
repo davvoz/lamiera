@@ -112,8 +112,20 @@ const heap = (m: ModelBuilder, n: number, spread: number, size: number, tones: S
   }
 };
 
+/** Loosened soil between four stakes with a string around them. */
+const digSite = (m: ModelBuilder, tones: Surface[]): void => {
+  for (let i = 0; i < 13; i++) m.rock(m.rand(0.05, 0.1), [m.rand(-0.34, 0.34), 0.02, m.rand(-0.34, 0.34)], tones[i % tones.length], { sy: 0.55 });
+  for (const x of [-0.43, 0.43]) for (const z of [-0.43, 0.43]) m.cyl([0.02, 0.026, 0.27], [x, 0, z], P.plankPale, { seg: 6, rz: m.rand(-0.12, 0.12) });
+  for (const side of [-0.43, 0.43]) {
+    m.box([0.86, 0.014, 0.014], [0, 0.21, side], P.red, { bevel: 0.002 });
+    m.box([0.014, 0.014, 0.86], [side, 0.21, 0], P.red, { bevel: 0.002 });
+  }
+};
+
 /** Models with their number of variants: each node picks one from its own id. */
 export const NODE_MODELS: Readonly<Record<string, { variants: number; draw: (m: ModelBuilder, variant: number) => void }>> = {
+  digdirt: { variants: 2, draw: (m) => digSite(m, [P.earth, P.soil, P.concreteDark]) },
+  diggrass: { variants: 2, draw: (m) => digSite(m, [P.earth, P.soil, P.needle]) },
   tree: {
     variants: 4,
     draw: (m) => {

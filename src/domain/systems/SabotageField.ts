@@ -30,6 +30,8 @@ export class SabotageField {
   }
 
   private attracts(s: Structure): boolean {
+    // Flames in a trench are not a lamp to put out.
+    if (s.def.dug) return false;
     const generator = s.find(GeneratorBehavior);
     return generator ? generator.running : s.active && s.has(LightBehavior);
   }

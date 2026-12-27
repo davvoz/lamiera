@@ -35,6 +35,39 @@ export const ITEM_MODELS: Readonly<Record<string, Draw>> = {
     m.rock(0.2, [0.05, 0.44, 0.05], P.concreteDark);
     m.cyl([0.02, 0.02, 0.6], [0.2, 0.2, -0.1], P.rust, { rz: -0.6, seg: 5 });
   },
+  soil: (m) => {
+    m.cyl([0.12, 0.46, 0.34], [0, 0, 0], P.earth, { seg: 9, bend: 0.03 });
+    for (let i = 0; i < 9; i++) m.rock(m.rand(0.07, 0.12), [Math.cos(i * 0.7) * 0.34, 0.06 + (i % 3) * 0.07, Math.sin(i * 0.7) * 0.3], i % 2 ? P.soil : P.earth);
+    m.tube([[-0.1, 0.3, 0.05], [0.02, 0.4, 0.12], [0.14, 0.34, 0.2]], 0.012, P.bark);
+  },
+  sand: (m) => {
+    m.cyl([0.04, 0.48, 0.36], [0, 0, 0], P.sand, { seg: 14, bend: 0.012 });
+    m.cyl([0.03, 0.26, 0.2], [0.26, 0, 0.18], P.sand, { seg: 12, bend: 0.01 });
+  },
+  clay: (m) => {
+    m.box([0.5, 0.24, 0.36], [-0.05, 0, 0], P.clay, { bend: 0.035, bevel: 0.09, ry: 0.3 });
+    m.box([0.38, 0.22, 0.3], [0.02, 0.22, 0], P.clay, { bend: 0.035, bevel: 0.09, ry: -0.35 });
+    m.ball(0.12, [0.34, 0.1, 0.16], P.clay, { sy: 0.85 });
+  },
+  stone: (m) => {
+    m.rock(0.3, [-0.14, 0.18, 0], P.concreteDark);
+    m.rock(0.24, [0.24, 0.15, 0.12], P.concrete);
+    m.rock(0.2, [0.06, 0.4, 0.02], P.concrete);
+  },
+  ore: (m) => {
+    m.rock(0.32, [-0.08, 0.2, 0], P.concreteDark);
+    m.rock(0.2, [0.28, 0.13, 0.14], P.concreteDark);
+    for (const [x, y, z] of [[-0.22, 0.32, 0.16], [0.02, 0.3, 0.2], [-0.05, 0.42, 0], [0.32, 0.22, 0.2]] as const) m.rock(0.09, [x, y, z], P.copper, { sy: 1 });
+  },
+  brick: (m) => {
+    for (const [x, y, z, ry] of [[-0.17, 0, 0, 0.05], [0.17, 0, 0.02, -0.06], [-0.02, 0.17, 0, 1.5], [0.02, 0.17, 0.2, 1.62], [0.03, 0.34, 0.06, 0.4]] as const) m.box([0.3, 0.16, 0.5], [x, y, z], y > 0.1 && y < 0.3 ? P.terracottaDark : P.terracotta, { ry, bevel: 0.018 });
+  },
+  concrete: (m) => {
+    m.cyl([0.3, 0.24, 0.42], [0, 0, 0], P.dark, { seg: 14 });
+    m.cyl([0.27, 0.27, 0.04], [0, 0.4, 0], P.concrete, { seg: 14, bend: 0.01 });
+    m.ring(0.3, 0.018, [0, 0.42, 0], P.steel, { rx: HALF });
+    m.at([0.08, 0.42, 0], () => { m.shape([[-0.09, 0], [0.09, 0], [0, 0.26]], 0.015, [0, 0, 0], P.bright); m.cyl([0.022, 0.022, 0.2], [0, 0.22, 0], P.plank, { seg: 7 }); }, { rz: -0.5 });
+  },
   cloth: (m) => {
     m.box([0.72, 0.13, 0.52], [0, 0, 0], P.clothBlue, { bevel: 0.05, bend: 0.015 });
     m.box([0.7, 0.13, 0.5], [0.01, 0.13, 0], P.clothRed, { bevel: 0.05, bend: 0.015 });
@@ -320,6 +353,11 @@ export const PART_MODELS: Readonly<Record<string, Draw>> = {
       P.steel,
     );
     m.box([0.12, 0.1, 0.09], [0, -0.05, 0], P.rust);
+  },
+  shovel: (m) => {
+    m.shape([[-0.15, -0.02], [0.15, -0.02], [0.155, 0.2], [0.09, 0.32], [0, 0.37], [-0.09, 0.32], [-0.155, 0.2]], 0.02, [0, 0, 0], P.bright, { rx: 0.12, ry: -0.5 });
+    m.box([0.32, 0.025, 0.04], [0, -0.03, 0], P.steel, { ry: -0.5 });
+    m.cyl([0.03, 0.036, 0.22], [0, -0.16, 0], P.rust, { seg: 8 });
   },
   machete: (m) => {
     m.shape(

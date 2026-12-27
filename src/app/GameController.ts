@@ -222,6 +222,7 @@ export class GameController implements GameContext {
     const { targets, left } = result;
     this.say(fill(left > 0 ? text.message.mendedSome : text.message.mended, { n: targets.length, left }), left > 0 ? 'warn' : 'good');
   }
+  unhitch(): void { if (!this.world.towing.release()) this.say(text.problem.occupied, 'warn'); }
   get handsOn(): boolean {
     const { world } = this;
     // With a ranged weapon you also fight those who are far away.

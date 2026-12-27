@@ -61,6 +61,8 @@ export class Player {
   get tier(): (typeof MORALE.tiers)[number] { return MORALE.tiers.find((tier) => this.vitals.morale >= tier.min) ?? MORALE.tiers[3]; }
   get hasHammer(): boolean { return this.gears.some((gear) => gear.stats.build > 0); }
 
+  get hasShovel(): boolean { return this.gears.some((gear) => gear.stats.dig > 0); }
+
   change(id: VitalId, amount: number): void { this.vitals[id] = clamp(this.vitals[id] + amount, 0, VITALS.max); }
   apply(change: VitalChange): void { (Object.keys(change) as VitalId[]).forEach((id) => this.change(id, change[id] ?? 0)); }
   equip(index: number): void { this.equipped = this.equipped === index || index >= this.gears.length ? -1 : index; }

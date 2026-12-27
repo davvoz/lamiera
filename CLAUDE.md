@@ -43,6 +43,10 @@ L'utente parla italiano: rispondi in italiano. I commenti nel codice e il README
 - Tutorial aggiunto il 26 dicembre 2026 («in game come piace a CG»): vedi README. Le linee guida di CrazyGames lo vogliono dentro il gioco, saltabile, con più immagini che testo. `stage()` negli strumenti lo salta, salvo `tutorial: true`. Se si sposta o si rinomina un controllo usato dalla guida va aggiornato il suo `ui.mark`: lo scenario `tutorial` se ne accorge.
 - GitHub Pages: ogni push su `main` pubblica la versione normale (`.github/workflows/pages.yml`, vedi README).
 
+- Scavi, carretto e betoniera aggiunti il 26 dicembre 2026 («la terra scavata può essere riempita con il fuoco o con l'acqua»), vedi README. Regole in `systems/Digging.ts` (caselle segnate = nodi `digdirt`/`diggrass` che diventano `trench`), `behaviors/pit.ts` (acqua, benzina, fuoco), `systems/Towing.ts` (il carretto agganciato esce dalla griglia: `World.detach/attach`). `StructureDef.dug` distingue i fossati: non si girano né si spostano, si riempiono. Il campo `cart` del salvataggio è facoltativo. Grafica: `view/world/pits.ts` (sponde e profondità), `PitView.ts` (superficie), foro nel terreno in `GroundView.pierce`, modelli in `assets/earthModels.ts`.
+- `concretewall` ora è il «Muro di macerie», più debole (560 invece di 950); il muro migliore è `reinforced`, con la betoniera. L'id resta perché è nei salvataggi, e i muri già costruiti vengono portati al nuovo massimo.
+- **Difetto trovato e non corretto, decide l'utente**: macchie di sangue e ombre di contatto (`fx/Decals.ts`) non si sono mai viste, perché `instancedClone` in `InstanceBatch.ts` perde l'indice della geometria. Basta passare `plane.toNonIndexed()`, ma comparirebbe sangue a terra: tocca la questione del PEGI 12.
+
 ### Mai verificato
 - Gesti su un touchpad vero (provati solo simulati) e il pizzico su Safari.
 - Audio all'ascolto.
@@ -63,7 +67,8 @@ L'utente ha approvato i punti 1 e 2, ora fatti. Gli altri sono stati proposti in
 2. ~~Il mattino dopo~~: fatto.
 3. **Equilibrio su molti giorni** (l'utente ha detto di aspettare: non iniziarlo senza il suo via): simulare partite lunghe nel dominio e regolare fame, costi e orde. I valori dei nuovi zombie, delle orde e del bottino sono una prima stima.
 4. **Obiettivi lunghi**: oggi la lista finisce con l'idromassaggio. Traguardi da fortezza, come superare un'orda senza perdere un muro.
-5. Più avanti: **sopravvissuti** via radio e **luoghi da esplorare** (ospedale, caserma, supermercato).
+5. **Bot programmati al computer** (idea dell'utente del 26 dicembre 2026, ordine concordato): prima lo studio dei programmi e un bot raccoglitore; poi manutentore, guardia ed esploratore, uno alla volta; infine regole «quando… fai…» per bot e casa, e armi nuove (bombe, lanciafiamme, torretta pesante). Il primo passo, scavi e betoniera, è fatto.
+6. Più avanti: **sopravvissuti** via radio e **luoghi da esplorare** (ospedale, caserma, supermercato).
 
 ## Come verificare
 
@@ -72,7 +77,7 @@ Prima di dichiarare finito un lavoro:
 ```
 npm run check                                              # lint, test, build
 npm run dev                                                # in un altro terminale, serve ai due comandi sotto
-node tools/playtest.mjs giorno costruzione svago mouse ordini comandi portatile tutorial vigilia mattino mappa fabbrica cassa tutto partite lingua   # tastiera e mouse simulati, in parallelo
+node tools/playtest.mjs giorno costruzione svago mouse ordini comandi portatile tutorial vigilia mattino mappa fabbrica cassa tutto partite lingua scavo   # tastiera e mouse simulati, in parallelo
 node tools/audit.mjs                                       # testi e riquadri a ogni misura di finestra, in due lingue
 npm run build:crazygames; node tools/crazygames.mjs --real # la versione per CrazyGames
 node tools/playtest.mjs orda                               # da solo: misura i fotogrammi
@@ -89,6 +94,7 @@ node tools/figures.mjs shots hero walkers giants           # personaggi da vicin
 
 ## Trappole già incontrate
 
+- `InstanceBatch` ignora l'indice della geometria: i piani vanno passati con `toNonIndexed()`, altrimenti non si vedono e non c'è nessun errore.
 - Se tutti i test falliscono con `Cannot read properties of undefined (reading 'config')`, il terminale è aperto su `c:\` minuscolo: Vitest si carica due volte. Rientra con `cd C:\progetti\lamiera` (maiuscolo) da PowerShell e rilancia. Da Git Bash succede sempre.
 - In `ModelBuilder.at` le rotazioni sono in ordine `YXZ`: con l'ordine predefinito alberi ed erba crescono da un lato solo.
 - Il passo della simulazione varia per riempire esattamente il fotogramma: nelle regole usa sempre `dt`, mai "per fotogramma".

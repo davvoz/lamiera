@@ -21,6 +21,12 @@ export interface GameEvents {
   structureRemoved: { structure: Structure; destroyed: boolean };
   /** Moved or rotated, with everything it contains. */
   structureMoved: { structure: Structure };
+  /** The cart is taken in tow, or left on the ground again. */
+  hitched: { structure: Structure };
+  unhitched: { structure: Structure };
+  /** A trench catches fire, or is filled with something. */
+  ignited: { x: number; y: number };
+  poured: { x: number; y: number };
   structureHit: { structure: Structure; amount: number };
   repaired: { structure: Structure };
   /** Repair of the whole shelter at once. */

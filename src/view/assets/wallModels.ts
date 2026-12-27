@@ -31,15 +31,6 @@ export const WALL_MODELS: Readonly<Record<string, Draw>> = {
     m.box([0.52, 0.09, 0.05], [0.27, 1.5, 0.06], P.steel);
     m.box([0.3, 0.34, 0.03], [0.26, 1.05, 0.075], P.mustard, { rz: 0.14 });
   },
-  'concretewall.post': (m) => {
-    m.box([0.42, H + 0.06, 0.42], [0, 0, 0], P.concrete, { bevel: 0.04 });
-    m.box([0.46, 0.12, 0.46], [0, 0, 0], P.concreteDark, { bevel: 0.03 });
-  },
-  'concretewall.arm': (m) => {
-    m.box([0.54, H, 0.32], [0.27, 0, 0], P.concrete, { bevel: 0.03 });
-    m.box([0.54, 0.14, 0.4], [0.27, 0, 0], P.concreteDark, { bevel: 0.03 });
-    for (const x of [0.14, 0.4]) m.cyl([0.014, 0.014, 0.2], [x, H, m.rand(-0.06, 0.06)], P.rust, { seg: 5, rz: m.rand(-0.3, 0.3) });
-  },
   'tirewall.post': (m) => {
     for (let i = 0; i < 7; i++) m.ring(0.2, 0.115, [m.rand(-0.02, 0.02), 0.12 + i * 0.225, m.rand(-0.02, 0.02)], P.rubber, { rx: Math.PI / 2, seg: 12 });
     m.cyl([0.13, 0.13, 1.6], [0, 0, 0], P.soil, { seg: 8 });

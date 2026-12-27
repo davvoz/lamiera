@@ -1,5 +1,6 @@
 import type { BuildMode, Handling } from '../../app/BuildMode';
 import type { GameContext } from '../../app/GameContext';
+import { DIGGING } from '../../config/balance';
 import type { Structure } from '../../domain/model/Structure';
 import type { HandlingProblem } from '../../domain/systems/Building';
 import { text } from '../../i18n';
@@ -42,18 +43,19 @@ export class StructureMenu {
     ui.bar({ x: box.x + PAD, y: box.y + 52, w: WIDTH - PAD * 2, h: 10 }, chosen.hp / chosen.def.hp, C.green);
     if (layers) this.drawLayers(ui, build, chosen, box.x + PAD, box.y + 76);
     let y = box.y + 76 + layers;
-    entries.forEach((entry) => { this.drawEntry(ui, build, entry, { x: box.x + PAD, y, w: WIDTH - PAD * 2, h: ROW - 6 }); y += ROW; });
+    entries.forEach((entry) => { this.drawEntry(ui, build, entry, chosen.def.dug ? text.handling.refill : text.handling[entry.action], { x: box.x + PAD, y, w: WIDTH - PAD * 2, h: ROW - 6 }); y += ROW; });
     if (damaged) costRow(ui, world.building.repairCost(chosen), world.crafting.stock(), box.x + 158, y - ROW * 2 + 23, 28);
+    if (chosen.def.dug) costRow(ui, DIGGING.refill, world.crafting.stock(), box.x + 158, y - ROW + 23, 28);
     problems.forEach((reason) => { ui.text(reason, box.x + PAD, y + 12, { size: 18, weight: 600, color: C.red, max: WIDTH - PAD * 2 }); y += 26; });
     if (gainRows > 0) ui.text(text.ui.gains, box.x + PAD, y + 12, { size: 18, color: C.muted });
     for (let row = 0; row < gainRows; row++) gainRow(ui, Object.fromEntries(gains.slice(row * PER_ROW, (row + 1) * PER_ROW)), box.x + PAD, y + 42 + row * 34, 28);
     if (ui.button({ x: box.x + WIDTH - 52, y: box.y + 12, w: 34, h: 34 }, '×', { size: 24, color: C.plateLight })) build.cancel();
   }
 
-  /** The entries that make sense: a ruin can only be dismantled, an intact object is not repaired. */
+  /** The entries that make sense: a ruin can only be dismantled, a trench only filled in, an intact object is not repaired. */
   private entries({ build, world }: GameContext, chosen: Structure): Entry[] {
     return LOOKS.map(([action, glyph, color]) => ({ action, glyph, color, problem: build.problemOf(world.building, action, chosen) }))
-      .filter(({ action, problem }) => problem !== 'ruin' && (action !== 'repair' || chosen.hp < chosen.def.hp));
+      .filter(({ action, problem }) => problem !== 'ruin' && problem !== 'dug' && (action !== 'repair' || chosen.hp < chosen.def.hp));
   }
 
   private place(ui: Ui, game: GameContext, floor: number, h: number): Box {
@@ -69,11 +71,11 @@ export class StructureMenu {
     if (next && next !== chosen) build.focus(next);
   }
 
-  private drawEntry(ui: Ui, build: BuildMode, { action, glyph, color, problem }: Entry, row: Box): void {
+  private drawEntry(ui: Ui, build: BuildMode, { action, glyph, color, problem }: Entry, label: string, row: Box): void {
     const enabled = problem === null;
     if (ui.cell(row, { enabled }) && enabled) build.act(action);
     ui.glyph(glyph, row.x + 28, row.y + row.h / 2, 28, color, enabled ? 1 : 0.4);
-    ui.text(text.handling[action], row.x + 56, row.y + row.h / 2 + 1, { size: 21, weight: 600, alpha: enabled ? 1 : 0.45 });
+    ui.text(label, row.x + 56, row.y + row.h / 2 + 1, { size: 21, weight: 600, alpha: enabled ? 1 : 0.45 });
   }
 }
 

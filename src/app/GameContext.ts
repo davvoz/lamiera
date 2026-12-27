@@ -39,6 +39,8 @@ export interface GameContext {
   toggleMap(): void;
   /** Repairs everything the materials allow, and reports how it went. */
   mendAll(): void;
+  /** Leaves the cart in tow where it is. */
+  unhitch(): void;
   /** Can the entries of the nearby object be clicked? With the dead close by, a click is for striking. */
   readonly handsOn: boolean;
   /** Performs the first or second action of the nearby object. */

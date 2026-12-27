@@ -58,12 +58,21 @@ export const ORDERS = {
 } as const;
 
 export const FISTS: GearStats = {
-  damage: 7, speed: 2, reach: 1.25, knockback: 1.4, durability: 0, chop: 4.5, smash: 4.5, salvage: 4.5, build: 0,
+  damage: 7, speed: 2, reach: 1.25, knockback: 1.4, durability: 0, chop: 4.5, smash: 4.5, salvage: 4.5, dig: 0, build: 0,
   burn: 0, shock: 0, noise: 3, pellets: 0, spread: 0, velocity: 0,
 };
 export const MELEE_ARC = 1.15;
 
 export const BUILDING = { refund: 0.6, damagedRefund: 0.35, repairShare: 0.35, repairStep: 0.34, roofSupport: 5, roofHeight: 2.08, salvageSeconds: 2 } as const;
+/** `sites`: the node that marks a tile to dig, by terrain; where there is none the ground is too hard. `energy` per strike, and below `tired` you stop. */
+export const DIGGING = { sites: { dirt: 'digdirt', grass: 'diggrass' } as Readonly<Record<string, string>>, refill: { soil: 3 }, energy: 0.25, tired: 4 } as const;
+/**
+ * What trenches hold, in full tiles. `jug`, `can`: how much a unit of water or gasoline fills. `jugs`: the most water poured with one click;
+ * `tilesPerCan`: one can per click for every so many joined tiles. `rain` and `dry` per second, `flow`: how fast the level evens out.
+ */
+export const TRENCH = { jug: 2, can: 4, jugs: 10, tilesPerCan: 8, rain: 0.012, dry: 0.0008, flow: 2, rainBurn: 1.6 } as const;
+/** Cart in tow, in tiles: how far behind it stays, how close it can be pushed, beyond what distance it is dragged free. `pace`: speed of the player, empty and full. */
+export const TOW = { behind: 1.3, near: 1, radius: 0.3, snap: 2.6, reach: 2, pace: [0.88, 0.62] } as const;
 export const POWER = { link: 8.5, attach: 7, tick: 0.25 } as const;
 export const NOISE = { decay: 14, max: 40 } as const;
 export const SCAVENGE = { perDawn: 16, safeRadius: 9, spoilsReach: 2 } as const;

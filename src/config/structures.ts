@@ -13,7 +13,12 @@ export const STRUCTURES: Readonly<Record<string, StructureDef>> = {
   // ── Building ──────────────────────────────────────────────
   woodwall: { ...wall, hp: 170, cost: { wood: 4 } },
   scrapwall: { ...wall, hp: 420, cost: { sheet: 2, nails: 4 } },
-  concretewall: { ...wall, hp: 950, cost: { rubble: 10, scrap: 2 } },
+  earthwall: { ...wall, hp: 260, cost: { soil: 5 } },
+  sandbags: { ...wall, hp: 380, cost: { sand: 3, cloth: 1 }, seals: false, low: true },
+  newbrick: { ...wall, hp: 640, cost: { brick: 4 }, beauty: 0.5 },
+  // Rubble and mortar. The id stays, because it is in the saves.
+  concretewall: { ...wall, hp: 560, cost: { rubble: 8, scrap: 1 } },
+  reinforced: { ...wall, hp: 1500, cost: { concrete: 4, scrap: 3 } },
   tirewall: { ...wall, hp: 330, cost: { plastic: 6, rubble: 2 } },
   carwall: { ...wall, hp: 640, cost: { scrap: 16, rope: 1 } },
   glasswall: { ...wall, hp: 120, cost: { glass: 3, scrap: 2 }, beauty: 2 },
@@ -29,6 +34,7 @@ export const STRUCTURES: Readonly<Record<string, StructureDef>> = {
   woodroof: { ...roof, cost: { wood: 2 } },
 
   // ── Defense ───────────────────────────────────────────────
+  trench: { cat: 'defense', layer: 'body', size: one, hp: 100, cost: {}, solid: false, low: true, drag: true, dug: true, behaviors: [{ kind: 'pit', slow: 0.4, soaked: 0.25, fire: { damage: 11, player: 7, interval: 0.5, seconds: 30, spread: 0.12 } }, light(0xff7a24, 22, 8, 0.3, true)] },
   spikes: { cat: 'defense', layer: 'body', size: one, hp: 140, cost: { wood: 4 }, solid: false, drag: true, low: true, behaviors: [{ kind: 'trap', damage: 11, interval: 0.7, slow: 0.45, wear: 5 }] },
   barbedwire: { cat: 'defense', layer: 'body', size: one, hp: 170, cost: { scrap: 4 }, solid: false, drag: true, low: true, behaviors: [{ kind: 'trap', damage: 4, interval: 0.6, slow: 0.25, wear: 2 }] },
   mine: { cat: 'defense', layer: 'body', size: one, hp: 20, cost: { chem: 3, scrap: 2, circuit: 1 }, solid: false, low: true, behaviors: [{ kind: 'trap', damage: 190, interval: 1, slow: 1, wear: 999, blast: 2.8 }] },
@@ -58,11 +64,15 @@ export const STRUCTURES: Readonly<Record<string, StructureDef>> = {
   crate: { cat: 'living', layer: 'body', size: one, hp: 120, cost: { wood: 8, nails: 6 }, solid: true, low: true, behaviors: [{ kind: 'storage', capacity: 220, gears: 6 }] },
   locker: { cat: 'living', layer: 'body', size: one, hp: 320, cost: { sheet: 4 }, solid: true, behaviors: [{ kind: 'storage', capacity: 500, gears: 6 }] },
 
+  cart: { cat: 'living', layer: 'body', size: one, hp: 200, cost: { wood: 12, scrap: 6, nails: 8 }, solid: true, low: true, behaviors: [{ kind: 'tow' }, { kind: 'storage', capacity: 300, gears: 2 }] },
+
   // ── Work ──────────────────────────────────────────────────
   workbench: { cat: 'work', layer: 'body', size: two, hp: 160, cost: { wood: 10, scrap: 6, nails: 10 }, solid: true, low: true, behaviors: [{ kind: 'station', id: 'workbench' }] },
   forge: { cat: 'work', layer: 'body', size: two, hp: 380, cost: { rubble: 16, sheet: 2, pipe: 1 }, solid: true, low: true, behaviors: [{ kind: 'station', id: 'forge' }, light(0xff6a22, 12, 6, 0.7, true)] },
   ebench: { cat: 'work', layer: 'body', size: two, hp: 150, cost: { wood: 8, sheet: 1, electronics: 6, glass: 1 }, solid: true, low: true, behaviors: [{ kind: 'station', id: 'ebench' }] },
   chembench: { cat: 'work', layer: 'body', size: two, hp: 150, cost: { wood: 8, glass: 5, pipe: 1, chem: 2 }, solid: true, low: true, behaviors: [{ kind: 'station', id: 'chem' }] },
+
+  mixer: { cat: 'work', layer: 'body', size: one, hp: 240, cost: { sheet: 3, gear: 2, pipe: 1, scrap: 6 }, solid: true, low: true, watts: 30, behaviors: [{ kind: 'station', id: 'mixer' }] },
 
   // ── Leisure ───────────────────────────────────────────────
   radio: { cat: 'leisure', layer: 'body', size: one, hp: 60, cost: { electronics: 3, scrap: 3, wood: 2 }, solid: true, low: true, watts: 5, beauty: 1, behaviors: [{ kind: 'aura', radius: 7, morale: 0.2, cap: 80, noise: 7 }, { kind: 'receiver', radius: 7 }] },

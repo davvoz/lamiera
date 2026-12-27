@@ -1,5 +1,5 @@
-import { FISTS, MELEE_ARC } from '../../config/balance';
-import type { Blast } from '../../config/types';
+import { DIGGING, FISTS, MELEE_ARC } from '../../config/balance';
+import type { Blast, GearStats } from '../../config/types';
 import { HUMAN_LOOT, ZOMBIE_AI } from '../../config/zombies';
 import { angleDelta, dist, distToRect, type Point, type Rect, rectCenter } from '../core/math';
 import type { Gear } from '../model/Gear';
@@ -13,7 +13,7 @@ export interface Hit { damage: number; angle: number; knockback: number; burn: n
 export interface Shot { x: number; y: number; angle: number; damage: number; velocity: number; spread: number; knockback: number; burn: number; shock: number; high?: boolean; by?: string }
 export interface Projectile extends Hit { x: number; y: number; vx: number; vy: number; life: number; high: boolean }
 
-const TOOL_SURFACE: Record<string, ImpactKind> = { chop: 'wood', smash: 'stone', salvage: 'metal' };
+const TOOL_SURFACE: Record<string, ImpactKind> = { chop: 'wood', smash: 'stone', salvage: 'metal', dig: 'ground' };
 const HIT_AT = 0.38;
 
 export class Combat {
@@ -59,16 +59,17 @@ export class Combat {
       this.wearDown(world);
       return;
     }
-    const node = this.nodeInFront(world, stats.reach);
+    const node = this.nodeInFront(world, stats);
     if (node) this.hitNode(world, node, stats[node.def.tool]);
   }
 
-  private nodeInFront(world: World, reach: number): ResourceNode | null {
+  private nodeInFront(world: World, stats: GearStats): ResourceNode | null {
+    const { reach } = stats;
     const { player } = world;
     const front = { x: player.x + Math.cos(player.facing) * 0.7, y: player.y + Math.sin(player.facing) * 0.7 };
     const facing = (rect: Rect): boolean => distToRect(front, rect) < reach * 0.6 && distToRect(player, rect) < reach + 0.3
       && (distToRect(front, rect) < 0.25 || Math.abs(angleDelta(player.facing, Math.atan2(rectCenter(rect).y - player.y, rectCenter(rect).x - player.x))) < 1.3);
-    const struck = world.nodesNear(player, 4).filter((n) => !n.def.pick && facing(n.rect)).sort((a, b) => distToRect(front, a.rect) - distToRect(front, b.rect));
+    const struck = world.nodesNear(player, 4).filter((n) => !n.def.pick && stats[n.def.tool] > 0 && facing(n.rect)).sort((a, b) => distToRect(front, a.rect) - distToRect(front, b.rect));
     return struck.find((n) => n === player.intent.focus) ?? struck[0] ?? null;
   }
 
@@ -78,8 +79,11 @@ export class Combat {
     node.harvest(power).forEach(([item, qty]) => world.give(item, qty, at));
     world.events.emit('nodeHit', { node, x: at.x, y: at.y, tool: node.def.tool });
     world.events.emit('impact', { x: at.x, y: at.y, angle: player.facing, kind: TOOL_SURFACE[node.def.tool] });
+    if (node.def.tool === 'dig') player.change('energy', -DIGGING.energy);
     this.wearDown(world);
-    if (node.hp <= 0) world.removeNode(node);
+    if (node.hp > 0) return;
+    world.removeNode(node);
+    world.digging.open(node);
   }
 
   private wearDown(world: World): void {

@@ -20,6 +20,8 @@ const IMPACTS: Record<ImpactKind, { chips: Spray; light?: Spray }> = {
   ground: { chips: { count: 5, color: 0x6b5138, size: 0.12, life: 0.5, speed: 1, up: 1, gravity: 5 } },
 };
 
+/** Flames started at every beat by all the burning trenches in sight, however many tiles they are. */
+const TRENCH_FLAMES = 20;
 /** Beyond this distance the sparks of a general repair would not be seen. */
 const WELD_SIGHT = 18;
 /** Height of the barrel when the survivor shoulders a weapon. */
@@ -36,6 +38,8 @@ export class Effects {
   private readonly scale = new THREE.Vector3(1, 1, 1);
   private world!: World;
   private clock = 0;
+  /** Chance that a burning tile starts a flame at this beat. */
+  private blaze = 1;
 
   constructor(scene: THREE.Scene, models: ModelLibrary, private readonly camera: CameraRig, private readonly decals: Decals, private readonly lamps: LightPool) {
     this.light = new Particles(scene, 1400, true);
@@ -47,7 +51,12 @@ export class Effects {
     this.world = world;
     this.decals.clear();
     const { events } = world;
-    events.on('impact', ({ x, y, kind, angle }) => this.impact(x, 0.8, y, kind, angle));
+    events.on('impact', ({ x, y, kind, angle }) => this.impact(x, kind === 'ground' ? 0.12 : 0.8, y, kind, angle));
+    events.on('ignited', ({ x, y }) => {
+      this.lamps.burst(x, 1, y, 60, 0xff8a2a);
+      this.light.emit(x, 0, y, { count: 26, color: 0xff7a24, size: 0.5, life: 0.5, speed: 2.4, up: 2.6, spread: 0.7 });
+    });
+    events.on('poured', ({ x, y }) => this.matter.emit(x, 0.1, y, { count: 18, color: 0x4a5a58, size: 0.09, life: 0.6, speed: 1.6, up: 2.2, gravity: 9, spread: 0.5, alpha: 0.7 }));
     events.on('zombieHit', ({ zombie, angle }) => {
       this.impact(zombie.x, 1.05 * zombie.def.scale, zombie.y, zombie.def.armor ? 'metal' : 'flesh', angle);
       if (Math.random() < 0.5) this.decals.stain(zombie.x + Math.cos(angle) * 0.6, zombie.y + Math.sin(angle) * 0.6, 0.5 + Math.random() * 0.5);
@@ -116,7 +125,7 @@ export class Effects {
   update(visible: readonly Structure[], scale: number, dt: number): void {
     this.clock += dt;
     const beat = this.clock > 0.045;
-    if (beat) { this.clock = 0; visible.forEach((s) => this.smoulder(s)); this.ambient(); }
+    if (beat) { this.clock = 0; this.blaze = Math.min(1, TRENCH_FLAMES / Math.max(1, visible.filter((s) => s.def.dug && s.active).length)); visible.forEach((s) => this.smoulder(s)); this.ambient(); }
     this.world.zombies.forEach((z) => { if (z.burn > 0 && beat) this.flame(z.x, 0.9, z.y, 2, 0.32); });
     this.drawShots();
     this.light.update(dt, scale);
@@ -134,6 +143,7 @@ export class Effects {
   private readonly vents: Readonly<Record<string, (s: Structure) => void>> = {
     campfire: (s) => this.bonfire(s, 0.2),
     firebarrel: (s) => this.bonfire(s, 0.85),
+    trench: (s) => { if (Math.random() < this.blaze) this.trenchFire(s); },
     stove: (s) => { if (Math.random() < 0.28) this.smoke(s.x + 0.18, 2.35, s.y - 0.18, 0x35302c, 0.2); },
     generator: (s) => { if (s.find(GeneratorBehavior)?.running && Math.random() < 0.45) this.smoke(s.x - 0.6, 1.1, s.y - 0.2, 0x24211f, 0.3); },
     forge: (s) => this.sparks(s, 0.9, 0xff7a24),
@@ -144,6 +154,12 @@ export class Effects {
     this.flame(s.x, height, s.y, 2, 0.36);
     this.sparks(s, height + 0.3, 0xff9a3c);
     if (Math.random() < 0.28) this.smoke(s.x, height + 0.9, s.y, 0x35302c, 0.2);
+  }
+
+  private trenchFire({ x, y }: Structure): void {
+    const [fx, fy] = [x + Math.random() - 0.5, y + Math.random() - 0.5];
+    this.flame(fx, -0.2, fy, 2, 0.5);
+    if (Math.random() < 0.12) this.smoke(fx, 1, fy, 0x2a2522, 0.26);
   }
 
   private sparks(s: Structure, height: number, color: number): void {

@@ -4,6 +4,7 @@ import type { ResourceNode } from '../../domain/model/ResourceNode';
 import type { Structure } from '../../domain/model/Structure';
 import type { World } from '../../domain/World';
 import { InstanceBatch } from '../core/InstanceBatch';
+import { depthAt, isDug } from '../world/pits';
 
 function canvasTexture(draw: (ctx: CanvasRenderingContext2D, size: number) => void): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
@@ -65,13 +66,19 @@ export class Decals {
 
   update(world: World, structures: readonly Structure[], nodes: readonly ResourceNode[]): void {
     this.contact.begin();
-    structures.forEach((s) => { if (s.def.layer === 'body') this.contact.push(this.place(s.x, s.y, 0.068, s.rect.w * 1.55, s.rect.h * 1.55, 0)); });
-    nodes.forEach((n) => { if (!n.def.pick) this.contact.push(this.place(n.x, n.y, 0.012, n.rect.w * 1.35 + 0.2, n.rect.h * 1.35 + 0.2, 0)); });
-    [world.player, ...world.zombies].forEach((c) => this.contact.push(this.place(c.x, c.y, 0.07, 1, 1, 0)));
+    structures.forEach((s) => { if (s.def.layer === 'body' && !s.def.dug) this.contact.push(this.place(s.x, s.y, 0.068, s.rect.w * 1.55, s.rect.h * 1.55, 0)); });
+    nodes.forEach((n) => { if (!n.def.pick && !n.def.becomes) this.contact.push(this.place(n.x, n.y, 0.012, n.rect.w * 1.35 + 0.2, n.rect.h * 1.35 + 0.2, 0)); });
+    [world.player, ...world.zombies].forEach((c) => this.contact.push(this.place(c.x, c.y, 0.07 - depthAt(world, c.x, c.y), 1, 1, 0)));
     this.contact.end();
     this.blood.begin();
-    this.stains.forEach((matrix) => this.blood.push(matrix));
+    this.stains.forEach((matrix) => { if (this.grounded(world, matrix)) this.blood.push(matrix); });
     this.blood.end();
+  }
+
+  /** Over a trench a stain would hang in midair. */
+  private grounded(world: World, { elements }: THREE.Matrix4): boolean {
+    const [x, y, reach] = [elements[12], elements[14], Math.hypot(elements[0], elements[2]) * 0.35];
+    return ![[0, 0], [reach, 0], [-reach, 0], [0, reach], [0, -reach]].some(([dx, dy]) => isDug(world, Math.floor(x + dx), Math.floor(y + dy)));
   }
 }
 const UP = new THREE.Vector3(0, 1, 0);

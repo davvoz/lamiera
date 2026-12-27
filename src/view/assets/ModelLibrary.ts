@@ -1,13 +1,14 @@
 import type * as THREE from 'three';
 import type { Gear } from '../../domain/model/Gear';
 import { ModelBuilder } from '../core/ModelBuilder';
+import { EARTH_MODELS } from './earthModels';
 import { handleLength, ITEM_MODELS, PART_MODELS, RANGED_MODELS } from './itemModels';
 import { DETAIL_MODELS, NODE_MODELS } from './nodeModels';
 import { DECOR_MODELS, DEFENSE_MODELS, FLOOR_MODELS, LEISURE_MODELS, LIVING_MODELS, POWER_MODELS, ROOF_MODELS, WORK_MODELS } from './structureModels';
 import { type Draw, PANEL_MODELS, WALL_MODELS } from './wallModels';
 
 const STRUCTURES: Readonly<Record<string, Draw>> = {
-  ...WALL_MODELS, ...PANEL_MODELS, ...FLOOR_MODELS, ...ROOF_MODELS, ...DEFENSE_MODELS, ...POWER_MODELS, ...LIVING_MODELS, ...WORK_MODELS, ...LEISURE_MODELS, ...DECOR_MODELS,
+  ...WALL_MODELS, ...EARTH_MODELS, ...PANEL_MODELS, ...FLOOR_MODELS, ...ROOF_MODELS, ...DEFENSE_MODELS, ...POWER_MODELS, ...LIVING_MODELS, ...WORK_MODELS, ...LEISURE_MODELS, ...DECOR_MODELS,
 };
 
 type Loader = (m: ModelBuilder, name: string, variant: number) => void;

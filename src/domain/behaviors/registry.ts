@@ -4,7 +4,8 @@ import type { Behavior } from './Behavior';
 import { TrapBehavior, TurretBehavior } from './defense';
 import { BatteryBehavior, BurnerBehavior, GeneratorBehavior, PoleBehavior } from './energy';
 import { PlanterBehavior, ProducerBehavior } from './farming';
-import { ActivityBehavior, AuraBehavior, BedBehavior, DoorBehavior, LightBehavior, LureBehavior, ReceiverBehavior, StationBehavior, StorageBehavior } from './utility';
+import { PitBehavior } from './pit';
+import { ActivityBehavior, AuraBehavior, BedBehavior, DoorBehavior, LightBehavior, LureBehavior, ReceiverBehavior, StationBehavior, StorageBehavior, TowBehavior } from './utility';
 
 type Factories = { [K in BehaviorConfig['kind']]: new (owner: Structure, config: Extract<BehaviorConfig, { kind: K }>) => Behavior };
 
@@ -12,7 +13,7 @@ type Factories = { [K in BehaviorConfig['kind']]: new (owner: Structure, config:
 const FACTORIES: Factories = {
   storage: StorageBehavior, station: StationBehavior, door: DoorBehavior, light: LightBehavior, aura: AuraBehavior, lure: LureBehavior, receiver: ReceiverBehavior,
   activity: ActivityBehavior, bed: BedBehavior, burner: BurnerBehavior, generator: GeneratorBehavior, battery: BatteryBehavior, pole: PoleBehavior,
-  producer: ProducerBehavior, planter: PlanterBehavior, trap: TrapBehavior, turret: TurretBehavior,
+  producer: ProducerBehavior, planter: PlanterBehavior, trap: TrapBehavior, turret: TurretBehavior, pit: PitBehavior, tow: TowBehavior,
 };
 
 export function createBehavior(owner: Structure, config: BehaviorConfig): Behavior {

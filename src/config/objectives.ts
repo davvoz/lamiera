@@ -20,4 +20,8 @@ export const OBJECTIVES: readonly ObjectiveDef[] = [
   { id: 'computer', on: 'placed', match: 'computer', count: 1 },
   { id: 'turret', on: 'placed', match: 'turret', count: 1 },
   { id: 'jacuzzi', on: 'placed', match: 'hottub', count: 1, milestone: true },
+  // Saves hold a position in this list: new goals go at the end.
+  { id: 'trench', on: 'placed', match: 'trench', count: 8 },
+  { id: 'cart', on: 'placed', match: 'cart', count: 1 },
+  { id: 'bunker', on: 'placed', match: 'reinforced', count: 8, milestone: true },
 ];

@@ -30,6 +30,12 @@ const TURN = { w: 40, gap: 6 } as const;
 const TURNS: readonly { side: number; key: string; glyph: Glyph }[] = [{ side: -1, key: 'Z', glyph: 'rotateBack' }, { side: 1, key: 'X', glyph: 'rotate' }];
 const QUICK: readonly { vital: VitalId; key: string }[] = [{ vital: 'hunger', key: '7' }, { vital: 'thirst', key: '8' }, { vital: 'health', key: '9' }];
 
+/** Where the entries hang: right above a trench, over the top of everything else. */
+function promptHeight(target: ResourceNode | Structure): number {
+  if (target instanceof ResourceNode) return 1.3;
+  return target.def.dug ? 0.35 : 1.5;
+}
+
 /** Best item to consume for a need, without waste. */
 export function bestFor(vital: VitalId, count: (id: string) => number, missing: number): string | null {
   const useful = Object.keys(ITEMS).filter((id) => count(id) > 0 && (ITEMS[id].use?.[vital] ?? 0) > 5);
@@ -86,6 +92,7 @@ export class Hud {
       this.minimap.draw(ui, game, under + 16);
       this.drawVitals(ui, game, dt);
       this.drawHotbar(ui, game);
+      this.drawCart(ui, game);
       this.drawMenu(ui, game);
     }
     this.drawNotices(ui, dt, 128 + below);
@@ -132,6 +139,21 @@ export class Hud {
     const caption = gear ? gearName(gear) : text.ui.fists;
     const ammo = gear?.ammo ? `  ·  ${itemName(gear.ammo)} ${player.bag.count(gear.ammo)}` : '';
     ui.text(caption + ammo, left + 2, y - 17, { size: 19, weight: 600, shadow: true });
+  }
+
+  /** The cart in tow: how full it is, and a click to leave it there. */
+  private drawCart(ui: Ui, game: GameContext): void {
+    const { load } = game.world.towing;
+    if (!load) return;
+    const { left, size } = hotbar(ui);
+    const box = { x: left, y: ui.h - size - 116, w: 360, h: 58 };
+    ui.plate(box);
+    ui.icon('s:cart', box.x + 36, box.y + 28, 48);
+    ui.text(fill(text.ui.weight, { a: Math.round(load.weight), b: load.capacity }), box.x + 68, box.y + 21, { size: 18, weight: 600, max: 128 });
+    ui.bar({ x: box.x + 68, y: box.y + 36, w: 128, h: 9 }, load.weight / load.capacity, C.amber);
+    const leave = { x: box.x + 212, y: box.y + 10, w: 132, h: 38 };
+    ui.mark('unhitch', leave);
+    if (ui.button(leave, text.ui.unhitch, { size: 19, color: C.plateLight })) game.unhitch();
   }
 
   private drawGearSlot(ui: Ui, game: GameContext, box: Box, index: number): void {
@@ -271,7 +293,7 @@ export class Hud {
     if (!current || game.build.active || game.lesson?.teach === 'gather') return;
     const { target, prompts } = current;
     const isNode = target instanceof ResourceNode;
-    const at = game.locate(target.x, isNode ? 1.3 : 1.5, target.y);
+    const at = game.locate(target.x, promptHeight(target), target.y);
     const name = isNode ? text.node[target.defId] : text.structure[target.defId][0];
     const status = isNode ? null : statusLine(target, game.world.power);
     const lines = prompts.slice(0, 2);
