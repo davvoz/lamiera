@@ -104,6 +104,7 @@ export class StorageScreen implements Screen {
       player.bag.entries().filter(([id]) => ['raw', 'part'].includes(ITEMS[id].cat)).forEach(([id]) => player.bag.moveTo(crate, id, Infinity));
     }
     ui.text(text.ui.move, area.x, area.y + area.h + 4, { size: 18, color: C.muted });
+    ui.text(fill(text.ui.storeHint, { n: PLAYER.storageRange }), area.x, area.y + area.h - 24, { size: 18, color: C.amber, max: half });
   }
 
   /** Carried tools on the left, stowed ones on the right: a click moves them across. */

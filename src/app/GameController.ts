@@ -8,6 +8,8 @@ import { SoundDirector } from '../audio/SoundDirector';
 import type { Prompt } from '../domain/behaviors/Behavior';
 import { distToRect, type Point } from '../domain/core/math';
 import { deserialize, serialize } from '../domain/save';
+import type { Loot } from '../domain/missions/draw';
+import type { MissionBoard } from '../domain/missions/MissionBoard';
 import type { Interaction } from '../domain/systems/Interaction';
 import type { ResourceNode } from '../domain/model/ResourceNode';
 import type { Structure } from '../domain/model/Structure';
@@ -40,12 +42,14 @@ import type { Progress, Tutorial } from './Tutorial';
 import { ViewTurn } from './ViewTurn';
 
 const STEP = 1 / 60;
+/** While choosing a place or looking into a structure, the ground out of its reach is darker. */
+const OUTSIDE_SHADE = 0.5;
 const MAX_STEPS = 60;
 const HANDLING_KEYS = ['relocate', 'rotate', 'dismantle'] as const satisfies readonly Handling[];
 const TONES = { info: C.cream, good: C.green, warn: C.amber, bad: C.red } as const;
 
 /** What the game needs from outside: where it runs, what it keeps. */
-export interface Services { readonly platform: Platform; readonly saves: SaveRepository; readonly language: LanguageChoice; readonly tutorial: Tutorial }
+export interface Services { readonly platform: Platform; readonly saves: SaveRepository; readonly language: LanguageChoice; readonly tutorial: Tutorial; readonly missions: MissionBoard }
 
 /** Connects domain, view, interface and audio. The rules of the game do not live here. */
 export class GameController implements GameContext {
@@ -69,12 +73,15 @@ export class GameController implements GameContext {
   private readonly saves: SaveRepository;
   private readonly language: LanguageChoice;
   private readonly tutorial: Tutorial;
+  private readonly board: MissionBoard;
 
-  constructor(private readonly view: GameView, uiCanvas: HTMLCanvasElement, private readonly input: Input, { platform, saves, language, tutorial }: Services) {
+  constructor(private readonly view: GameView, uiCanvas: HTMLCanvasElement, private readonly input: Input, { platform, saves, language, tutorial, missions }: Services) {
     this.platform = platform;
     this.saves = saves;
     this.language = language;
     this.tutorial = tutorial;
+    this.board = missions;
+    this.listenToMissions();
     this.ui = new Ui(uiCanvas, input, view.icons);
     this.pointer = new PointerOrders(view);
     this.ui.onPress = () => this.audio.play('click');
@@ -116,6 +123,31 @@ export class GameController implements GameContext {
     this.sounds.bind(world);
     this.tutorial.bind(world);
     this.listen(world);
+    // After the others: what was opened is safe only once the checkpoint has been written.
+    this.board.bind(world, this.slot);
+  }
+
+  private listenToMissions(): void {
+    const { events } = this.board;
+    events.on('progress', ({ mission }) => {
+      this.hud.feed.progress(mission);
+      // The closer it gets, the higher the note.
+      if (mission.done) this.audio.play('done');
+      else this.audio.play('blip', 0.5, 1 + (mission.count / mission.def.count) * 0.7);
+    });
+    events.on('medal', ({ id, tier, xp }) => { this.hud.feed.medal({ id, tier }, xp); this.audio.play('done', 1, 1.25); });
+    events.on('rankUp', () => {
+      this.hud.feed.promote();
+      this.audio.play('whoosh');
+      this.audio.play('done', 1, 0.8);
+      this.platform.celebrate();
+    });
+    events.on('crateReady', () => this.hud.notify(text.missions.allDone, C.green, true));
+    events.on('weeklyDone', ({ prize }) => {
+      this.hud.notify(prize ? fill(text.missions.won, { name: text.structure[prize][0] }) : text.missions.weekDone, C.green, true);
+      this.audio.play('done');
+      this.platform.celebrate();
+    });
   }
 
   private listen(world: World): void {
@@ -212,6 +244,12 @@ export class GameController implements GameContext {
   turnView(side: number): void { this.viewTurn.press(side); }
   get lesson(): Progress | null { return this.tutorial.progress(this.world); }
   skipTutorial(): void { this.tutorial.skip(); }
+  get missions(): MissionBoard | null { return this.lesson ? null : this.board; }
+  claimSupplies(): Loot | null {
+    const loot = this.board.claim();
+    if (loot) this.say(text.missions.claimed, 'good');
+    return loot;
+  }
   toggleMap(): void {
     if (this.world.cartography.hasMap) this.toggle(MapScreen, () => new MapScreen());
     else this.say(text.map.missing, 'warn');
@@ -270,6 +308,7 @@ export class GameController implements GameContext {
   // ── Loop ────────────────────────────────────────────────────
   frame(elapsed: number): void {
     const dt = Math.min(0.1, elapsed);
+    this.board.refresh();
     this.handleKeys(dt);
     this.reportNight();
     const paused = this.screen?.pauses === true;
@@ -404,7 +443,7 @@ export class GameController implements GameContext {
 
   private updateBuild(): void {
     const { build, view, input, world } = this;
-    if (!build.active) { view.ghost.hide(); return; }
+    if (!build.active) { view.ghost.hide(); view.areas.hide(); view.supply.hide(); return; }
     const { x, y, pressX, pressY } = input.mouse;
     const roofs = build.working === 'roof';
     const height = roofs ? BUILDING.roofHeight : 0;
@@ -412,7 +451,11 @@ export class GameController implements GameContext {
     const seen = this.ui.covered || build.held ? null : view.picker.pick(world, x, y, roofs);
     build.update(world, { cursor, pressed: view.rig.toGround(pressX, pressY, height), seen }, input.mouse, !this.ui.covered);
     if (build.held) view.ghost.show(build.held, build.spots, build.rot, cursor, build.carried);
-    else view.ghost.outline(build.chosen ?? build.target, cursor, build.chosen !== null);
+    else view.ghost.outline(build.subject, cursor, build.chosen !== null);
+    const { own, supply } = build.zones(world);
+    // Merely passing over something does not darken everything else.
+    view.areas.show(own, cursor, build.held || build.chosen ? OUTSIDE_SHADE : 0);
+    view.supply.show(supply, cursor);
   }
 
   private drawUi(dt: number): void {
@@ -421,7 +464,7 @@ export class GameController implements GameContext {
     // What lies under a window is only looked at: in small ones the window covers the buttons, and a click would press both.
     ui.inert = this.screen?.modal === true;
     if (this.playing) this.hud.draw(ui, this, dt);
-    if (this.build.active) this.buildPanel.draw(ui, this);
+    if (this.build.active) this.buildPanel.draw(ui, this, dt);
     ui.inert = false;
     this.screen?.draw(ui, this, dt);
     if (this.playing && !this.screen?.pauses) this.guide();

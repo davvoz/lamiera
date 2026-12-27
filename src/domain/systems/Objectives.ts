@@ -3,6 +3,7 @@ import type { ObjectiveDef } from '../../config/types';
 import { StorageBehavior } from '../behaviors/utility';
 import type { GameEvents } from '../events';
 import type { World } from '../World';
+import { type Occurrence, tally } from './goals';
 
 /** Guides the player one step at a time, without preventing them from doing anything else. */
 export class Objectives {
@@ -10,15 +11,16 @@ export class Objectives {
   progress = 0;
   constructor(private readonly world: World) {
     [...new Set(OBJECTIVES.map((o) => o.on))].forEach((type) => {
-      world.events.on(type as keyof GameEvents, (payload) => this.observe(type, payload as { id?: string; qty?: number; blueprint?: string }));
+      world.events.on(type as keyof GameEvents, (payload) => this.observe(type, payload as Occurrence));
     });
   }
   get current(): ObjectiveDef | null { return OBJECTIVES[this.index] ?? null; }
 
-  private observe(type: string, payload: { id?: string; qty?: number; blueprint?: string }): void {
+  private observe(type: string, payload: Occurrence): void {
     const goal = this.current;
-    if (goal?.on !== type || (goal.match && goal.match !== payload.id && goal.match !== payload.blueprint)) return;
-    this.progress += type === 'gain' ? payload.qty ?? 1 : 1;
+    const amount = goal ? tally(goal, type, payload) : 0;
+    if (!goal || amount === 0) return;
+    this.progress += amount;
     if (this.progress >= goal.count) this.advance(goal);
   }
 
@@ -32,17 +34,22 @@ export class Objectives {
   /** A goal already reached counts: nobody is asked to do things over. */
   private skipFulfilled(): void {
     const goal = this.current;
-    if (!goal) return;
-    this.progress = this.alreadyDone(goal);
-    if (this.progress >= goal.count) this.advance(goal);
+    this.progress = goal ? this.alreadyDone(goal) : 0;
+    if (goal && this.progress >= goal.count) this.advance(goal);
   }
 
   private alreadyDone(goal: ObjectiveDef): number {
-    const { player, structures } = this.world;
-    if (goal.on === 'gain') return player.bag.count(goal.match ?? '');
-    if (goal.on === 'placed') return [...structures.values()].filter((s) => !s.wild && s.defId === goal.match).length;
-    const owned = [player.gears, ...[...structures.values()].map((s) => s.find(StorageBehavior)?.gears ?? [])].flat();
-    if (goal.on === 'assembled') return owned.filter((g) => g.core === goal.match || g.blueprint === goal.match).length;
-    return 0;
+    const { player, structures, clock } = this.world;
+    switch (goal.on) {
+      case 'gain': return player.bag.count(goal.match ?? '');
+      case 'placed': return [...structures.values()].filter((s) => !s.wild && s.defId === goal.match).length;
+      case 'assembled': {
+        const owned = [player.gears, ...[...structures.values()].map((s) => s.find(StorageBehavior)?.gears ?? [])].flat();
+        return owned.filter((g) => g.core === goal.match || g.blueprint === goal.match).length;
+      }
+      case 'zombieDied': return goal.match ? 0 : player.kills;
+      case 'dawn': return clock.day;
+      default: return 0;
+    }
   }
 }

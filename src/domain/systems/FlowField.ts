@@ -48,6 +48,10 @@ export class FlowField {
     return result;
   }
 
+  /** False from a pocket closed off by trees, rocks or wrecks, which zombies do not break. */
+  reaches(p: Point): boolean { return this.costAt(p) < WALL; }
+  costAt(p: Point): number { return this.at(Math.floor(p.x), Math.floor(p.y)); }
+
   private at(x: number, y: number): number { return x < 0 || y < 0 || x >= this.size || y >= this.size ? WALL : this.cost[y * this.size + x]; }
 
   private relax(heap: TileHeap, tile: number, key: number): void {

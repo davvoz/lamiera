@@ -42,6 +42,14 @@ export class HordeDirector {
     return world.zombies.filter((z) => z.horde && z.alive).length + (this.active ? this.plan?.waves.flat().length ?? 0 : 0);
   }
 
+  /** The nearest of the last ones, once nobody else is on the way: a horde must never end in a blind search. */
+  last(world: World): Zombie | null {
+    if (!this.active || (this.plan?.waves.length ?? 0) > 0) return null;
+    const left = world.zombies.filter((z) => z.horde && z.alive);
+    if (left.length > HORDES.last) return null;
+    return left.reduce<Zombie | null>((best, z) => (best && dist(best, world.player) <= dist(z, world.player) ? best : z), null);
+  }
+
   update(world: World, dt: number): void {
     if (this.active) { this.run(world, dt); return; }
     const { day, hour } = world.clock;
@@ -96,12 +104,23 @@ export class HordeDirector {
       this.timer = HORDES.pulseGap;
       this.spawnWave(world, waves.shift() ?? [], this.plan?.sides ?? []);
     }
+    this.regroup(world);
     if (waves.length > 0 || world.zombies.some((z) => z.horde)) return;
     this.active = false;
     world.events.emit('hordeEnd', { size: this.plan?.size ?? 0 });
   }
 
+  /** Whoever got stuck far away starts again from elsewhere: the horde ends only when everyone has arrived. */
+  private regroup(world: World): void {
+    const { seconds, away } = HORDES.lost;
+    world.zombies.filter((z) => z.horde && z.stall > seconds && dist(z, world.player) > away).forEach((z) => {
+      const place = this.findPlace(world, 12, this.front(world, world.rng.range(0, Math.PI * 2)));
+      if (place) z.relocate(place);
+    });
+  }
+
   private spawnWave(world: World, foes: readonly string[], sides: readonly Side[]): void {
+    world.ai.survey(world);
     foes.forEach((kind, i) => this.spawnFrom(world, kind, true, sideAngle(sides[i % sides.length])));
   }
 
@@ -110,33 +129,46 @@ export class HordeDirector {
     const { day } = world.clock;
     if (HordeDirector.isHordeNight(day)) return;
     const angle = world.rng.range(0, Math.PI * 2);
+    world.ai.survey(world);
     for (let i = 0; i < HORDES.strays + HORDES.strayGrowth * day; i++) this.spawnFrom(world, this.pickKind(world), false, angle);
   }
 
   populate(world: World): void {
     const anywhere = (): Point => ({ x: world.rng.range(4, WORLD.size - 4), y: world.rng.range(4, WORLD.size - 4) });
+    world.ai.survey(world);
     for (let i = world.zombies.length; i < HORDES.dayWanderers; i++) this.spawnAt(world, this.pickKind(world), false, 16, anywhere);
   }
 
-  /** If the side is blocked or off the map, the front widens until there is room. */
   private spawnFrom(world: World, kind: string, horde: boolean, angle: number): void {
-    const { player, rng } = world;
+    this.spawnAt(world, kind, horde, 12, this.front(world, angle));
+  }
+
+  /** Points on one side of the player. If it is blocked or off the map, the front widens until there is room. */
+  private front({ player, rng }: World, angle: number): (attempt: number) => Point {
     const [near, far] = HORDES.distance;
-    this.spawnAt(world, kind, horde, 12, (attempt) => {
+    return (attempt) => {
       const spread = HORDES.front * (1 + Math.max(0, attempt - 4) * 0.4);
       const a = angle + rng.range(-spread, spread);
       const d = rng.range(near, far);
       return { x: clamp(player.x + Math.cos(a) * d, EDGE, WORLD.size - EDGE), y: clamp(player.y + Math.sin(a) * d, EDGE, WORLD.size - EDGE) };
-    });
+    };
   }
 
   private spawnAt(world: World, kind: string, horde: boolean, away: number, position: (attempt: number) => Point): void {
+    const place = this.findPlace(world, away, position);
+    if (place) world.zombies.push(new Zombie(world.nextId(), kind, place.x, place.y, horde, world.rng.next()));
+  }
+
+  /** Free ground from which the player can be reached; if there is none, free ground will do. */
+  private findPlace(world: World, away: number, position: (attempt: number) => Point): Point | null {
+    let spare: Point | null = null;
     for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
       const p = position(attempt);
       if (world.blocksZombie(Math.floor(p.x), Math.floor(p.y)) || dist(p, world.player) < away) continue;
-      world.zombies.push(new Zombie(world.nextId(), kind, p.x, p.y, horde, world.rng.next()));
-      return;
+      if (world.ai.reaches(p)) return p;
+      spare ??= p;
     }
+    return spare;
   }
 
   private hasRoom(from: Point, side: Side): boolean {

@@ -1,4 +1,4 @@
-import type { ModelBuilder, Surface } from '../core/ModelBuilder';
+import { glow, type ModelBuilder, type Surface } from '../core/ModelBuilder';
 import { P } from './palette';
 import type { Draw } from './wallModels';
 
@@ -808,6 +808,85 @@ export const DECOR_MODELS: Readonly<Record<string, Draw>> = {
     for (let i = 0; i < 6; i++)
       m.box([0.17, 0.52 - i * 0.02, 0.018], [0.1 + i * 0.155, 2 - i * 0.012, Math.sin(i * 1.2) * 0.05], P.clothRed, { ry: Math.cos(i * 1.2) * 0.35, bevel: 0.003 });
     m.ring(0.12, 0.025, [0.46, 2.26, 0.04], P.clothCream);
+  },
+  throne: (m) => {
+    m.box([0.84, 0.12, 0.84], [0, 0, 0], P.concreteDark);
+    m.box([0.62, 0.36, 0.56], [0, 0.12, 0.02], P.dark);
+    m.box([0.56, 0.1, 0.52], [0, 0.48, 0.04], P.clothRed, { bevel: 0.04 });
+    m.box([0.6, 0.86, 0.09], [0, 0.48, -0.26], P.rust);
+    m.box([0.4, 0.56, 0.05], [0, 0.62, -0.2], P.clothRed, { bevel: 0.025 });
+    for (const x of [-0.35, 0.35]) {
+      m.box([0.1, 0.09, 0.56], [x, 0.7, 0], P.steel);
+      m.box([0.08, 0.24, 0.08], [x, 0.48, 0.22], P.dark);
+      m.ball(0.065, [x, 0.77, 0.27], P.brass);
+    }
+    m.ring(0.13, 0.035, [0, 1.42, -0.26], P.brass);
+    // Blades fanned out behind the back.
+    for (let i = -3; i <= 3; i++) {
+      m.at([i * 0.09, 1.2, -0.3], () => m.shape([[-0.045, 0], [0.045, 0], [0.03, 0.46 - Math.abs(i) * 0.05], [0, 0.58 - Math.abs(i) * 0.05], [-0.03, 0.46 - Math.abs(i) * 0.05]], 0.02, [0, 0, 0], i % 2 ? P.bright : P.steel), { rz: -i * 0.24 });
+    }
+  },
+  discoball: (m) => {
+    m.cyl([0.2, 0.28, 0.06], [0, 0, 0], P.dark, { seg: 16 });
+    m.cyl([0.025, 0.03, 2.1], [0, 0.05, -0.16], P.steel, { seg: 8 });
+    m.box([0.04, 0.04, 0.26], [0, 2.12, -0.05], P.steel);
+    m.cyl([0.008, 0.008, 0.12], [0, 2.01, 0.04], P.dark, { seg: 5 });
+    m.ball(0.25, [0, 1.76, 0.04], P.dark, { seg: 16 });
+    const tiles = [P.bright, glow(0xfff0d0, 0.9), P.bright, glow(0x46d6ff, 0.8), P.bright, glow(0xff3d7a, 0.9), P.steel];
+    for (let row = 1; row < 9; row++) {
+      const tilt = (row / 9) * Math.PI;
+      const n = Math.max(5, Math.round(Math.sin(tilt) * 20));
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * Math.PI * 2;
+        const out = Math.sin(tilt) * 0.262;
+        m.at([Math.sin(a) * out, 1.76 + Math.cos(tilt) * 0.262, 0.04 + Math.cos(a) * out], () => m.box([0.07, 0.075, 0.012], [0, -0.0375, 0], tiles[Math.floor(m.rand(0, tiles.length))], { bevel: 0.003 }), { ry: a, rx: tilt - HALF });
+      }
+    }
+  },
+  aquarium: (m) => {
+    legs(m, 1.5, 0.56, 0.5, P.plankDark, 0.1);
+    m.box([1.72, 0.09, 0.74], [0, 0.5, 0], P.plank);
+    m.box([1.56, 0.09, 0.58], [0, 0.6, 0], P.sand, { bevel: 0.01 });
+    // An open tank: glass only behind and at the sides, so that you can look in from the front and from above.
+    m.box([1.56, 0.6, 0.02], [0, 0.6, -0.29], glow(0x2f9fc4, 0.45), { bevel: 0.004 });
+    for (const x of [-0.79, 0.79]) m.box([0.02, 0.6, 0.58], [x, 0.6, 0], P.pane, { bevel: 0.004 });
+    for (const x of [-0.79, 0.79]) for (const z of [-0.29, 0.29]) m.box([0.045, 0.66, 0.045], [x, 0.58, z], P.dark);
+    for (const z of [-0.29, 0.29]) m.box([1.62, 0.045, 0.045], [0, 1.22, z], P.dark);
+    m.box([1.3, 0.05, 0.1], [0, 1.25, -0.24], glow(0x8fe6ff, 1.1));
+    m.rock(0.13, [-0.46, 0.72, -0.06], P.concrete);
+    m.rock(0.09, [-0.28, 0.7, 0.08], P.concreteDark);
+    for (let i = 0; i < 9; i++) m.at([0.2 + (i % 5) * 0.1, 0.68, -0.16 + (i % 3) * 0.09], () => m.shape([[0, 0], [0.028, 0.14], [0.012, 0.32 + (i % 3) * 0.05], [-0.018, 0.14]], 0.008, [0, 0, 0], i % 2 ? P.green : P.greenDark), { rz: m.rand(-0.2, 0.2), ry: i });
+    const fish = (x: number, y: number, z: number, ry: number): void => {
+      m.at([x, y, z], () => {
+        m.ball(0.075, [0, 0, 0], glow(0xff7a1e, 0.9), { sy: 0.75, sz: 0.5 });
+        m.shape([[0, 0], [-0.1, 0.06], [-0.075, 0], [-0.1, -0.06]], 0.012, [-0.055, 0, 0], glow(0xffa040, 0.9));
+        for (const side of [-1, 1]) m.ball(0.012, [0.045, 0.015, side * 0.03], P.ink, { seg: 6 });
+      }, { ry });
+    };
+    fish(-0.1, 1.02, 0.06, 0.3);
+    fish(0.42, 0.92, 0.12, 2.7);
+  },
+  phoenix: (m) => {
+    m.cyl([0.3, 0.38, 0.3], [0, 0, 0], P.concreteDark, { seg: 8 });
+    m.cyl([0.05, 0.07, 0.5], [0, 0.28, 0], P.dark, { seg: 8 });
+    // Chest, neck and head, leaning forward.
+    m.ball(0.2, [0, 0.94, 0], P.rust, { sy: 1.35, sz: 0.95 });
+    m.box([0.24, 0.3, 0.05], [0, 0.78, 0.17], P.copper, { rx: -0.2 });
+    m.tube([[0, 1.08, 0.04], [0, 1.28, 0.12], [0, 1.44, 0.1], [0, 1.54, 0.16]], 0.065, P.copper);
+    m.ball(0.095, [0, 1.56, 0.17], P.brass);
+    m.cyl([0.002, 0.045, 0.17], [0, 1.47, 0.32], P.dark, { seg: 7, rx: HALF + 0.35 });
+    for (const x of [-0.055, 0.055]) m.ball(0.022, [x, 1.59, 0.235], P.ember);
+    for (let i = -1; i <= 1; i++) m.at([i * 0.03, 1.62, 0.1], () => m.shape([[-0.02, 0], [0.02, 0], [0, 0.24]], 0.012, [0, 0, 0], P.amber), { rz: -i * 0.4, rx: -0.5 });
+    const feathers = [P.red, P.rust, P.mustard, P.copper, P.red, P.brass, P.rust];
+    for (const side of [-1, 1]) {
+      feathers.forEach((tint, i) => {
+        const long = 0.86 - i * 0.075;
+        m.at([side * 0.15, 1.12 - i * 0.045, -0.04 - i * 0.012], () => m.shape([[-0.05, 0], [0.05, 0], [0.075, long * 0.7], [0, long], [-0.06, long * 0.7]], 0.018, [0, 0, 0], tint), { rz: -side * (0.32 + i * 0.27), ry: side * 0.2 });
+        if (i % 2 === 0) m.at([side * 0.15, 1.12 - i * 0.045, -0.015], () => m.shape([[-0.018, long * 0.45], [0.018, long * 0.45], [0, long * 0.86]], 0.012, [0, 0, 0], P.ember), { rz: -side * (0.32 + i * 0.27), ry: side * 0.2 });
+      });
+    }
+    // The tail falls in flames behind the pedestal.
+    for (let i = -2; i <= 2; i++) m.at([i * 0.05, 0.86, -0.12], () => m.shape([[-0.04, 0], [0.04, 0], [0.06, -0.42], [0, -0.68 + Math.abs(i) * 0.08], [-0.06, -0.42]], 0.016, [0, 0, 0], i % 2 ? P.ember : P.red), { rz: i * 0.2, rx: 0.42 });
   },
   gnome: (m) => {
     m.cyl([0.13, 0.19, 0.3], [0, 0, 0], P.blue, { seg: 12 });

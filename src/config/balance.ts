@@ -85,8 +85,14 @@ export const HORDES = {
   front: 0.45, distance: [24, 32],
   base: 12, growth: 1.35, max: 70, pulses: 3, pulseGap: 16,
   dayWanderers: 11,
+  /** Whoever has not advanced for this many seconds, out of sight of the player, looks for another way in. */
+  lost: { seconds: 10, away: 20 },
+  /** When this many are left, the panel points at the nearest one. */
+  last: 5,
   /** Share of the fallen that leaves a pile to pick up, and the maximum number of piles. */
   spoils: { share: 0.25, max: 18 },
+  /** A horde beaten without losses counts only if there was a shelter to defend: at least this many solid pieces. */
+  shelter: 12,
   /** [type, first night it appears, weight] */
   mix: [['walker', 1, 10], ['runner', 2, 4], ['screamer', 4, 1], ['brute', 4, 1.4], ['saboteur', 6, 1.6], ['bloated', 8, 1.6]] as readonly (readonly [string, number, number])[],
 } as const;

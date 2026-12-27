@@ -27,6 +27,9 @@ export class Zombie {
   slow = 1;
   think = 0;
   lost = 0;
+  /** Seconds of chase without getting anywhere, measured from the last place it moved away from. */
+  stall = 0;
+  private rest: Point;
   screamed = false;
   /** Who wounded it last: `player` or the type of defense. */
   hurtBy = 'player';
@@ -36,6 +39,18 @@ export class Zombie {
     this.facing = look * Math.PI * 2;
     this.stride = look * 10;
     if (horde) this.mode = 'chase';
+    this.rest = { x, y };
+  }
+  /** Moving on, striking or being knocked about all count as not being stuck. */
+  trackProgress(dt: number): void {
+    const busy = this.mode !== 'chase' || this.attack > 0 || this.stagger > 0 || this.shock > 0;
+    if (!busy && Math.hypot(this.x - this.rest.x, this.y - this.rest.y) < 0.6) { this.stall += dt; return; }
+    this.stall = 0;
+    this.rest = { x: this.x, y: this.y };
+  }
+  relocate({ x, y }: Point): void {
+    Object.assign(this, { x, y, stall: 0 });
+    this.rest = { x, y };
   }
   get alive(): boolean { return this.hp > 0; }
 }

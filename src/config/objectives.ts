@@ -24,4 +24,12 @@ export const OBJECTIVES: readonly ObjectiveDef[] = [
   { id: 'trench', on: 'placed', match: 'trench', count: 8 },
   { id: 'cart', on: 'placed', match: 'cart', count: 1 },
   { id: 'bunker', on: 'placed', match: 'reinforced', count: 8, milestone: true },
+  { id: 'feast', on: 'crafted', match: 'stew', count: 8 },
+  { id: 'arsenal', on: 'placed', match: 'turret', count: 4 },
+  { id: 'hunter', on: 'zombieDied', count: 200 },
+  { id: 'flawless', on: 'hordeFlawless', count: 1, milestone: true },
+  { id: 'lights', on: 'placed', match: 'stringlights', count: 12 },
+  { id: 'colossus', on: 'zombieDied', match: 'colossus', count: 1, milestone: true },
+  { id: 'veteran', on: 'dawn', count: 20, milestone: true },
+  { id: 'fortress', on: 'hordeFlawless', count: 3, milestone: true },
 ];

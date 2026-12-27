@@ -4,7 +4,9 @@ import type { SlotSummary } from '../../infra/SaveRepository';
 import type { Screen } from '../Screen';
 import { C } from '../kit/theme';
 import type { Box, Ui } from '../kit/Ui';
+import { rankBadge } from '../kit/insignia';
 import { dialog } from '../kit/widgets';
+import { missionTitle } from './MissionsScreen';
 
 function veil(ui: Ui, width: number, color = '13,8,5'): void {
   const shade = ui.ctx.createLinearGradient(0, 0, width, 0);
@@ -49,6 +51,21 @@ export class TitleScreen implements Screen {
     controls(ui, text.controls, x, controlsAt, 2);
     game.slots.forEach((summary, slot) => this.drawSlot(ui, game, summary, slot, lift));
     languageButton(ui, game, { x: ui.w - 24 - 260, y: 24, w: 260, h: 52 });
+    if (game.slots.some((slot) => slot !== null)) this.drawMissions(ui, game);
+  }
+  /** What there is to do today, in sight as soon as one comes back. */
+  private drawMissions(ui: Ui, { missions }: GameContext): void {
+    if (!missions) return;
+    const box = { x: ui.w - 24 - 400, y: 92, w: 400, h: 164 };
+    ui.plate(box);
+    if (missions.crate) ui.glyph('gift', box.x + 40, box.y + 34, 30, C.amber);
+    else rankBadge(ui, box.x + 40, box.y + 34, 18, missions.career);
+    ui.text(missions.crate ? text.missions.ready : text.missions.today, box.x + 70, box.y + 35, { size: 22, weight: 700, color: C.amber, max: 300 });
+    missions.daily.forEach((m, i) => {
+      const y = box.y + 70 + i * 32;
+      ui.text(missionTitle(m), box.x + 26, y, { size: 19, color: m.done ? C.green : C.cream, max: 270 });
+      ui.text(`${m.count}/${m.def.count}`, box.x + box.w - 26, y, { size: 19, weight: 700, align: 'right', color: m.done ? C.green : C.cream });
+    });
   }
   private drawSlot(ui: Ui, game: GameContext, summary: SlotSummary | null, slot: number, lift: number): void {
     const box = { x: CARD.x, y: CARD.y - lift + slot * (CARD.h + CARD.gap), w: CARD.w, h: CARD.h };

@@ -64,6 +64,8 @@ export interface GameEvents {
   hordeSoon: { plan: HordePlan; hours: number };
   hordeStart: { plan: HordePlan };
   hordeEnd: { size: number };
+  /** The horde that has just ended destroyed nothing of a real shelter. */
+  hordeFlawless: { size: number };
   dawn: { day: number };
   /** It is time to save. */
   checkpoint: { day: number };

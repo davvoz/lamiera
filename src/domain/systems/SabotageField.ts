@@ -20,8 +20,8 @@ export class SabotageField {
     if (this.targets.length > 0) this.field.compute(world, this.targets.flatMap(tiles));
   }
 
-  /** Without targets the saboteur is a zombie like the others. */
-  guides(z: Zombie): boolean { return this.targets.length > 0 && hunts(z); }
+  /** Without targets, or with none it can get to, the saboteur is a zombie like the others. */
+  guides(z: Zombie): boolean { return this.targets.length > 0 && hunts(z) && this.field.reaches(z); }
 
   /** The target already within reach. */
   reach(z: Zombie): Structure | null {

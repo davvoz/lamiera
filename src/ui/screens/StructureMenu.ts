@@ -18,6 +18,19 @@ const PAD = 20;
 const PER_ROW = 3;
 /** Distance from the object, which must stay in view while it is rotated. */
 const GAP = 80;
+const EDGE = 12;
+/** Room left between the object and a menu that had to move to a margin. */
+const CLEARANCE = 40;
+/** What the clock, its arrows and the horde plate take up, from the middle and from the top. */
+const CLOCK = { half: 236, bottom: 172 } as const;
+
+/** The margin nearest to the object that leaves it in view: in small windows the middle belongs to the clock and the horde. */
+function besideClock(width: number, objectX: number): number {
+  const margins = [EDGE, width - EDGE - WIDTH];
+  const away = (x: number): number => Math.abs(x + WIDTH / 2 - objectX);
+  const clear = margins.filter((x) => away(x) > WIDTH / 2 + CLEARANCE);
+  return (clear.length > 0 ? clear : margins).toSorted((a, b) => (clear.length > 0 ? away(a) - away(b) : away(b) - away(a)))[0];
+}
 
 /** Menu beside the clicked structure: everything that can be done with it, within reach of the mouse. */
 export class StructureMenu {
@@ -44,8 +57,8 @@ export class StructureMenu {
     if (layers) this.drawLayers(ui, build, chosen, box.x + PAD, box.y + 76);
     let y = box.y + 76 + layers;
     entries.forEach((entry) => { this.drawEntry(ui, build, entry, chosen.def.dug ? text.handling.refill : text.handling[entry.action], { x: box.x + PAD, y, w: WIDTH - PAD * 2, h: ROW - 6 }); y += ROW; });
-    if (damaged) costRow(ui, world.building.repairCost(chosen), world.crafting.stock(), box.x + 158, y - ROW * 2 + 23, 28);
-    if (chosen.def.dug) costRow(ui, DIGGING.refill, world.crafting.stock(), box.x + 158, y - ROW + 23, 28);
+    if (damaged) costRow(ui, world.building.repairCost(chosen), world.crafting, box.x + 158, y - ROW * 2 + 23, 28);
+    if (chosen.def.dug) costRow(ui, DIGGING.refill, world.crafting, box.x + 158, y - ROW + 23, 28);
     problems.forEach((reason) => { ui.text(reason, box.x + PAD, y + 12, { size: 18, weight: 600, color: C.red, max: WIDTH - PAD * 2 }); y += 26; });
     if (gainRows > 0) ui.text(text.ui.gains, box.x + PAD, y + 12, { size: 18, color: C.muted });
     for (let row = 0; row < gainRows; row++) gainRow(ui, Object.fromEntries(gains.slice(row * PER_ROW, (row + 1) * PER_ROW)), box.x + PAD, y + 42 + row * 34, 28);
@@ -60,8 +73,11 @@ export class StructureMenu {
 
   private place(ui: Ui, game: GameContext, floor: number, h: number): Box {
     const at = game.locate(game.build.anchor.x, 0.6, game.build.anchor.y);
-    const right = at.x + GAP + WIDTH < ui.w - 12;
-    return { x: Math.max(12, right ? at.x + GAP : at.x - GAP - WIDTH), y: Math.max(12, Math.min(at.y - h / 2, floor - h)), w: WIDTH, h };
+    const right = at.x + GAP + WIDTH < ui.w - EDGE;
+    const x = Math.max(EDGE, right ? at.x + GAP : at.x - GAP - WIDTH);
+    const y = Math.max(EDGE, Math.min(at.y - h / 2, floor - h));
+    const underClock = y < CLOCK.bottom && Math.abs(x + WIDTH / 2 - ui.w / 2) < CLOCK.half + WIDTH / 2;
+    return { x: underClock ? besideClock(ui.w, at.x) : x, y, w: WIDTH, h };
   }
 
   private drawLayers(ui: Ui, build: BuildMode, chosen: Structure, x: number, y: number): void {

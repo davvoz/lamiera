@@ -1,17 +1,43 @@
 import type { Cost } from '../../config/types';
-import type { Stock } from '../../domain/model/Inventory';
-import { itemName } from '../../i18n';
+import type { Crafting, Source } from '../../domain/systems/Crafting';
+import { fill, itemName, text } from '../../i18n';
 import { C } from './theme';
 import type { Box, Ui } from './Ui';
 
-/** Row of required materials: what is missing is in red. */
-export function costRow(ui: Ui, cost: Cost, stock: Stock, x: number, y: number, size = 40): void {
+const sourceName = ({ structure }: Source): string => (structure ? text.structure[structure.defId][0] : text.ui.bag);
+/** Two crates are one entry: `Crate ×2`. */
+function countNames(sources: readonly Source[]): string {
+  const names = new Map<string, number>();
+  sources.map(sourceName).forEach((name) => names.set(name, (names.get(name) ?? 0) + 1));
+  return [...names].map(([name, n]) => (n > 1 ? `${name} ×${n}` : name)).join(', ');
+}
+
+/** Where a material is, place by place. */
+function whereabouts(crafting: Crafting, id: string): string[] {
+  return crafting.sources().filter(({ inventory }) => inventory.count(id) > 0)
+    .map((source) => fill(source.near ? text.ui.held : text.ui.heldFar, { store: sourceName(source), n: source.inventory.count(id), m: Math.ceil(source.distance) }));
+}
+
+/** Under a cost, in one line: where the materials will be taken from or, if some are missing here, which container has them. */
+export function sourceLine(ui: Ui, cost: Cost, crafting: Crafting, x: number, y: number, max: number): void {
+  const away = crafting.outOfReach(cost);
+  if (away) {
+    const { item, qty, source } = away;
+    ui.text(fill(text.ui.away, { item: itemName(item), n: qty, store: sourceName(source), m: Math.ceil(source.distance) }), x, y, { size: 18, weight: 600, color: C.amber, max });
+  } else if (crafting.stock().affords(cost) && Object.keys(cost).length > 0) {
+    ui.text(fill(text.ui.takenFrom, { list: countNames(crafting.suppliers(cost)) }), x, y, { size: 18, weight: 600, color: C.green, max });
+  }
+}
+
+/** Row of required materials: what is missing is in red. Pointing at one tells where it is kept. */
+export function costRow(ui: Ui, cost: Cost, crafting: Crafting, x: number, y: number, size = 40): void {
+  const stock = crafting.stock();
   Object.entries(cost).forEach(([id, qty], i) => {
     const px = x + i * (size + 48);
     const have = stock.count(id);
     ui.icon(`i:${id}`, px + size / 2, y, size);
     ui.text(`${Math.min(have, 999)}/${qty}`, px + size + 2, y + 1, { size: 19, weight: 700, color: have >= qty ? C.cream : C.red });
-    if (ui.over({ x: px, y: y - size / 2, w: size + 40, h: size })) ui.tooltip(itemName(id));
+    if (ui.over({ x: px, y: y - size / 2, w: size + 40, h: size })) ui.tooltip(itemName(id), whereabouts(crafting, id));
   });
 }
 

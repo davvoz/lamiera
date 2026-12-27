@@ -2,17 +2,21 @@ import { VITALS } from '../../config/balance';
 import { ITEMS } from '../../config/items';
 import type { VitalId } from '../../config/types';
 import { ResourceNode } from '../../domain/model/ResourceNode';
+import type { Career } from '../../domain/missions/Career';
 import type { Structure } from '../../domain/model/Structure';
 import type { PowerGrid } from '../../domain/systems/PowerGrid';
 import { MAX_GEARS } from '../../domain/systems/Crafting';
 import type { GameContext } from '../../app/GameContext';
 import { fill, gearName, itemName, text } from '../../i18n';
 import type { Glyph } from '../kit/glyphs';
+import { rankBadge } from '../kit/insignia';
 import { C, VITAL_COLORS } from '../kit/theme';
 import type { Box, Ui } from '../kit/Ui';
 import { Minimap } from '../map/Minimap';
 import { gearFace } from './gearFace';
 import { HordePanel } from './HordePanel';
+import { MissionFeed } from './MissionFeed';
+import { MissionsScreen, missionTitle } from './MissionsScreen';
 
 interface Floater { x: number; y: number; text: string; color: string; icon: string | null; age: number }
 interface Notice { text: string; color: string; age: number; big: boolean }
@@ -48,6 +52,9 @@ export class Hud {
   private notices: Notice[] = [];
   private readonly hordePanel = new HordePanel();
   private readonly minimap = new Minimap();
+  readonly feed = new MissionFeed();
+  /** The points when the missions were last looked at: opening them, the bar starts from there. */
+  private seenXp: number | null = null;
   private readonly shown: Record<string, number> = { ...VITALS.start };
   /** The entries of the nearby object and the point of the screen where it rests on the ground. */
   private promptArea: { box: Box; foot: { x: number; y: number } } | null = null;
@@ -76,7 +83,7 @@ export class Hud {
     const [left, right] = [foot.x - FOOT, foot.x + FOOT];
     return x >= left + (Math.min(left, box.x) - left) * share && x <= right + (Math.max(right, box.x + box.w) - right) * share;
   }
-  clear(): void { this.floaters = []; this.notices = []; }
+  clear(): void { this.floaters = []; this.notices = []; this.feed.clear(); }
 
   draw(ui: Ui, game: GameContext, dt: number): void {
     this.drawOrder(ui, game);
@@ -96,6 +103,7 @@ export class Hud {
       this.drawMenu(ui, game);
     }
     this.drawNotices(ui, dt, 128 + below);
+    if (game.missions) this.drawFeed(ui, game, game.missions.career, dt);
   }
 
   private drawVitals(ui: Ui, game: GameContext, dt: number): void {
@@ -227,16 +235,50 @@ export class Hud {
   }
 
   private drawObjective(ui: Ui, game: GameContext): void {
+    if (game.build.active) return;
     const { objectives } = game.world;
     const goal = objectives.current;
-    if (!goal || game.build.active) return;
+    if (!goal) { this.drawMissions(ui, game, 18); return; }
     const [title, hint] = text.objective[goal.id];
     const box = { x: 24, y: 18, w: 380, h: 84 };
     ui.plate(box);
     ui.text(title, box.x + 26, box.y + 30, { size: 22, weight: 700, color: C.amber, max: 280 });
     ui.text(hint, box.x + 26, box.y + 58, { size: 18, color: C.muted, max: 330 });
     if (goal.count > 1) ui.text(`${Math.min(goal.count, objectives.progress)}/${goal.count}`, box.x + box.w - 26, box.y + 30, { size: 21, weight: 700, align: 'right' });
-    this.drawLessons(ui, game, box.y + box.h + 12);
+    // Never both in one frame: the click that skips the tutorial would also open the missions, which take its place.
+    if (game.lesson) this.drawLessons(ui, game, box.y + box.h + 12);
+    else this.drawMissions(ui, game, box.y + box.h + 12);
+  }
+
+  /** Below whatever is showing in that corner. */
+  private drawFeed(ui: Ui, { world, build }: GameContext, career: Career, dt: number): void {
+    const goal = build.active || !world.objectives.current ? 0 : 96;
+    const plate = build.active || world.horde.active ? 0 : 66;
+    this.feed.draw(ui, career, 18 + goal + plate, dt);
+  }
+
+  /** The missions of the day in one line; a click opens them. Like the menu, it makes way for the horde. */
+  private drawMissions(ui: Ui, game: GameContext, y: number): void {
+    const { missions, world } = game;
+    if (!missions || world.horde.active) return;
+    const box = { x: 24, y, w: 380, h: 58 };
+    const ready = missions.crate !== null;
+    const pulse = ready && Math.sin(performance.now() / 260) > 0;
+    ui.mark('missions', box);
+    ui.plate(box);
+    const { career } = missions;
+    this.seenXp ??= career.xp;
+    if (ready) ui.glyph('gift', box.x + 38, box.y + 28, pulse ? 32 : 28, C.amber);
+    else rankBadge(ui, box.x + 38, box.y + 29, 18, career);
+    ui.text(ready ? text.missions.ready : text.rank[career.title.id], box.x + 66, box.y + 30, { size: 20, weight: 700, color: pulse ? C.amber : C.cream, max: 164 });
+    missions.daily.forEach((m, i) => ui.bar({ x: box.x + 242 + i * 40, y: box.y + 23, w: 34, h: 13 }, m.count / m.def.count, m.done ? C.green : C.amber));
+    if (ui.over(box)) {
+      ui.rect({ x: box.x + 3, y: box.y + 3, w: box.w - 6, h: box.h - 6 }, C.amber, 6, 0.1);
+      ui.tooltip(text.missions.today, missions.daily.map((m) => `${missionTitle(m)} · ${m.count}/${m.def.count}`));
+    }
+    if (!ui.clicked(box)) return;
+    game.open(new MissionsScreen(this.seenXp));
+    this.seenXp = career.xp;
   }
 
   /** How far the guide has got, and the way out for whoever does not need it. */

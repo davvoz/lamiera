@@ -76,6 +76,8 @@ export interface StructureDef {
   readonly bare?: boolean;
   /** Part of the ruined world: it does not appear in the menu. */
   readonly hidden?: boolean;
+  /** Won with the weekly missions: until then it is not in the menu. */
+  readonly prize?: boolean;
   /** A hole in the ground: it is dug with a shovel, crossed on foot and filled in, never moved. */
   readonly dug?: boolean;
   /** Placed by dragging. */
@@ -150,5 +152,15 @@ export interface HordeKindDef {
   readonly boss?: string;
   readonly weather?: { readonly state: 'fog' | 'rain'; readonly hours: number };
 }
+/** Something to do a number of times. `on` is a domain event; `match`, who or what it must be about: one of these. */
+export interface GoalDef { readonly id: string; readonly on: string; readonly match?: string | readonly string[]; readonly count: number }
 /** `milestone`: rare and hard-won, worth telling the site that hosts the game. */
-export interface ObjectiveDef { readonly id: string; readonly on: string; readonly match?: string; readonly count: number; readonly milestone?: boolean }
+export interface ObjectiveDef extends GoalDef { readonly match?: string; readonly milestone?: boolean }
+/** Counted for a lifetime, across all the games. `tiers`: how many for bronze, silver and gold. */
+export interface MedalDef extends Omit<GoalDef, 'count'> { readonly tiers: readonly [number, number, number] }
+export type CrateGrade = 'common' | 'rich';
+export interface CrateDef { readonly things: number; readonly pool: readonly (readonly [item: string, fewest: number, most: number])[] }
+/** `xp`: points needed in all. `crate`: the one it comes with; the first rank has none. */
+export interface RankDef { readonly id: string; readonly xp: number; readonly crate?: CrateGrade }
+/** `after`: the objective to reach before it can be asked. */
+export interface MissionDef extends GoalDef { readonly after?: string }

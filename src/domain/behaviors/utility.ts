@@ -87,12 +87,12 @@ export class ActivityBehavior extends Behavior<ActivityConfig> {
   override prompts(world: World): Prompt[] {
     const needsNight = this.config.id === 'stars';
     const enabled = this.owner.active && !world.horde.active && (!needsNight || world.clock.isNight);
-    return [{ id: `do.${this.config.id}`, enabled, run: () => world.leisure.start(this) }];
+    return [{ id: `do.${this.config.id}`, enabled, problem: world.horde.active ? 'horde' : null, run: () => world.leisure.start(this) }];
   }
 }
 
 export class BedBehavior extends Behavior<BedConfig> {
   override prompts(world: World): Prompt[] {
-    return [{ id: 'sleep', enabled: world.player.vitals.energy < 92 && !world.threatNear(), run: () => world.leisure.sleep(this) }];
+    return [{ id: 'sleep', enabled: world.player.vitals.energy < 92 && !world.threatNear(), problem: world.horde.active ? 'horde' : null, run: () => world.leisure.sleep(this) }];
   }
 }

@@ -1,4 +1,4 @@
-// Test game with real keyboard and mouse. Usage: node tools/playtest.mjs [giorno|costruzione|svago|mouse|ordini|comandi|portatile|tutorial|vigilia|mattino|mappa|fabbrica|cassa|tutto|partite|lingua|scavo|orda ...]  (needs `npm run dev`)
+// Test game with real keyboard and mouse. Usage: node tools/playtest.mjs [giorno|costruzione|svago|mouse|ordini|comandi|portatile|tutorial|vigilia|mattino|mappa|fabbrica|cassa|tutto|partite|lingua|scavo|missioni|orda ...]  (needs `npm run dev`)
 // The domain is only read to know where to go; whatever is "given" for brevity is declared in the names of the steps.
 import { mkdirSync } from 'node:fs';
 import { launch, openGame, sculpted, toEmptyTitle } from './lib.mjs';
@@ -16,7 +16,8 @@ const watchUi = (page) => read(page, () => {
   window.spots = new Map();
   const note = (key, x, y) => window.spots.set(key, { x: x * ui.scale, y: y * ui.scale, at: performance.now() });
   const { button, icon, text } = ui;
-  ui.text = (value, x, y, ...rest) => { note(`t:${value}`, x, y); return text.call(ui, value, x, y, ...rest); };
+  // On the title the rank badge is a number too: the slots are the ones on the left.
+  ui.text = (value, x, y, ...rest) => { note(`t:${value}`, x, y); if (x < ui.w / 4) note(`slot:${value}`, x, y); return text.call(ui, value, x, y, ...rest); };
   ui.button = (b, label, ...rest) => { note(label, b.x + b.w / 2, b.y + b.h / 2); return button.call(ui, b, label, ...rest); };
   ui.icon = (id, x, y, ...rest) => { note(id, x, y); return icon.call(ui, id, x, y, ...rest); };
 });
@@ -112,7 +113,7 @@ async function placeNear(page, icon, id) {
 async function firstDay(browser) {
   const page = await openGame(browser, 'primo giorno');
   await watchUi(page);
-  await click(page, 't:1');
+  await click(page, 'slot:1');
   const wood = await gather(page, 'wood', 15, 25000);
   check('raccoglie legno cliccando i rami', wood >= 8, `(${wood})`);
   const scrap = await gather(page, 'scrap', 7, 16000);
@@ -161,6 +162,7 @@ async function fortress(browser) {
   await wait(page, 150);
   await click(page, 's:woodwall');
   await wait(page, 700);
+  check('un muro in mano non mostra nessuna area', !await read(page, () => window.lamiera.view.areas.mesh.visible));
   const row = [await screenOf(page, 44.5, 53.5), await screenOf(page, 50.5, 53.5)];
   await page.mouse.move(row[0].x, row[0].y);
   await wait(page, 60);
@@ -182,6 +184,8 @@ async function fortress(browser) {
   await page.mouse.move(bench.x, bench.y);
   await wait(page, 100);
   await page.screenshot({ path: 'shots/play-turn.png' });
+  const areaShown = () => read(page, () => window.lamiera.view.areas.mesh.visible);
+  check('indicando il banco si vede a terra fin dove arriva', await areaShown());
   await page.keyboard.press('KeyR', { delay: 40 });
   await wait(page, 100);
   check('R gira il banco già posato (banco regalato)', await benchRot() === 1, `(${await benchRot()})`);
@@ -516,14 +520,37 @@ async function touchpad(browser) {
   await page.mouse.click(...await beside(1));
   await wait(page, 100);
   check('le frecce funzionano anche costruendo', (await rig()).yaw > yaw + 0.3);
-  const scroll = () => read(page, () => window.lamiera.game.buildPanel.scroll);
+  const scroll = () => read(page, () => window.lamiera.game.buildPanel.shelf.offset);
   await page.mouse.move(150, 390);
   await swipe(15, 1);
   const along = await scroll();
   check('l\'elenco scorre di lato con due dita', along > 100, `(${along.toFixed(0)})`);
   await swipe(0, -15);
   check('e anche su e giù', await scroll() < along - 100);
+  // Whoever knows neither gesture nor wheel: arrows at the ends and a bar to drag.
+  const shelfSpot = (name) => read(page, (id) => { const { ui } = window.lamiera.game; const b = ui.marks.get(id); return b && [(b.x + b.w / 2) * ui.scale, (b.y + b.h / 2) * ui.scale]; }, `shelf:${name}`);
+  while (await shelfSpot('previous')) { await page.mouse.click(...await shelfSpot('previous')); await wait(page, 500); }
+  check('all’inizio la freccia indietro è spenta', await scroll() < 1);
+  await page.mouse.click(...await shelfSpot('next'));
+  await wait(page, 600);
+  const turned = await scroll();
+  check('la freccia in fondo all’elenco lo fa scorrere', turned > 200, `(${turned.toFixed(0)})`);
   await page.screenshot({ path: 'shots/play-laptop-build.png' });
+  while (await shelfSpot('next')) { await page.mouse.click(...await shelfSpot('next')); await wait(page, 500); }
+  check('a forza di clic si arriva all’ultimo pezzo', await read(page, async () => { const { STRUCTURES } = await import('/src/config/structures.ts'); const { game } = window.lamiera; const last = Object.keys(STRUCTURES).filter((id) => STRUCTURES[id].cat === game.build.category && !STRUCTURES[id].hidden && !STRUCTURES[id].prize).at(-1); return game.ui.marks.has(`card:${last}`); }));
+  const [barX, barY] = await shelfSpot('bar');
+  const pieces = await read(page, () => { const { game } = window.lamiera; game.build.choose('woodwall'); game.world.player.bag.add('wood', 50); return game.world.structures.size; });
+  await page.mouse.move(barX, barY);
+  await page.mouse.down();
+  await page.mouse.move(barX - 60, barY, { steps: 4 });
+  await wait(page, 100);
+  const dragged = await scroll();
+  await page.screenshot({ path: 'shots/play-laptop-bar.png' });
+  await page.mouse.move(barX - 400, 200, { steps: 4 });
+  await wait(page, 100);
+  await page.mouse.up();
+  await wait(page, 100);
+  check('la barra si trascina, anche uscendo dal pannello, e non costruisce niente', dragged > 0 && await scroll() < 1 && await read(page, () => window.lamiera.game.world.structures.size) === pieces, `(${dragged.toFixed(0)})`);
   await page.keyboard.press('KeyB');
 
   await read(page, () => { const { game } = window.lamiera; window.eaten = 0; game.consume = () => { window.eaten++; }; });
@@ -596,7 +623,7 @@ async function guided(browser) {
   await click(page, 'Salta il tutorial');
   await wait(page, 200);
   const skipped = await look();
-  check('si può saltare', skipped.lesson === null && !skipped.at && skipped.goal === 'wood', JSON.stringify(skipped));
+  check('si può saltare', skipped.lesson === null && !skipped.at && !skipped.busy && skipped.goal === 'wood', JSON.stringify(skipped));
   await page.reload();
   await sculpted(page);
   check('ricaricando resta saltata', await read(page, () => window.lamiera.game.tutorial.settings.tutorialDone));
@@ -931,13 +958,27 @@ async function stowing(browser) {
   await page.reload();
   await page.waitForFunction(() => window.lamiera, null, { timeout: 30000 });
   await watchUi(page);
-  await click(page, 't:1');
+  await click(page, 'slot:1');
   const loaded = await state();
   check('dopo il ricaricamento sono ancora nella cassa', JSON.stringify(loaded.crate) === JSON.stringify(stowed.crate), JSON.stringify(loaded.crate));
   await open();
   await click(page, saw);
   const back = await state();
   check('un clic la riprende e la impugna', back.hand === 'sawblade' && back.crate.length === 1 && back.mine.length === 3, JSON.stringify(back));
+  await page.keyboard.press('KeyQ');
+  await wait(page, 150);
+  await read(page, () => { const { world } = window.lamiera.game; world.player.bag.take('wood', 999); world.player.bag.take('nails', 999); world.player.bag.add('nails', 50); });
+  const visible = (key) => read(page, (k) => performance.now() - (window.spots.get(k)?.at ?? -1e9) < 200, key);
+  await page.keyboard.press('KeyB');
+  await wait(page, 150);
+  await click(page, 'Vita');
+  await click(page, 's:crate');
+  await wait(page, 250);
+  check('scegliendo una cassa si legge da dove arrivano i materiali', await visible('t:Presi da: Zaino, Cassa') && await visible('i:wood'));
+  await read(page, () => { const { world } = window.lamiera.game; Object.assign(world.player, { x: 49.5, y: 66.5 }); });
+  await page.waitForFunction(() => [...window.spots].some(([key, { at }]) => /^t:Legno: 20 in Cassa, a \d+ caselle/.test(key) && performance.now() - at < 200), null, { timeout: 3000 }).catch(() => undefined);
+  check('da lontano dice in quale cassa sono e quanto dista', await read(page, () => [...window.spots].some(([key, { at }]) => /^t:Legno: 20 in Cassa, a 1[0-9] caselle/.test(key) && performance.now() - at < 300)));
+  await page.screenshot({ path: 'shots/play-far.png' });
   check('nessun errore di pagina (cassa)', page.problems.length === 0);
 }
 
@@ -1008,7 +1049,7 @@ async function slots(browser) {
   const give = (n) => read(page, (qty) => window.lamiera.game.world.player.bag.add('wood', qty), n);
   const leave = async () => { await page.keyboard.press('KeyP'); await wait(page, 150); await click(page, 'Torna al titolo'); await click(page, 'Perdi tutto dall’ultima alba. Esci?'); };
   await page.screenshot({ path: 'shots/play-slots-empty.png' });
-  await click(page, 't:2');
+  await click(page, 'slot:2');
   check('una partita nuova occupa il posto scelto', await days() === ',1,', await days());
   const start = await count(page, 'wood');
   await give(9);
@@ -1016,7 +1057,7 @@ async function slots(browser) {
   await sculpted(page);
   await watchUi(page);
   await page.screenshot({ path: 'shots/play-slots-resume.png' });
-  await click(page, 't:2');
+  await click(page, 'slot:2');
   check('ricaricando la pagina si riprende da dove si era', await count(page, 'wood') === start + 9, `(${await count(page, 'wood')})`);
   const cost = await read(page, () => { const from = performance.now(); for (let i = 0; i < 20; i++) window.lamiera.game.suspend(); return (performance.now() - from) / 20; });
   check('mettere da parte la partita non si nota', cost < 8, `(${cost.toFixed(1)} ms)`);
@@ -1031,11 +1072,11 @@ async function slots(browser) {
   await click(page, 'Torna al titolo');
   await page.screenshot({ path: 'shots/play-slots-pause.png' });
   await click(page, 'Perdi tutto dall’ultima alba. Esci?');
-  await click(page, 't:3');
+  await click(page, 'slot:3');
   check('un\'altra partita va in un altro posto', await days() === ',3,1' && await count(page, 'wood') === start, await days());
   await leave();
   await page.screenshot({ path: 'shots/play-slots.png' });
-  await click(page, 't:2');
+  await click(page, 'slot:2');
   check('si riprende dall\'alba, senza ciò che è venuto dopo', await count(page, 'wood') === start + 33, `(${await count(page, 'wood')})`);
   await read(page, () => { const { world } = window.lamiera.game; world.combat.hurtPlayer(world, 999); });
   await wait(page, 1500);
@@ -1044,7 +1085,7 @@ async function slots(browser) {
   await sculpted(page);
   check('ricaricare da morti non evita la morte', await read(page, () => window.lamiera.game.slots[1].suspended === false));
   await watchUi(page);
-  await click(page, 't:2');
+  await click(page, 'slot:2');
   await give(5);
   await read(page, () => { const { game } = window.lamiera; game.suspend(); game.world.combat.hurtPlayer(game.world, 999); });
   await wait(page, 1500);
@@ -1084,8 +1125,10 @@ async function languages(browser) {
   await watchUi(page);
   await wait(page, 300);
   check('ricaricando resta la lingua scelta', await shown(page, 'Language: English'));
-  await click(page, 't:1');
+  await click(page, 'slot:1');
   await page.keyboard.press('KeyP');
+  // The title had the same button elsewhere: its position must be forgotten first.
+  await wait(page, 300);
   await click(page, 'Language: English');
   await wait(page, 400);
   check('dalla pausa si torna all\'italiano e la pausa resta aperta', await shown(page, 't:Pausa') && await shown(page, 'Torna al titolo'));
@@ -1193,7 +1236,97 @@ async function digging(browser) {
   await page.context().close();
 }
 
-const SCENARIOS = { giorno: firstDay, costruzione: fortress, svago: leisure, mouse: touching, ordini: ordering, comandi: handling, portatile: touchpad, tutorial: guided, vigilia: eve, mattino: morning, mappa: mapping, fabbrica: inventing, cassa: stowing, tutto: anything, partite: slots, lingua: languages, scavo: digging };
+/** Missions: the last step of each is played with the mouse, except the kill. Then the crate, death, the reload and the prize of the week. */
+async function missions(browser) {
+  const page = await openGame(browser, 'missioni');
+  await stage(page, { hour: 9, base: true, at: [46.5, 65.5], weather: 'clear' });
+  await watchUi(page);
+  const board = () => read(page, () => { const { board: b } = window.lamiera.game; return { counts: b.daily.map((m) => m.count), done: b.dayDone, crate: b.crate, weekly: b.weekly.count, prize: b.owns('throne') }; });
+  await read(page, async () => {
+    const { Gear } = await import('/src/domain/model/Gear.ts');
+    const { board: b, world } = window.lamiera.game;
+    world.zombies.length = 0;
+    world.player.gears.push(new Gear('melee', ['hammer', 'stick', 'none']));
+    world.player.bag.add('wood', 40);
+    b.state.daily = [{ id: 'forage', count: 2 }, { id: 'build', count: 19 }, { id: 'slaughter', count: 19 }];
+    b.state.weekly = { id: 'sets', count: 2 };
+    world.addNode('shrub', 48, 66);
+  });
+  await settled(page);
+  await click(page, 't:Randagio');
+  await page.screenshot({ path: 'shots/play-missions.png' });
+  check('un clic sulla targa apre le missioni di oggi', await read(page, () => window.lamiera.game.screen?.constructor.name === 'MissionsScreen'));
+  const [, second] = await read(page, () => window.lamiera.game.board.daily.map((m) => m.def.id));
+  await read(page, () => { window.kept = structuredClone(window.lamiera.game.board.state.daily); });
+  await click(page, 'Cambia');
+  check('una missione si cambia con un clic, una volta al giorno', await read(page, (id) => { const { board: b } = window.lamiera.game; const changed = b.daily.some((m, i) => m.def.id !== window.kept[i].id); b.state.daily = window.kept; return changed && !b.canSwap(0) && id === 'build'; }, second));
+  await click(page, 'Medaglie');
+  await wait(page, 200);
+  check('la seconda pagina mostra le medaglie', await read(page, () => performance.now() - (window.spots.get('t:Boscaiolo')?.at ?? -1e9) < 200));
+  await click(page, '×');
+  const bush = await screenOf(page, 48.5, 66.5);
+  await page.mouse.click(bush.x, bush.y, { button: 'right', delay: 50 });
+  await page.waitForFunction(() => window.lamiera.game.board.daily[0].done, null, { timeout: 6000 }).catch(() => undefined);
+  check('raccogliere un cespuglio compie la prima', (await board()).counts[0] === 3);
+  await wait(page, 350);
+  await page.screenshot({ path: 'shots/play-missions-note.png' });
+  check('l’avviso dice quanti punti vale', await read(page, () => performance.now() - (window.spots.get('t:+20 PE')?.at ?? -1e9) < 200));
+  await page.keyboard.press('KeyB');
+  await wait(page, 150);
+  await click(page, 'Arredo');
+  check('un premio non ancora vinto non è nel menu', await read(page, () => performance.now() - (window.spots.get('t:Trono di lamiera')?.at ?? -1e9) > 200));
+  await placeNear(page, 's:chair', 'chair');
+  await click(page, 'Chiudi');
+  check('costruire una sedia compie la seconda', (await board()).counts[1] === 20);
+  await read(page, async () => { const { Zombie } = await import('/src/domain/model/Zombie.ts'); const { world } = window.lamiera.game; const z = new Zombie(world.nextId(), 'walker', world.player.x + 9, world.player.y, false, 0.5); world.zombies.push(z); world.combat.hurtZombie(z, { damage: 999, angle: 0, knockback: 0, burn: 0, shock: 0 }); });
+  await wait(page, 700);
+  const all = await board();
+  await page.screenshot({ path: 'shots/play-missions-done.png' });
+  check('finite tutte c’è una cassa, e la settimana è vinta', all.done && Object.keys(all.crate ?? {}).sort().join() === 'grade,source' && all.weekly === 3 && all.prize, JSON.stringify(all));
+  check('coi punti si sale di grado', await read(page, () => window.lamiera.game.board.career.rank === 3 && performance.now() - (window.spots.get('t:NUOVO GRADO')?.at ?? -1e9) < 200));
+  await read(page, () => window.lamiera.game.save());
+  const bag = () => read(page, () => JSON.stringify(window.lamiera.game.world.player.bag.toJSON()));
+  const before = await bag();
+  const open = async () => { await click(page, 't:Cassa da aprire'); await click(page, 'Apri la cassa'); };
+  await open();
+  check('un clic la apre e riempie lo zaino', await bag() !== before);
+  await wait(page, 2600);
+  await page.screenshot({ path: 'shots/play-missions-open.png' });
+  await wait(page, 2800);
+  const opened = await bag();
+  await page.screenshot({ path: 'shots/play-missions-rank.png' });
+  await click(page, 'Apri la cassa');
+  check('dopo quella del giorno si apre quella del grado', await bag() !== opened);
+  await click(page, '×');
+  await read(page, () => { const { world } = window.lamiera.game; world.combat.hurtPlayer(world, 999); });
+  await wait(page, 1500);
+  await click(page, 'Riprova dall’alba');
+  check('chi muore prima dell’alba la ritrova', await bag() === before && (await board()).crate?.source === 'day');
+  await open();
+  await click(page, '×');
+  check('e dentro ci sono le stesse cose', await bag() === opened);
+  await read(page, () => window.lamiera.game.suspend());
+  await page.reload();
+  await sculpted(page);
+  await watchUi(page);
+  await wait(page, 300);
+  await page.screenshot({ path: 'shots/play-missions-title.png' });
+  check('il titolo ricorda le missioni di oggi', await read(page, () => performance.now() - (window.spots.get('t:Raccogli 3 cespugli di bacche')?.at ?? -1e9) < 200));
+  await click(page, 'slot:1');
+  check('riaprendo il gioco le missioni sono rimaste, e la cassa non si riapre', (await board()).done && (await board()).crate?.source === 'rank' && await bag() === opened);
+  await read(page, () => { const { world } = window.lamiera.game; ['scrap', 'cloth'].forEach((id) => world.player.bag.add(id, 20)); });
+  await page.keyboard.press('KeyB');
+  await wait(page, 150);
+  await click(page, 'Arredo');
+  for (let i = 0; i < 12; i++) { await page.mouse.move(400, 800); await page.mouse.wheel(0, 200); }
+  await wait(page, 200);
+  check('il trono vinto si costruisce', await placeNear(page, 's:throne', 'throne'));
+  await page.screenshot({ path: 'shots/play-throne.png' });
+  check('nessun errore di pagina (missioni)', page.problems.length === 0);
+  await page.context().close();
+}
+
+const SCENARIOS = { giorno: firstDay, costruzione: fortress, svago: leisure, mouse: touching, ordini: ordering, comandi: handling, portatile: touchpad, tutorial: guided, vigilia: eve, mattino: morning, mappa: mapping, fabbrica: inventing, cassa: stowing, tutto: anything, partite: slots, lingua: languages, scavo: digging, missioni: missions };
 const wanted = process.argv.slice(2);
 const chosen = (name) => wanted.length === 0 || wanted.includes(name);
 await Promise.all(Object.entries(SCENARIOS).filter(([name]) => chosen(name)).map(([name, run]) => guard(name, run)));

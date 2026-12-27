@@ -77,7 +77,7 @@ export class NightReportScreen implements Screen {
     const intact = targets.length === 0;
     const y = box.y + 28;
     ui.text(intact ? text.mend.intact : fill(text.report.damaged, { n: targets.length }), box.x + 4, y, { size: 21, weight: 700, color: intact ? C.green : C.amber });
-    costRow(ui, cost, crafting.stock(), box.x, box.y + 68, 32);
+    costRow(ui, cost, crafting, box.x, box.y + 68, 32);
     const buttons = { y: box.y + 104, h: 58 };
     const mend = ui.button({ ...buttons, x: box.x, w: 340 }, text.ui.mendAll, { size: 24, enabled: !intact });
     if (mend && this.age > ARM_SECONDS) game.mendAll();

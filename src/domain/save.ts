@@ -26,6 +26,8 @@ export interface SaveData {
   markers?: SavedMarker[];
   /** The cart in tow: hit points, state, position and direction. Absent if there is none, and in older games. */
   cart?: { id: string; hp: number; state: unknown[]; x: number; y: number; heading: number };
+  /** Absent in games saved before the daily missions. */
+  deliveries?: number[];
   /** Absent in games saved before checkpoints. */
   checkpointDue?: boolean;
 }
@@ -51,6 +53,7 @@ export function serialize(world: World): SaveData {
     night: world.night.save(),
     markers: world.cartography.save(),
     cart: saveCart(world),
+    deliveries: [...world.deliveries],
     checkpointDue: world.checkpoint.due,
   };
 }
@@ -95,6 +98,7 @@ export function deserialize(data: SaveData): World {
   if (data.night) world.night.load(data.night);
   world.cartography.load(data.markers ?? []);
   if (data.cart) restoreCart(world, data.cart);
+  world.deliveries = [...data.deliveries ?? []];
   world.checkpoint.due = data.checkpointDue === true;
   [world.objectives.index, world.objectives.progress] = data.objective;
   return world;

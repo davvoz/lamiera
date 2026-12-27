@@ -15,7 +15,7 @@ npm run build:crazygames   # the folder to upload to CrazyGames, dist-crazygames
 
 ## How to play
 
-A day lasts 10 minutes. From the second night on, every two days at 22:00 a horde arrives, larger each time. At dawn you already know which side it will come from and what kind it is; a working radio also reveals who is coming.
+A day lasts 10 minutes. From the second night on, every two days at 22:00 a horde arrives, larger each time. At dawn you already know which side it will come from and what kind it is; a working radio also reveals who is coming. When five or fewer are left, the panel points at the nearest one; whoever gets stuck far away comes back from another side, so that a horde always ends.
 
 | Horde | From night | What changes |
 | --- | --- | --- |
@@ -33,13 +33,16 @@ After a horde the fallen leave piles to pick up with a click: the larger the hor
 - **Use**: near an object its actions appear, ready to be clicked; a click on the object performs the first one. With the dead close by, a click goes back to striking, and E and G remain.
 - **Gather**: branches and scrap by hand, trees and wrecks with blows, cabinets and vans by searching them. A ruined wall, when clicked, is dismantled and gives rubble (you need the hammer).
 - **Invent**: tools and weapons are assembled from parts (head + handle + mod, or mechanism + stock + mod).
-- **Build**: 72 structures on a grid, in layers (floor, walls and objects, roof). Dragging lays rows and areas.
+- **Build**: 72 structures (plus four to win) on a grid, in layers (floor, walls and objects, roof). Dragging lays rows and areas.
+- **Long lists** (`ui/kit/Shelf.ts`): the wheel or two fingers on a touchpad, the arrows at the ends, or the bar to drag. Arrows and bar are there only when not everything fits.
 - **Move, rotate, dismantle**: while building, click something you built and a menu opens next to it with everything you can do; if its tile also has a floor or a roof, you switch between them there. Moving is free, even far away, and keeps contents, damage and charge; not during a horde, and ruins can only be dismantled. Dismantling gives back part of the materials. A wall rotated by hand stops following its neighbours until it is rotated again or moved. You need the hammer. V, R and Del are optional shortcuts for what is under the cursor.
 - **Dig**: with a shovel (or, more slowly, a pickaxe) choose the trench in the Defense tab and drag over dirt or grass, not asphalt or concrete. The character digs the marked tiles one after the other; going over them again clears the marks. Soil, sand, clay, stone and some iron ore come out. Digging costs energy.
 - **Trenches**: they slow whoever crosses them. Point at one and click what to pour in: dirty water (rain fills them too) slows more and puts out whoever is burning; gasoline waits until you, a burning zombie or an incendiary shot sets it alight, and then the fire runs along the whole trench. Water and gasoline spread through joined trenches. A floor on top makes a bridge, for you and for the dead. A trench cannot be moved: it is filled in with soil.
 - **Earth and concrete**: soil makes earthworks, sand makes sandbags and glass, clay makes bricks, ore makes scrap. The concrete mixer (30 W) turns sand, stone and dirty water into concrete, for the toughest wall.
 - **Tow**: a cart follows you once hitched, and heavy materials you gather go straight into it. The fuller it is, the slower you walk. The button above the tools leaves it where it is; dodging lets go of it. What it carries counts for building and crafting.
-- **Store**: with a crate or a locker open, a click passes items and tools from one side to the other. Each container holds six tools, which keep their wear.
+- **Store**: with a crate or a locker open, a click passes items and tools from one side to the other. Each container has a few places for tools, which keep their wear. Within 9 tiles of it, building, repairing and crafting use its materials directly; food, medicine, ammo and seeds must be in the bag.
+- **Materials**: under the cost of what you are choosing, one line says which containers it will be taken from or, if something is missing, which one has it and how far it is; pointing at a material lists every place that holds it. While building, tags on the containers show what they hold: green ones are in use, a red one is too far.
+- **Areas**: while building, the piece in hand, pointed at or clicked shows on the ground how far it reaches: where a crate or a bench can be used, where a turret shoots, where a pole gives power. With something that needs power in hand, the blue area is where it would connect. The radii come from `domain/systems/areas.ts`, the same constants the rules use.
 - **Find your way**: the map is crafted by hand (3 cloth, 1 wood) and, kept in the bag, turns on the minimap, rotated like the view. M opens it full size: that is where markers are pinned (1 scrap and 1 cloth make 3), with four symbols. Distant ones stay on the edge of the minimap and show the direction.
 - **Power**: generators, sun and wind; poles extend the grid. If there is not enough power, defenses come first.
 - **Live**: hunger, thirst, energy and morale. High morale speeds up work and blows; repeating the same pastime gives less and less. The computer and the arcade cabinet hold real minigames.
@@ -56,6 +59,20 @@ After a horde the fallen leave piles to pick up with a click: the larger the hor
 | 7 / 8 / 9 | eat, drink, heal | T | repair the whole shelter |
 | P | pause, controls, language | V / Del | while building: move / dismantle what you point at |
 | M | map and markers | | |
+
+## Missions
+
+Three missions a day, one easy, one medium and one hard, shown under the current objective once the tutorial is over; a click opens them. They follow the player's real calendar, not the days of the game, and count in whichever of the three games is being played. All three done give a crate; every seventh is a rich one, and skipping days loses nothing: you carry on from the same place in the round.
+
+The mission of the week does not expire: once done, the next one comes the following Monday. The first four win a decoration (scrap throne, disco ball, aquarium, scrap phoenix) that can then be built from the Decor tab in every game; after those, a rich crate.
+
+Missions, objectives and medals give points, and points make ranks: ten of them, from Stray to Scrap sovereign, each with a crate of its own. Ten medals (bronze, silver, gold) count what is done over all the games. Objectives pay once: starting again does not give the points twice. One mission a day can be swapped, if it is not to your liking.
+
+A closed crate never tells what is inside. The contents are drawn from `CRATES` (`config/missions.ts`) when it is won, not when it is opened: dying and opening it again gives the same things. Now and then a common crate turns out to be a rich one. Crates are only earned by playing, never sold.
+
+While playing, every step forward shows up under the missions plate (`ui/screens/MissionFeed.ts`), with a sound and sparks when something is won. `ui/screens/MissionsScreen.ts` holds the rank, the crate being opened, the path of the seven crates and the medals.
+
+The rules are in `domain/missions/`. `MissionBoard` listens to the events of the current world and knows nothing about where it is stored or what time it is: both come from outside (`infra/MissionRepository.ts`, key `lamiera.missions`). The draw depends on the date and on how far the objectives have got, so nobody is asked for turrets before having power; moving to a younger game changes the missions not started yet. A crate is opened inside a game: whoever dies before dawn goes back to a checkpoint without its contents, and finds the crate to open again (`World.deliveries`).
 
 ## Tutorial
 
@@ -103,6 +120,7 @@ src/domain/    pure rules, no graphics: they run and are tested on their own
   model/       player, zombies, structures, inventory, tools
   behaviors/   composable abilities of structures (light, generator, bed, turret, garden…)
   systems/     clock, weather, power, paths, combat, hordes, building, leisure…
+  missions/    missions of the real day and week, shared by all the games
   World.ts     aggregate: advances in small steps (about 1/60 s at most) and emits events
 src/view/      3D scene: reads the world and reacts to its events
   figures/     characters sculpted by code: clay, skeleton, gaits, clothes, crowd
@@ -127,5 +145,11 @@ src/app/       Input, build mode, GameController that connects everything
 | a variant of a zombie | a sculpting function in its file in `view/figures/` (`walkers.ts` for walkers): just add it to the list at the bottom |
 | a marker symbol | `config/markers.ts`, the texts, its look in `MARKER_LOOK` (`ui/map/mapView.ts`) |
 | a kind of horde | an entry in `config/hordes.ts` and the texts |
+| an objective | an entry at the end of `config/objectives.ts` (saves hold a position in the list) and the texts |
+| a daily or weekly mission | an entry in `config/missions.ts` (any domain event will do) and the texts |
+| something in the crates | an entry in the pools of `CRATES` (`config/missions.ts`) |
+| a prize | a structure with `prize: true`, its id in `PRIZES` (`config/missions.ts`), the texts and the model |
+| a rank | an entry in `RANKS` (`config/missions.ts`) with its points and crate, and its name in the texts (`rank`) |
+| a medal | an entry in `MEDALS` (`config/missions.ts`), the texts (`medal`) and its glyph in `ui/kit/insignia.ts` |
 | a tutorial lesson | an entry in `LESSONS` (`config/tutorial.ts`), named after its objective |
 | a building to explore | an ASCII map in `config/prefabs.ts` |

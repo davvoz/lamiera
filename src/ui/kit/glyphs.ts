@@ -118,10 +118,39 @@ export const GLYPHS = {
     c.fillRect(-4.2, 1, 8.4, 1.6);
     c.restore();
   },
+  check: (c) => {
+    c.lineWidth = 3.6;
+    c.lineJoin = 'round';
+    c.beginPath();
+    c.moveTo(-7.5, 0.5);
+    c.lineTo(-2.2, 6);
+    c.lineTo(7.8, -6);
+    c.stroke();
+  },
+  tree: (c) => {
+    c.fillRect(-1.4, 4, 2.8, 5.5);
+    for (const [y, w] of [[-9.5, 4.5], [-5, 6.2], [-0.5, 7.8]]) poly(c, [0, y, w, y + 6.4, -w, y + 6.4]);
+  },
+  gift: (c) => {
+    c.fillRect(-9, -4, 18, 4);
+    c.fillRect(-7.8, 1.2, 15.6, 8);
+    c.lineWidth = 1.9;
+    for (const side of [-1, 1]) {
+      c.beginPath();
+      c.ellipse(side * 3.4, -6.4, 3.2, 1.9, side * 0.5, 0, 6.3);
+      c.stroke();
+    }
+    c.save();
+    c.globalCompositeOperation = 'destination-out';
+    c.fillRect(-1.2, -4, 2.4, 13.2);
+    c.restore();
+  },
   flag: (c) => {
     c.fillRect(-6, -9.5, 2.2, 19);
     poly(c, [-3.8, -9, 8, -4.6, -3.8, 0.6]);
   },
+  previous: (c) => poly(c, [5, -9.5, 5, 9.5, -6, 0]),
+  next: (c) => poly(c, [-5, -9.5, -5, 9.5, 6, 0]),
   rotate: turnArrow,
   rotateBack: (c) => { c.scale(-1, 1); turnArrow(c); },
   relocate: (c) => {

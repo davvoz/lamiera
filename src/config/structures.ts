@@ -98,6 +98,10 @@ export const STRUCTURES: Readonly<Record<string, StructureDef>> = {
   flag: { ...decor, cost: { cloth: 4, wood: 3 }, beauty: 2 },
   gnome: { ...decor, low: true, cost: { rubble: 3, chem: 1 }, beauty: 2.5 },
   trophy: { ...decor, low: true, cost: { wood: 3, nails: 4, rope: 1 }, beauty: 1.5 },
+  throne: { ...decor, solid: true, low: true, hp: 160, prize: true, cost: { scrap: 8, cloth: 2 }, beauty: 5 },
+  discoball: { ...decor, prize: true, cost: { glass: 3, scrap: 3 }, beauty: 5, behaviors: [light(0xc78bff, 5, 7, 1.2)] },
+  aquarium: { ...decor, size: two, solid: true, low: true, hp: 60, prize: true, cost: { glass: 4, water: 2 }, beauty: 6, behaviors: [light(0x59d8ff, 2.4, 5, 1.5)] },
+  phoenix: { ...decor, solid: true, hp: 220, prize: true, cost: { scrap: 14, fuel: 1 }, beauty: 8, behaviors: [light(0xff7a24, 10, 8, 1.3, true)] },
 
   // ── Ruined world ──────────────────────────────────────────
   brickwall: { ...wall, hidden: true, hp: 380, cost: { rubble: 7 } },

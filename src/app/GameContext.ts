@@ -1,3 +1,5 @@
+import type { Loot } from '../domain/missions/draw';
+import type { MissionBoard } from '../domain/missions/MissionBoard';
 import type { World } from '../domain/World';
 import type { SlotSummary } from '../infra/SaveRepository';
 import type { Screen } from '../ui/Screen';
@@ -35,6 +37,10 @@ export interface GameContext {
   /** Where the guide for new players has got to; null if it is over. */
   readonly lesson: Progress | null;
   skipTutorial(): void;
+  /** The missions of the real day and week; null while the guide for new players is on. */
+  readonly missions: MissionBoard | null;
+  /** Opens the crate won with the missions. */
+  claimSupplies(): Loot | null;
   /** Opens or closes the full-size map; without a map, says how to get one. */
   toggleMap(): void;
   /** Repairs everything the materials allow, and reports how it went. */

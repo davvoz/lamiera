@@ -1,7 +1,8 @@
 import { STRUCTURES } from '../config/structures';
 import type { Layer, StructureCategory } from '../config/types';
 import { clamp, type Point } from '../domain/core/math';
-import type { Structure } from '../domain/model/Structure';
+import { footprint, type Structure } from '../domain/model/Structure';
+import { areaOf, supplyZones, type Zone, zoneOf } from '../domain/systems/areas';
 import type { Building, HandlingProblem } from '../domain/systems/Building';
 import type { World } from '../domain/World';
 
@@ -42,6 +43,19 @@ export class BuildMode {
 
   /** The layer of what is being handled. */
   get working(): Layer { return this.held ? STRUCTURES[this.held].layer : this.chosen?.def.layer ?? 'body'; }
+
+  /** The structure whose area is of interest: the one with its menu open or, without a menu, the one pointed at. */
+  get subject(): Structure | null { return this.chosen ?? this.target; }
+
+  /** On the ground: how far the structure in hand, clicked or pointed at reaches, and where the one in hand would get power. */
+  zones(world: World): { own: Zone[]; supply: Zone[] } {
+    const { held, subject } = this;
+    const id = held ?? subject?.defId;
+    if (!id) return { own: [], supply: [] };
+    const area = areaOf(world, id);
+    const rects = held ? this.spots.map(({ x, y }) => footprint(STRUCTURES[held], x, y, this.rot)) : [subject].flatMap((s) => (s ? [s.rect] : []));
+    return { own: area ? rects.map((rect) => zoneOf(area, rect)) : [], supply: held ? supplyZones(world, held, this.carried) : [] };
+  }
 
   toggle(): void { if (this.active) this.exit(); else this.active = true; }
   exit(): void { Object.assign(this, { active: false, spots: [], target: null, problem: null, request: null }); this.release(); }

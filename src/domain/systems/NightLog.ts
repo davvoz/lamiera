@@ -56,10 +56,13 @@ export class NightLog {
 
   private close(): void {
     if (!this.running) return;
-    this.running.spoils = dropSpoils(this.world, this.richest());
-    this.pending = this.running;
+    const report = this.running;
+    report.spoils = dropSpoils(this.world, this.richest());
+    this.pending = report;
     this.running = null;
     this.fallen = [];
+    const standing = [...this.world.structures.values()].filter((s) => !s.wild && s.def.solid).length;
+    if (total(report.lost) === 0 && standing >= HORDES.shelter) this.world.events.emit('hordeFlawless', { size: report.size });
   }
 
   /** Those who carry good stuff always leave it; among the others, one every so many. */

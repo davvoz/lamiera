@@ -11,6 +11,7 @@ import { Effects } from './fx/Effects';
 import { LightPool } from './fx/LightPool';
 import { Rain } from './fx/Rain';
 import { IconForge } from './IconForge';
+import { AreaView } from './world/AreaView';
 import { Atmosphere } from './world/Atmosphere';
 import { BuildGhost } from './world/BuildGhost';
 import { CharacterView } from './world/CharacterView';
@@ -21,6 +22,8 @@ import { ScenePicker } from './world/ScenePicker';
 import { StructureView } from './world/StructureView';
 
 const RADIUS = 21;
+/** The same as in the texts that explain them. */
+const AREA_COLORS = { own: 0xf2a83b, supply: 0x62acc9 } as const;
 /** `roofs`: while building, roofs are hidden, unless you are working on them. */
 export interface ViewState { building: boolean; roofs: boolean; lead: { x: number; y: number } }
 
@@ -31,6 +34,9 @@ export class GameView {
   readonly models = new ModelLibrary();
   readonly icons: IconForge;
   readonly ghost: BuildGhost;
+  /** How far the structure being handled reaches and, in another colour, where there is power to connect to. */
+  readonly areas: AreaView;
+  readonly supply: AreaView;
   readonly picker: ScenePicker;
   private readonly atmosphere: Atmosphere;
   private readonly structures: StructureView;
@@ -61,6 +67,8 @@ export class GameView {
     this.cables = new Cables(scene);
     this.rain = new Rain(scene);
     this.ghost = new BuildGhost(scene, this.models);
+    this.supply = new AreaView(scene, AREA_COLORS.supply, 0.1);
+    this.areas = new AreaView(scene, AREA_COLORS.own, 0.11);
     this.picker = new ScenePicker(this.stage, this.rig, this.models);
     this.icons = new IconForge(this.stage.renderer, this.models, scene.environment);
   }

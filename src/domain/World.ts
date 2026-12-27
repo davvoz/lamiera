@@ -48,6 +48,8 @@ export class World {
   readonly structures = new Map<number, Structure>();
   readonly nodes = new Map<number, ResourceNode>();
   zombies: Zombie[] = [];
+  /** The supply crates already opened in this game: going back to the checkpoint also gives back those opened after it. */
+  deliveries: number[] = [];
   readonly player = new Player();
   readonly clock = new Clock();
   readonly weather = new Weather();

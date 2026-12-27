@@ -6,9 +6,11 @@ import { GameController } from './app/GameController';
 import { Input } from './app/Input';
 import { LanguageChoice } from './app/LanguageChoice';
 import { Tutorial } from './app/Tutorial';
+import { MissionBoard } from './domain/missions/MissionBoard';
 import { pickLanguage, setLanguage, text } from './i18n';
 import { createPlatform } from './infra/platform/createPlatform';
 import type { KeyValueStore, Platform } from './infra/platform/Platform';
+import { LocalMissionRepository } from './infra/MissionRepository';
 import { playerLocale } from './infra/playerLocale';
 import { LocalSaveRepository } from './infra/SaveRepository';
 import { LocalSettingsRepository } from './infra/SettingsRepository';
@@ -28,7 +30,8 @@ async function boot(platform: Platform): Promise<void> {
   const language = new LanguageChoice(settings, platform.locale);
   await Promise.all([`20px ${DISPLAY}`, `500 20px ${BODY}`, `600 20px ${BODY}`, `700 20px ${BODY}`].map((font) => document.fonts.load(font)));
   const view = new GameView(addCanvas());
-  const game = new GameController(view, addCanvas(), new Input(globalThis.window), { platform, saves: new LocalSaveRepository(storage), language, tutorial: new Tutorial(settings) });
+  const missions = new MissionBoard(new LocalMissionRepository(storage), () => new Date(), () => settings.tutorialDone);
+  const game = new GameController(view, addCanvas(), new Input(globalThis.window), { platform, saves: new LocalSaveRepository(storage), language, tutorial: new Tutorial(settings), missions });
   const resize = (): void => game.resize(window.innerWidth, window.innerHeight, Math.min(1.5, globalThis.devicePixelRatio));
   window.addEventListener('resize', resize);
   document.addEventListener('visibilitychange', () => {

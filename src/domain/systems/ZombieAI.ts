@@ -34,6 +34,11 @@ export class ZombieAI {
     else this.field.compute(world, [world.player]);
   }
 
+  /** Brings the paths to the player up to date, before asking `reaches`. */
+  survey(world: World): void { this.field.compute(world, [world.player]); }
+  /** Whether a zombie can get from here to the player, breaking structures if need be. */
+  reaches(p: Point): boolean { return this.field.reaches(p); }
+
   /** Zombies within a radius, from the grid of the last step. */
   near(p: Point, radius: number): Zombie[] {
     const found: Zombie[] = [];
@@ -69,6 +74,7 @@ export class ZombieAI {
     else if (z.stagger <= 0 && z.shock <= 0) this.act(world, z, dt);
     else { z.vx = 0; z.vy = 0; }
     this.move(world, z, dt);
+    z.trackProgress(dt);
     z.slow = 1;
   }
 
@@ -189,12 +195,19 @@ export class ZombieAI {
     world.events.emit('zombieScream', { zombie: z });
   }
 
+  /** Two at a gap would push each other away forever: after a while the one in front stops giving way. */
+  private elbows(z: Zombie, other: Zombie): boolean {
+    if (z.stall < ZOMBIE_AI.elbowRoom) return false;
+    const ahead = this.field.costAt(other) - this.field.costAt(z);
+    return ahead > 0 || (ahead === 0 && z.id < other.id);
+  }
+
   private move(world: World, z: Zombie, dt: number): void {
     let sx = 0;
     let sy = 0;
     this.near(z, z.def.radius + 0.6).forEach((other) => {
       const d = dist(z, other);
-      if (other === z || d < 1e-4) return;
+      if (other === z || d < 1e-4 || this.elbows(z, other)) return;
       const overlap = z.def.radius + other.def.radius + 0.12 - d;
       if (overlap <= 0) return;
       const share = (other.def.mass / (z.def.mass + other.def.mass)) * overlap * ZOMBIE_AI.separation * 2;

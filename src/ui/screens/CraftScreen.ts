@@ -8,7 +8,7 @@ import { fill, gearName, itemName, recipeName, text } from '../../i18n';
 import type { Screen } from '../Screen';
 import { C } from '../kit/theme';
 import type { Box, Ui } from '../kit/Ui';
-import { costRow, dialog, tabs } from '../kit/widgets';
+import { costRow, dialog, sourceLine, tabs } from '../kit/widgets';
 import { describeUse } from './Hud';
 
 type Tab = 'recipes' | 'invent';
@@ -70,7 +70,8 @@ export class CraftScreen implements Screen {
     ui.text(recipeName(this.recipe, out), area.x + area.w / 2 - 8, top + 292, { size: 32, font: 'display', align: 'center', max: area.w - 20 });
     ui.paragraph(describeUse(out), area.x + area.w / 2 - 8, top + 326, area.w - 30, { size: 19, align: 'center', color: C.muted });
     if (station) ui.text(fill(text.ui.needs, { s: text.station[station] }), area.x + 10, top + 384, { size: 20, weight: 600, color: near.has(station) ? C.green : C.red });
-    costRow(ui, cost, game.world.crafting.stock(), area.x + 6, top + 430, 48);
+    costRow(ui, cost, game.world.crafting, area.x + 6, top + 424, 48);
+    sourceLine(ui, cost, game.world.crafting, area.x + 10, top + 466, area.w - 36);
     if (ui.button({ x: area.x + 10, y: top + 490, w: area.w - 36, h: 62 }, text.ui.make, { enabled: game.world.crafting.canCraft(this.recipe), size: 28 })) this.make(game, this.recipe);
     ui.text(`${itemName(out)}: ${game.world.crafting.stock().count(out)}`, area.x + area.w / 2 - 8, top + 584, { size: 19, align: 'center', color: C.muted });
   }
@@ -146,7 +147,8 @@ export class CraftScreen implements Screen {
     const full = player.gears.length >= MAX_GEARS;
     const label = full ? text.message.full : text.ui.assemble;
     const enabled = crafting.canAssemble(parts);
-    const go = { x: area.x + 10, y: top + 580, w: area.w - 36, h: 60 };
+    const go = { x: area.x + 10, y: top + 580, w: area.w - 36, h: 50 };
+    sourceLine(ui, assemblyCost(parts), crafting, area.x + 10, top + 645, area.w - 36);
     if (enabled) ui.mark('assemble', go);
     if (ui.button(go, label, { enabled, size: full ? 22 : 28 }) && crafting.assemble(this.blueprint, parts)) game.sound('craft');
   }
@@ -154,7 +156,6 @@ export class CraftScreen implements Screen {
   /** Up to six materials: two rows of three. */
   private drawAssemblyCost(ui: Ui, game: GameContext, area: Box, parts: string[]): void {
     const entries = Object.entries(assemblyCost(parts));
-    const stock = game.world.crafting.stock();
-    [entries.slice(0, 4), entries.slice(4)].forEach((row, i) => costRow(ui, Object.fromEntries(row), stock, area.x - 4, area.y + (entries.length > 4 ? 520 : 540) + i * 40, 36));
+    [entries.slice(0, 4), entries.slice(4)].forEach((row, i) => costRow(ui, Object.fromEntries(row), game.world.crafting, area.x - 4, area.y + (entries.length > 4 ? 520 : 540) + i * 40, 36));
   }
 }

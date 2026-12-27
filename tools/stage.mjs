@@ -22,6 +22,14 @@ export async function stage(page, scene) {
     if (scene.plan) world.horde.plan = { day: scene.day ?? 2, known: false, ...scene.plan };
     if (scene.weather) { world.weather.state = scene.weather; world.weather.until = 999; }
     const { player } = world;
+    // Missions of the player, not of the game: `won` weekly ones completed, `daily: 'done'` for those of today.
+    if (scene.missions) {
+      const { board } = game;
+      if (scene.missions.xp) board.career.state.xp = scene.missions.xp;
+      if (scene.missions.medals) Object.assign(board.career.state.medals, scene.missions.medals);
+      if (scene.missions.won) board.state.won = scene.missions.won;
+      if (scene.missions.daily === 'done') { board.state.daily.forEach((task) => { task.count = 999; }); board.completeDay(); }
+    }
     if (scene.base) {
       const area = { x: base.x - 6, y: base.y - 3, w: base.w + 14, h: base.h + 10 };
       const inside = (o) => o.rect.x < area.x + area.w && o.rect.x + o.rect.w > area.x && o.rect.y < area.y + area.h && o.rect.y + o.rect.h > area.y;
@@ -41,6 +49,11 @@ export async function stage(page, scene) {
       world.structures.forEach((s) => s.behaviors.forEach((b) => { if ('left' in b) b.left = 900; if ('ammo' in b) b.ammo = 200; if ('growth' in b) { b.growth = 0.85; b.water = 1; } if ('charge' in b) b.charge = 9000; }));
       game.view.world = world;
     }
+    // Materials in the containers: [x, y, items]; where there is none, a crate is placed.
+    (scene.stores ?? []).forEach(([x, y, items]) => {
+      const store = world.body.get(x, y) ?? world.addStructure('crate', x, y, 0);
+      Object.entries(items).forEach(([id, qty]) => store.behaviors.find((b) => b.inventory).inventory.add(id, qty));
+    });
     if (scene.at) [player.x, player.y] = scene.at;
     // Earthworks around the player, on cleared ground: [structure, dx, dy, rot, saved state of its first behavior].
     if (scene.earth) {
@@ -77,8 +90,10 @@ export async function stage(page, scene) {
     if (scene.play !== false) { game.startPlaying(); game.save(); }
     if (scene.build) { game.build.active = true; game.build.category = scene.build; }
     // The most crowded menu: a broken object, with floor and roof, with a long refund and too far away.
-    if (scene.menu) { const seen = world.body.get(49, 53); seen.hp *= 0.4; const at = { x: seen.x, y: seen.y }; game.build.update(world, { cursor: at, pressed: at, seen }, { clicked: true, released: false }, true); }
+    if (scene.held) game.build.choose(scene.held);
+    if (scene.menu) { const seen = world.body.get(...(scene.menu === true ? [49, 53] : scene.menu)); seen.hp *= 0.4; const at = { x: seen.x, y: seen.y }; game.build.update(world, { cursor: at, pressed: at, seen }, { clicked: true, released: false }, true); }
     if (scene.screen === 'pause') { const { PauseScreen } = await import('/src/ui/screens/TitleScreens.ts'); game.open(new PauseScreen()); }
+    else if (scene.screen === 'missions') { const { MissionsScreen } = await import('/src/ui/screens/MissionsScreen.ts'); const s = new MissionsScreen(game.board.career.xp); if (scene.tab) s.tab = scene.tab; game.open(s); }
     else if (scene.screen) { const { CraftScreen } = await import('/src/ui/screens/CraftScreen.ts'); const { BagScreen } = await import('/src/ui/screens/BagScreen.ts'); game.open(scene.screen === 'bag' ? new BagScreen() : new CraftScreen(scene.screen === 'invent' ? 'invent' : 'recipes')); }
     if (scene.dead) world.combat.hurtPlayer(world, 999);
   }, { scene, base: BASE });
