@@ -53,6 +53,9 @@ L'utente parla italiano: rispondi in italiano. I commenti nel codice e il README
 - Missioni aggiunte il 27 dicembre 2026 (l'utente: «dare un motivo per tornare il giorno dopo»), vedi README. CrazyGames valuta il ritorno al giorno dopo: con Stormcoil era il 4,85%. Scelte: giorni veri e non di gioco; saltare un giorno non fa perdere nulla; la settimanale non scade; premi piccoli. `MissionBoard` sta fuori dal mondo, perché vale per tutte le partite. Obiettivi lunghi in fondo a `config/objectives.ts` (21 → 29). L'evento `hordeFlawless` vuole almeno `HORDES.shelter` pezzi solidi in piedi, altrimenti basterebbe scappare.
 - Missioni rese più da gioco il 27 dicembre 2026 (l'utente: «dovrebbero essere + gamificanti»): punti e dieci gradi, medaglie (`domain/missions/Career.ts`), avvisi in partita (`MissionFeed`), apertura della cassa, un cambio di missione al giorno. Le casse sono a sorpresa per volere dell'utente («non si deve sapere cosa ci sarà dentro»): il contenuto non va mai mostrato prima di aprirle, nemmeno nei suggerimenti. Mai a pagamento. I valori di `XP` e `RANKS` sono una prima stima.
 - Orda infinita corretta il 27 dicembre 2026 (l'utente era bloccato alle 13 del giorno dopo per un solo zombie incastrato, senza poter dormire): si nasce solo dove il giocatore è raggiungibile (`ZombieAI.reaches`), chi resta fermo lontano riparte da un altro punto (`HordeDirector.regroup`), a un varco chi è davanti smette di cedere il passo (`ZombieAI.elbows`), e quando ne restano cinque o meno il pannello indica il più vicino (`HordeDirector.last`). Prove in `tests/stragglers.test.ts`.
+- Grafica a livelli aggiunta il 29 dicembre 2026 (l'utente: «ho visto altri giochi che hanno nei settings la qualità grafica»), vedi README: pulsante nel titolo e in pausa, automatica di partenza. Misure su una scheda simulata via software (`--use-angle=swiftshader`), 800×450: alta circa 800 ms a fotogramma, bassa 173; metà del costo dell'alta sono i campioni. Gli strumenti partono sempre da «alta» (`openGame` in `tools/lib.mjs`), altrimenti un PC carico cambierebbe immagini e misure.
+- Copertine rifatte due volte il 29 dicembre 2026 (l'utente: «usare più colori», poi «è poco da marketing»: la prima sembrava un'inquadratura del gioco). Ora sono una locandina: il sopravvissuto spara in primo piano, il colosso contro il sole, l'orda a sinistra, il rifugio a destra. Corpi riscolpiti più fini, luci, cielo, sparo e titolo stanno in `tools/covers/poster.js`; bozze veloci con `node tools/covers/covers.mjs <cartella> 0.6`. Vanno giudicate anche a 280 px di larghezza. Niente insegne al neon: contengono lettere, e CrazyGames ammette solo il titolo. Per l'utente **il sangue non è un problema**: non riproporre di attenuarlo.
+- Il nome resta **Lamiera** (deciso dall'utente il 29 dicembre 2026): non riproporre di cambiarlo.
 - Le missioni non devono dipendere da cose che finiscono: le auto sono 18 in tutto e non si riformano.
 - I bot sono rimandati a dopo l'uscita: l'utente ha detto che il gioco «forse è già abbastanza complesso».
 
@@ -61,7 +64,7 @@ L'utente parla italiano: rispondi in italiano. I commenti nel codice e il README
 - Gesti su un touchpad vero (provati solo simulati) e il pizzico su Safari.
 - Audio all'ascolto.
 - Equilibrio su molti giorni di fila.
-- Prestazioni su PC meno potenti.
+- Prestazioni su PC meno potenti veri (la grafica automatica è provata solo su una scheda simulata).
 - Schermi oltre i 60 Hz e browser diversi da Chrome.
 
 ### Limiti attuali
@@ -87,7 +90,7 @@ Prima di dichiarare finito un lavoro:
 ```
 npm run check                                              # lint, test, build
 npm run dev                                                # in un altro terminale, serve ai due comandi sotto
-node tools/playtest.mjs giorno costruzione svago mouse ordini comandi portatile tutorial vigilia mattino mappa fabbrica cassa tutto partite lingua scavo missioni   # tastiera e mouse simulati, in parallelo
+node tools/playtest.mjs giorno costruzione svago mouse ordini comandi portatile tutorial vigilia mattino mappa fabbrica cassa tutto partite lingua scavo missioni grafica   # tastiera e mouse simulati, in parallelo
 node tools/audit.mjs                                       # testi e riquadri a ogni misura di finestra, in due lingue
 npm run build:crazygames; node tools/crazygames.mjs --real # la versione per CrazyGames
 node tools/playtest.mjs orda                               # da solo: misura i fotogrammi
@@ -109,6 +112,7 @@ node tools/figures.mjs shots hero walkers giants           # personaggi da vicin
 - In `ModelBuilder.at` le rotazioni sono in ordine `YXZ`: con l'ordine predefinito alberi ed erba crescono da un lato solo.
 - Il passo della simulazione varia per riempire esattamente il fotogramma: nelle regole usa sempre `dt`, mai "per fotogramma".
 - Nei corpi scolpiti `relief` su una stoffa sottile la assottiglia e la buca: le onde di una falda vanno nella sua forma (`drape` in `flare`). Una stoffa più sottile di una cella della maglia sparisce.
+- Un arto più sottile di una cella della maglia sparisce: ai corridori mancavano i polsi e le mani volavano staccate. Le parti fini vanno nello strato delle mani (`wrist` in `anatomy.ts`); `tests/figures.test.ts` controlla gli avambracci di tutti i corpi.
 - Un corpo nuovo cambia il numero atteso da `FIGURE_COUNT` in `tools/lib.mjs`.
 - In costruzione la visuale non deve muoversi da sola, e un trascinamento parte da dove è stato premuto il mouse (`pressX/pressY`), altrimenti si perde il primo muro.
 - Un clic colpisce solo se è iniziato sul mondo (`worldPress` in `GameController`), non su un pulsante.

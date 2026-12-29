@@ -1,4 +1,4 @@
-// Test game with real keyboard and mouse. Usage: node tools/playtest.mjs [giorno|costruzione|svago|mouse|ordini|comandi|portatile|tutorial|vigilia|mattino|mappa|fabbrica|cassa|tutto|partite|lingua|scavo|missioni|orda ...]  (needs `npm run dev`)
+// Test game with real keyboard and mouse. Usage: node tools/playtest.mjs [giorno|costruzione|svago|mouse|ordini|comandi|portatile|tutorial|vigilia|mattino|mappa|fabbrica|cassa|tutto|partite|lingua|scavo|missioni|grafica|orda ...]  (needs `npm run dev`)
 // The domain is only read to know where to go; whatever is "given" for brevity is declared in the names of the steps.
 import { mkdirSync } from 'node:fs';
 import { launch, openGame, sculpted, toEmptyTitle } from './lib.mjs';
@@ -1326,7 +1326,40 @@ async function missions(browser) {
   await page.context().close();
 }
 
-const SCENARIOS = { giorno: firstDay, costruzione: fortress, svago: leisure, mouse: touching, ordini: ordering, comandi: handling, portatile: touchpad, tutorial: guided, vigilia: eve, mattino: morning, mappa: mapping, fabbrica: inventing, cassa: stowing, tutto: anything, partite: slots, lingua: languages, scavo: digging, missioni: missions };
+/** The graphics button, on the title and in the pause; the automatic choice is fed slow frames, as on a weak computer. */
+async function graphics(browser) {
+  const page = await openGame(browser, 'grafica');
+  await stage(page, { hour: 21, base: true, at: [44.5, 64.5], torch: true, zombies: 12 });
+  const state = () => read(page, () => { const { game, view } = window.lamiera; const { sun } = view.atmosphere; return { mode: game.graphics.mode, level: game.graphics.level, ratio: view.stage.ratio, shadow: sun.castShadow, lamps: view.lights.lights.length }; });
+  const stored = () => read(page, () => JSON.parse(localStorage.getItem('lamiera.settings')));
+  await page.keyboard.press('KeyP');
+  await watchUi(page);
+  await wait(page, 300);
+  await click(page, 'Grafica: alta');
+  await wait(page, 500);
+  const medium = await state();
+  check('dalla pausa si passa alla grafica media', medium.level === 'medium' && medium.shadow && medium.lamps === 6, JSON.stringify(medium));
+  await click(page, 'Grafica: media');
+  await wait(page, 500);
+  const low = await state();
+  check('poi alla bassa: meno pixel e niente ombre', low.level === 'low' && low.ratio === 0.75 && !low.shadow && low.lamps === 4, JSON.stringify(low));
+  check('la scelta è salvata', (await stored()).graphics === 'low');
+  await click(page, 'Grafica: bassa');
+  await wait(page, 500);
+  check('infine torna automatica, partendo dalla più alta', (await state()).mode === 'auto' && (await stored()).graphics === null, JSON.stringify(await state()));
+  await read(page, () => { const { graphics: choice } = window.lamiera.game; for (let i = 0; i < 200; i++) choice.frame(0.05); });
+  check('se il computer rallenta, l\'automatica si abbassa e se lo ricorda', (await state()).level !== 'high' && (await stored()).autoGraphics === (await state()).level, JSON.stringify(await state()));
+  await wait(page, 500);
+  await page.screenshot({ path: 'shots/play-graphics.png' });
+  await page.reload();
+  await sculpted(page);
+  const back = await state();
+  check('ricaricando riparte dal livello trovato', back.mode === 'auto' && back.level !== 'high', JSON.stringify(back));
+  check('nessun errore di pagina (grafica)', page.problems.length === 0);
+  await page.context().close();
+}
+
+const SCENARIOS = { giorno: firstDay, costruzione: fortress, svago: leisure, mouse: touching, ordini: ordering, comandi: handling, portatile: touchpad, tutorial: guided, vigilia: eve, mattino: morning, mappa: mapping, fabbrica: inventing, cassa: stowing, tutto: anything, partite: slots, lingua: languages, scavo: digging, missioni: missions, grafica: graphics };
 const wanted = process.argv.slice(2);
 const chosen = (name) => wanted.length === 0 || wanted.includes(name);
 await Promise.all(Object.entries(SCENARIOS).filter(([name]) => chosen(name)).map(([name, run]) => guard(name, run)));

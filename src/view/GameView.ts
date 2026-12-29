@@ -1,3 +1,4 @@
+import { GRAPHICS, type QualityId } from '../config/graphics';
 import type { ResourceNode } from '../domain/model/ResourceNode';
 import type { Structure } from '../domain/model/Structure';
 import type { World } from '../domain/World';
@@ -75,6 +76,13 @@ export class GameView {
 
   /** How much of the characters is ready, from 0 to 1. */
   get loaded(): number { return this.characters.loaded; }
+
+  setQuality(id: QualityId): void {
+    const quality = GRAPHICS[id];
+    this.stage.setQuality(quality);
+    this.atmosphere.setShadow(quality.sunShadow);
+    this.lights.setQuality(quality.lamps, quality.torchShadow);
+  }
 
   /** Attaches a new or loaded world. */
   bind(world: World): void {

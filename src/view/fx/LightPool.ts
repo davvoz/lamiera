@@ -3,16 +3,16 @@ import { LightBehavior } from '../../domain/behaviors/utility';
 import { dist } from '../../domain/core/math';
 import type { Structure } from '../../domain/model/Structure';
 import type { World } from '../../domain/World';
+import { resizeShadow } from '../core/shadows';
 
-const COUNT = 9;
 /** Tiles between two lamps of the same burning trench. */
 const SPACING = 3;
 
 /** A burning trench lights up as a whole: one lamp every few tiles is enough, and leaves some for the rest. */
-function spaced<T extends { s: Structure }>(lit: readonly T[]): T[] {
+function spaced<T extends { s: Structure }>(lit: readonly T[], count: number): T[] {
   const chosen: T[] = [];
   for (const entry of lit) {
-    if (chosen.length === COUNT) break;
+    if (chosen.length === count) break;
     if (!entry.s.def.dug || !chosen.some(({ s }) => s.def.dug && dist(s, entry.s) < SPACING)) chosen.push(entry);
   }
   return chosen;
@@ -20,16 +20,22 @@ function spaced<T extends { s: Structure }>(lit: readonly T[]): T[] {
 
 /** A few real lights, assigned to the nearest lit lamps; plus the torch and the muzzle flashes. */
 export class LightPool {
-  private readonly lights = Array.from({ length: COUNT }, () => new THREE.PointLight(0xffffff, 0, 10, 1.7));
+  private lights: THREE.PointLight[] = [];
   private readonly flash = new THREE.PointLight(0xffc070, 0, 9, 1.6);
   private readonly torch = new THREE.SpotLight(0xffe6bd, 0, 19, 0.46, 0.55, 1.15);
 
-  constructor(scene: THREE.Scene) {
-    this.torch.castShadow = true;
-    this.torch.shadow.mapSize.set(1024, 1024);
+  constructor(private readonly scene: THREE.Scene) {
     this.torch.shadow.bias = -0.002;
     this.torch.shadow.camera.near = 0.4;
-    scene.add(...this.lights, this.flash, this.torch, this.torch.target);
+    scene.add(this.flash, this.torch, this.torch.target);
+  }
+
+  /** `lamps`: how many real lights; `shadow`: side of the torch's shadow map, 0 for no shadow. */
+  setQuality(lamps: number, shadow: number): void {
+    this.scene.remove(...this.lights);
+    this.lights = Array.from({ length: lamps }, () => new THREE.PointLight(0xffffff, 0, 10, 1.7));
+    this.scene.add(...this.lights);
+    resizeShadow(this.torch, shadow);
   }
 
   burst(x: number, y: number, z: number, power: number, color = 0xffc070): void {
@@ -42,7 +48,7 @@ export class LightPool {
     const lit = visible.map((s) => ({ s, light: s.active ? s.find(LightBehavior) : undefined }))
       .filter((e): e is { s: Structure; light: LightBehavior } => e.light !== undefined)
       .sort((a, b) => Math.hypot(a.s.x - focus.x, a.s.y - focus.z) - Math.hypot(b.s.x - focus.x, b.s.y - focus.z));
-    const chosen = spaced(lit);
+    const chosen = spaced(lit, this.lights.length);
     this.lights.forEach((lamp, i) => {
       const entry = chosen[i];
       if (!entry) { lamp.intensity = 0; return; }

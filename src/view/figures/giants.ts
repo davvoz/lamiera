@@ -1,5 +1,5 @@
 import type { Triple } from '../core/ModelBuilder';
-import { arm, bloody, claw, deadHead, folds, leg, limb, most, rot, SIDES, tattered } from './anatomy';
+import { arm, bloody, claw, deadHead, folds, leg, limb, most, rot, SIDES, tattered, wrist } from './anatomy';
 import type { Clay } from './Clay';
 import type { FigureDef } from './catalogue';
 import { barefoot, type Body, levels, mouthBlood, shoes, trousers } from './garments';
@@ -25,7 +25,7 @@ function bloated(s: Sculptor): void {
     for (const side of SIDES) { arm(c, side, BLOATED, 1.45); leg(c, side, BLOATED, 1.4); }
   });
   s.layer(T.pus, { cell: 0.0185, blend: 0.004, relief: (x, y, z) => noise(x * 40, y * 40, z * 40) * 0.004, soft: 0 }, (c) => { for (const [x, y, z, r] of PUSTULES) c.on('spine').ball([x * 1.02, y, z > 0 ? z + 0.055 : z + 0.03], r); });
-  s.layer(T.flesh, { cell: 0.014, blend: 0.014, dye: 'skin', soft: 0.015 }, (c) => { for (const side of SIDES) claw(c, side, 1.25); });
+  s.layer(T.flesh, { cell: 0.014, blend: 0.014, dye: 'skin', soft: 0.015 }, (c) => { for (const side of SIDES) { wrist(c, side, BLOATED, 1.45); claw(c, side, 1.25); } });
   s.layer(T.rag, { cell: 0.0265, blend: 0.05, dye: 'cloth', relief: folds(0.01), torn: (x, y, z) => Math.max(tattered(1.2, 0.14, 0.5)(x, y, z), z > 0 ? 0.12 - Math.abs(x) : -1), soft: 0.04 }, (c) => {
     c.on('chest').ball([0, 0.13, 0], [0.272, 0.2, 0.21]).on('spine').ball([0, 0.1, 0.07], [0.352, 0.3, 0.33]);
     for (const side of SIDES) c.on(limb('arm', side)).limb([0, 0, 0], [0, -0.14, 0], 0.09, 0.085);

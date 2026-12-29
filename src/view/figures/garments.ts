@@ -1,5 +1,5 @@
 import type { Surface, Triple } from '../core/ModelBuilder';
-import { arm, bareFoot, bloody, boot, claw, type Flesh, folds, leg, limb, most, neck, rot, type Side, SIDES, sole, tattered, trunk } from './anatomy';
+import { arm, bareFoot, bloody, boot, claw, type Flesh, folds, leg, limb, most, neck, rot, type Side, SIDES, sole, tattered, trunk, wrist } from './anatomy';
 import { type Build, hipHeight } from './rig';
 import { type Field, noise, ramp } from './sdf';
 import type { Dye, Sculptor } from './Sculptor';
@@ -26,7 +26,7 @@ export function nakedBody(s: Sculptor, { build, limbs, chest, belly, gore, claws
     neck(c, build, collar);
     for (const side of SIDES) { arm(c, side, build, limbs); leg(c, side, build, limbs); }
   });
-  s.layer(T.flesh, { cell: 0.013, blend: 0.012, dye: 'skin', relief: rot(0.0015), gore: blood, soft: 0.015 }, (c) => { for (const side of SIDES) claw(c, side, claws); });
+  s.layer(T.flesh, { cell: 0.013, blend: 0.012, dye: 'skin', relief: rot(0.0015), gore: blood, soft: 0.015 }, (c) => { for (const side of SIDES) { wrist(c, side, build, limbs); claw(c, side, claws); } });
 }
 
 export interface Top { readonly surface?: Surface; readonly dye?: Dye; readonly hem?: number; readonly jag?: number; readonly holes?: number; /** How much arm each sleeve covers, from 0 to 2 (2 = down to the wrist). */ readonly sleeves?: readonly [number, number]; readonly loose?: number; readonly gore?: Field; readonly open?: number }

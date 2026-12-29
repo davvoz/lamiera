@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { lerp } from '../../domain/core/math';
 import type { World } from '../../domain/World';
+import { resizeShadow } from '../core/shadows';
 import type { Stage } from '../core/Stage';
 import { shared } from '../core/uniforms';
 import { type Mood, MOODS } from './palettes';
@@ -18,8 +19,6 @@ export class Atmosphere {
 
   constructor(private readonly stage: Stage) {
     const { scene } = stage;
-    this.sun.castShadow = true;
-    this.sun.shadow.mapSize.set(2048, 2048);
     Object.assign(this.sun.shadow.camera, { left: -SHADOW_SPAN, right: SHADOW_SPAN, top: SHADOW_SPAN, bottom: -SHADOW_SPAN, near: 1, far: 90 });
     this.sun.shadow.bias = -0.0006;
     this.sun.shadow.normalBias = 0.03;
@@ -29,6 +28,9 @@ export class Atmosphere {
     scene.background = new THREE.Color();
     scene.environment = this.skyEnvironment();
   }
+
+  /** Side of the shadow map in texels; 0 for no shadow. */
+  setShadow(size: number): void { resizeShadow(this.sun, size); }
 
   /** A painted sky to reflect: warm horizon, cold zenith. */
   private skyEnvironment(): THREE.Texture {
@@ -86,7 +88,7 @@ export class Atmosphere {
     const { hour, isNight } = world.clock;
     const swing = isNight ? 0.35 : ((hour - 13) / 7.5) * 1.05;
     const direction = new THREE.Vector3(Math.sin(swing) * 1.05, isNight ? 1.15 : 0.45 + Math.cos(swing) * 0.75, 0.62).normalize();
-    const texel = (SHADOW_SPAN * 2) / 2048;
+    const texel = (SHADOW_SPAN * 2) / this.sun.shadow.mapSize.x;
     const x = Math.round(focus.x / texel) * texel;
     const z = Math.round((focus.z - 2) / texel) * texel;
     this.sun.target.position.set(x, 0, z);

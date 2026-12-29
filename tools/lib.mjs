@@ -20,6 +20,8 @@ export async function openGame(browser, name, size = { width: 1600, height: 900 
   const context = await browser.newContext({ viewport: size, deviceScaleFactor: 1, locale });
   const page = await context.newPage();
   page.problems = [];
+  // Full graphics unless a check chooses otherwise: with the automatic ones, a busy computer would change the images and the measurements.
+  await page.addInitScript(() => { if (!localStorage.getItem('lamiera.settings')) localStorage.setItem('lamiera.settings', '{"graphics":"high"}'); });
   const note = (text) => { if (page.problems.includes(text)) return; page.problems.push(text); console.log(`[${name}]`, text.slice(0, 900)); };
   page.on('console', (m) => { if (['error', 'warning'].includes(m.type()) && !m.text().includes('GPU stall')) note(`${m.type()} ${m.text()}`); });
   page.on('pageerror', (e) => note(`pageerror ${e.stack}`));

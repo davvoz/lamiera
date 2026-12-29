@@ -4,6 +4,7 @@ import type { World } from '../domain/World';
 import type { SlotSummary } from '../infra/SaveRepository';
 import type { Screen } from '../ui/Screen';
 import type { BuildMode } from './BuildMode';
+import type { GraphicsChoice } from './GraphicsChoice';
 import type { Progress } from './Tutorial';
 
 /** What the screens can ask of the game. */
@@ -19,6 +20,9 @@ export interface GameContext {
   enter(): void;
   /** Moves on to the next language and remembers it. */
   switchLanguage(): void;
+  readonly graphics: Pick<GraphicsChoice, 'mode' | 'level'>;
+  /** Moves on to the next graphics level and remembers it. */
+  switchGraphics(): void;
   open(screen: Screen | null): void;
   /** Resumes that slot's game from where it was left, or from its checkpoint, or starts a new one if the slot is free. */
   playSlot(slot: number): void;

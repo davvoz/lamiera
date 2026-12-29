@@ -3,6 +3,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import type { QualityDef } from '../../config/graphics';
 import { gradeShader } from './grade';
 
 /** Renderer, scene and post-processing. Knows nothing about the game. */
@@ -15,7 +16,10 @@ export class Stage {
   private readonly bloom: UnrealBloomPass;
   width = 1;
   height = 1;
+  /** Pixels actually drawn per CSS pixel: those of the screen, up to what the quality allows. */
   ratio = 1;
+  private screenRatio = 1;
+  private maxRatio = Infinity;
 
   constructor(readonly canvas: HTMLCanvasElement) {
     this.renderer = new THREE.WebGLRenderer({ canvas, powerPreference: 'high-performance', antialias: false });
@@ -31,7 +35,22 @@ export class Stage {
   }
 
   resize(width: number, height: number, ratio: number): void {
-    Object.assign(this, { width, height, ratio });
+    Object.assign(this, { width, height, screenRatio: ratio });
+    this.fit();
+  }
+
+  setQuality({ ratio, samples, bloom }: QualityDef): void {
+    this.maxRatio = ratio;
+    this.bloom.enabled = bloom;
+    // The new number of samples is read when the targets are created again.
+    [this.composer.renderTarget1, this.composer.renderTarget2].forEach((target) => { target.samples = samples; target.dispose(); });
+    this.fit();
+  }
+
+  private fit(): void {
+    const { width, height } = this;
+    const ratio = Math.min(this.screenRatio, this.maxRatio);
+    this.ratio = ratio;
     this.renderer.setPixelRatio(ratio);
     this.renderer.setSize(width, height, false);
     this.composer.setPixelRatio(ratio);

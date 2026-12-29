@@ -53,6 +53,11 @@ export function arm(c: Clay, side: Side, { upper, fore }: Build, thick: number, 
   c.on(limb('fore', side)).limb([0, 0, 0], [0, -fore, 0], g(0.04), g(0.026)).ball([0, -fore * 0.3, 0], [g(0.043), g(0.08), g(0.044)]);
 }
 
+/** The thin half of the forearm, for the finer mesh of the hands: in the one of the body it is narrower than a cell and would vanish, leaving the hand in mid-air. */
+export function wrist(c: Clay, side: Side, { fore }: Build, thick: number): void {
+  c.on(limb('fore', side)).limb([0, -fore * 0.4, 0], [0, -fore - 0.02, 0], 0.035 * thick, 0.027 * thick);
+}
+
 export function leg(c: Clay, side: Side, { thigh, shin }: Build, thick: number, grow = 0): void {
   const g = (r: number): number => r * thick + grow;
   c.on(limb('thigh', side)).limb([0, 0.01, 0], [0, -thigh, 0], g(0.08), g(0.05)).ball([0, -thigh * 0.38, 0.018], [g(0.07), g(0.15), g(0.062)]);

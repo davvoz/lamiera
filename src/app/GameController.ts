@@ -35,6 +35,7 @@ import { DeathScreen, PauseScreen, TitleScreen } from '../ui/screens/TitleScreen
 import type { GameView } from '../view/GameView';
 import { BuildMode, type Handling } from './BuildMode';
 import type { GameContext } from './GameContext';
+import type { GraphicsChoice } from './GraphicsChoice';
 import type { Input } from './Input';
 import type { LanguageChoice } from './LanguageChoice';
 import { PointerOrders } from './PointerOrders';
@@ -49,7 +50,7 @@ const HANDLING_KEYS = ['relocate', 'rotate', 'dismantle'] as const satisfies rea
 const TONES = { info: C.cream, good: C.green, warn: C.amber, bad: C.red } as const;
 
 /** What the game needs from outside: where it runs, what it keeps. */
-export interface Services { readonly platform: Platform; readonly saves: SaveRepository; readonly language: LanguageChoice; readonly tutorial: Tutorial; readonly missions: MissionBoard }
+export interface Services { readonly platform: Platform; readonly saves: SaveRepository; readonly language: LanguageChoice; readonly graphics: GraphicsChoice; readonly tutorial: Tutorial; readonly missions: MissionBoard }
 
 /** Connects domain, view, interface and audio. The rules of the game do not live here. */
 export class GameController implements GameContext {
@@ -72,13 +73,15 @@ export class GameController implements GameContext {
   private readonly platform: Platform;
   private readonly saves: SaveRepository;
   private readonly language: LanguageChoice;
+  readonly graphics: GraphicsChoice;
   private readonly tutorial: Tutorial;
   private readonly board: MissionBoard;
 
-  constructor(private readonly view: GameView, uiCanvas: HTMLCanvasElement, private readonly input: Input, { platform, saves, language, tutorial, missions }: Services) {
+  constructor(private readonly view: GameView, uiCanvas: HTMLCanvasElement, private readonly input: Input, { platform, saves, language, graphics, tutorial, missions }: Services) {
     this.platform = platform;
     this.saves = saves;
     this.language = language;
+    this.graphics = graphics;
     this.tutorial = tutorial;
     this.board = missions;
     this.listenToMissions();
@@ -108,6 +111,7 @@ export class GameController implements GameContext {
   set volume(v: number) { this.audio.volume = v; }
   get loaded(): number { return this.view.loaded; }
   switchLanguage(): void { this.language.next(); }
+  switchGraphics(): void { this.graphics.next(); }
 
   resize(width: number, height: number, ratio: number): void {
     this.view.stage.resize(width, height, ratio);
@@ -308,6 +312,8 @@ export class GameController implements GameContext {
   // ── Loop ────────────────────────────────────────────────────
   frame(elapsed: number): void {
     const dt = Math.min(0.1, elapsed);
+    // While loading, the sculpting of the characters slows everything down.
+    if (!(this.screen instanceof LoadingScreen)) this.graphics.frame(elapsed);
     this.board.refresh();
     this.handleKeys(dt);
     this.reportNight();

@@ -88,6 +88,14 @@ Three games, one per slot, chosen from the title. Whoever has none goes straight
 
 Italian for those who speak Italian, English for everyone else, as CrazyGames requires. The player's language is the `locale` given by their SDK; if it is missing or makes no sense, `?lang=it` or `?lang=en` in the address, then the browser's language, and finally English (`infra/playerLocale.ts`). The button on the title and in the pause always wins, and the choice is saved. The texts are in `src/i18n/`: a new language is a file like `en.ts` plus an entry in `LANGUAGES`.
 
+## Graphics
+
+Three levels, `low`, `medium` and `high`, in `config/graphics.ts`: pixels drawn, smoothed edges, halo, shadows and number of real lamps. The interface is on its own canvas and always stays sharp. The button on the title and in the pause goes round them and starts from **automatic** (`app/GraphicsChoice.ts`):
+
+- it begins at `high` and drops a level when the game stays below 45 frames per second for a few seconds (`app/AutoQuality.ts`);
+- it never climbs back, so as not to swing, except when lowering turned out to be useless: a battery saver, for example, holds the browser at 30 frames whatever the level;
+- it remembers the level it found. Going round to automatic again measures the computer afresh.
+
 ## CrazyGames
 
 The game only knows the `Platform` interface (`infra/platform/`). `npm run dev` and `npm run build` use `LocalPlatform`: saves in the browser and no external server. The build for CrazyGames adds the script of their SDK to the page and uses `CrazyGamesPlatform`:
@@ -151,5 +159,6 @@ src/app/       Input, build mode, GameController that connects everything
 | a prize | a structure with `prize: true`, its id in `PRIZES` (`config/missions.ts`), the texts and the model |
 | a rank | an entry in `RANKS` (`config/missions.ts`) with its points and crate, and its name in the texts (`rank`) |
 | a medal | an entry in `MEDALS` (`config/missions.ts`), the texts (`medal`) and its glyph in `ui/kit/insignia.ts` |
+| a graphics level | `QUALITIES` and `GRAPHICS` in `config/graphics.ts`, its name in the texts (`quality`), its place in `MODES` (`app/GraphicsChoice.ts`) |
 | a tutorial lesson | an entry in `LESSONS` (`config/tutorial.ts`), named after its objective |
 | a building to explore | an ASCII map in `config/prefabs.ts` |

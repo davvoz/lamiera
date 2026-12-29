@@ -3,6 +3,7 @@ import '@fontsource/barlow-semi-condensed/latin-600.css';
 import '@fontsource/barlow-semi-condensed/latin-700.css';
 import '@fontsource/saira-stencil-one/latin-400.css';
 import { GameController } from './app/GameController';
+import { GraphicsChoice } from './app/GraphicsChoice';
 import { Input } from './app/Input';
 import { LanguageChoice } from './app/LanguageChoice';
 import { Tutorial } from './app/Tutorial';
@@ -30,8 +31,9 @@ async function boot(platform: Platform): Promise<void> {
   const language = new LanguageChoice(settings, platform.locale);
   await Promise.all([`20px ${DISPLAY}`, `500 20px ${BODY}`, `600 20px ${BODY}`, `700 20px ${BODY}`].map((font) => document.fonts.load(font)));
   const view = new GameView(addCanvas());
+  const graphics = new GraphicsChoice(settings, (level) => view.setQuality(level));
   const missions = new MissionBoard(new LocalMissionRepository(storage), () => new Date(), () => settings.tutorialDone);
-  const game = new GameController(view, addCanvas(), new Input(globalThis.window), { platform, saves: new LocalSaveRepository(storage), language, tutorial: new Tutorial(settings), missions });
+  const game = new GameController(view, addCanvas(), new Input(globalThis.window), { platform, saves: new LocalSaveRepository(storage), language, graphics, tutorial: new Tutorial(settings), missions });
   const resize = (): void => game.resize(window.innerWidth, window.innerHeight, Math.min(1.5, globalThis.devicePixelRatio));
   window.addEventListener('resize', resize);
   document.addEventListener('visibilitychange', () => {

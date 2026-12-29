@@ -6,10 +6,15 @@ export interface SettingsRepository {
   language: string | null;
   /** The guide for new players was completed or skipped: it is not shown again, not even in a new game. */
   tutorialDone: boolean;
+  /** The graphics level chosen with the button; null if it is automatic. */
+  graphics: string | null;
+  /** The level the automatic choice has come to on this computer; null if it never had to change it. */
+  autoGraphics: string | null;
 }
 type Settings = { -readonly [K in keyof SettingsRepository]: SettingsRepository[K] };
 
 const KEY = 'lamiera.settings';
+const textOr = (value: unknown): string | null => (typeof value === 'string' ? value : null);
 
 /** Read once, then kept in memory. */
 export class LocalSettingsRepository implements SettingsRepository {
@@ -21,6 +26,10 @@ export class LocalSettingsRepository implements SettingsRepository {
   set language(language: string | null) { this.write({ language }); }
   get tutorialDone(): boolean { return this.settings.tutorialDone; }
   set tutorialDone(tutorialDone: boolean) { this.write({ tutorialDone }); }
+  get graphics(): string | null { return this.settings.graphics; }
+  set graphics(graphics: string | null) { this.write({ graphics }); }
+  get autoGraphics(): string | null { return this.settings.autoGraphics; }
+  set autoGraphics(autoGraphics: string | null) { this.write({ autoGraphics }); }
 
   private write(change: Partial<Settings>): void {
     Object.assign(this.settings, change);
@@ -28,12 +37,16 @@ export class LocalSettingsRepository implements SettingsRepository {
   }
 
   private read(): Settings {
+    const stored = this.parse();
+    return { language: textOr(stored?.language), tutorialDone: stored?.tutorialDone === true, graphics: textOr(stored?.graphics), autoGraphics: textOr(stored?.autoGraphics) };
+  }
+
+  private parse(): Partial<Record<keyof Settings, unknown>> | null {
     try {
-      const stored = JSON.parse(this.storage().getItem(KEY) ?? 'null') as Partial<Record<keyof Settings, unknown>> | null;
-      return { language: typeof stored?.language === 'string' ? stored.language : null, tutorialDone: stored?.tutorialDone === true };
+      return JSON.parse(this.storage().getItem(KEY) ?? 'null') as Partial<Record<keyof Settings, unknown>> | null;
     } catch (error) {
       console.warn('Impostazioni illeggibili', error);
-      return { language: null, tutorialDone: false };
+      return null;
     }
   }
 }
