@@ -1,46 +1,53 @@
 /** Steps to the eight surrounding tiles: offset and length. */
 export const NEIGHBOURS = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 1.42], [-1, 1, 1.42], [1, -1, 1.42], [-1, -1, 1.42]] as const;
 
-/** Binary min-heap over tile indices. */
+/** Binary min-heap over tile indices. It runs thousands of times per search: no temporary objects. */
 export class TileHeap {
   private readonly keys: number[] = [];
   private readonly tiles: number[] = [];
   get empty(): boolean { return this.keys.length === 0; }
+  /** The smallest key: the one of the tile `pop` is about to return. */
+  get lowest(): number { return this.keys[0]; }
+
   push(key: number, tile: number): void {
-    let i = this.keys.length;
-    this.keys.push(key);
-    this.tiles.push(tile);
+    const { keys, tiles } = this;
+    let i = keys.length;
+    keys.push(key);
+    tiles.push(tile);
     while (i > 0) {
       const parent = (i - 1) >> 1;
-      if (this.keys[parent] <= key) break;
-      this.swap(i, parent);
+      if (keys[parent] <= key) break;
+      keys[i] = keys[parent];
+      tiles[i] = tiles[parent];
       i = parent;
     }
+    keys[i] = key;
+    tiles[i] = tile;
   }
-  pop(): [number, number] {
-    const top: [number, number] = [this.keys[0], this.tiles[0]];
-    this.swap(0, this.keys.length - 1);
-    this.keys.pop();
-    this.tiles.pop();
-    this.sink();
+
+  /** Removes the tile with the smallest key. */
+  pop(): number {
+    const top = this.tiles[0];
+    const key = this.keys.pop();
+    const tile = this.tiles.pop();
+    if (key !== undefined && tile !== undefined && this.keys.length > 0) this.sink(key, tile);
     return top;
   }
-  private sink(): void {
-    const n = this.keys.length;
+
+  /** Puts an entry in the place left free at the top, then moves it down to where it belongs. */
+  private sink(key: number, tile: number): void {
+    const { keys, tiles } = this;
+    const n = keys.length;
     let i = 0;
     for (;;) {
-      const left = i * 2 + 1;
-      const right = left + 1;
-      let small = i;
-      if (left < n && this.keys[left] < this.keys[small]) small = left;
-      if (right < n && this.keys[right] < this.keys[small]) small = right;
-      if (small === i) return;
-      this.swap(i, small);
-      i = small;
+      let child = i * 2 + 1;
+      if (child + 1 < n && keys[child + 1] < keys[child]) child += 1;
+      if (child >= n || keys[child] >= key) break;
+      keys[i] = keys[child];
+      tiles[i] = tiles[child];
+      i = child;
     }
-  }
-  private swap(a: number, b: number): void {
-    [this.keys[a], this.keys[b]] = [this.keys[b], this.keys[a]];
-    [this.tiles[a], this.tiles[b]] = [this.tiles[b], this.tiles[a]];
+    keys[i] = key;
+    tiles[i] = tile;
   }
 }

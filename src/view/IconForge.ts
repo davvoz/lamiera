@@ -5,21 +5,27 @@ import { RustMaterial } from './core/rustMaterial';
 import { staticParts } from './world/structureParts';
 
 const SIZE = 176;
-const PER_FRAME = 4;
+/** Milliseconds per frame spent on photographs; at least one is always taken. */
+const BUDGET = 5;
 const tone = (v: number): number => {
   const x = Math.max(0, v) * 1.05;
   const mapped = (x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14);
   return Math.min(255, Math.max(0, mapped) ** (1 / 2.2) * 255);
 };
 
-/** Photographs the real models to make icons of them: a single style, no external images. */
+/** Photographs the real models to make icons of them: a single style, no external images. Each one is ready a few frames after it is taken. */
 export class IconForge {
   private readonly scene = new THREE.Scene();
   private readonly camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 50);
   private readonly target = new THREE.WebGLRenderTarget(SIZE, SIZE, { type: THREE.FloatType, samples: 4 });
   private readonly material = new RustMaterial({ glow: 0.8 });
   private readonly ready = new Map<string, HTMLCanvasElement>();
+  /** On screen now, and still without a picture. */
   private readonly wanted = new Set<string>();
+  /** To be ready before anyone asks. */
+  private readonly planned = new Set<string>();
+  /** Taken, but still on the graphics card. */
+  private readonly developing = new Set<string>();
 
   constructor(private readonly renderer: THREE.WebGLRenderer, private readonly models: ModelLibrary, environment: THREE.Texture | null) {
     this.scene.environment = environment;
@@ -34,15 +40,36 @@ export class IconForge {
   /** The icon if it is ready, otherwise puts it in the queue. */
   get(id: string): HTMLCanvasElement | null {
     const icon = this.ready.get(id);
-    if (!icon) this.wanted.add(id);
+    if (!icon && !this.developing.has(id)) this.wanted.add(id);
     return icon ?? null;
   }
 
+  /** Takes these too, when nothing more urgent is waiting. */
+  plan(ids: readonly string[]): void { ids.forEach((id) => this.planned.add(id)); }
+
+  /** Pictures still to be taken or developed. */
+  get pending(): number { return this.wanted.size + this.planned.size + this.developing.size; }
+
   update(): void {
-    [...this.wanted].slice(0, PER_FRAME).forEach((id) => {
+    const start = performance.now();
+    for (const id of [...this.wanted, ...this.planned]) {
       this.wanted.delete(id);
-      this.ready.set(id, this.shoot(this.compose(id)));
-    });
+      this.planned.delete(id);
+      if (!this.ready.has(id) && !this.developing.has(id)) void this.take(id);
+      if (performance.now() - start > BUDGET) return;
+    }
+  }
+
+  /** Reading the pixels at once would stop the game until the graphics card has finished everything it is doing. */
+  private async take(id: string): Promise<void> {
+    this.developing.add(id);
+    try {
+      this.ready.set(id, this.develop(await this.shoot(this.compose(id))));
+    } catch (error) {
+      console.warn(`Icon ${id} not ready`, error);
+    } finally {
+      this.developing.delete(id);
+    }
   }
 
   private compose(id: string): THREE.Group {
@@ -60,7 +87,7 @@ export class IconForge {
     return group;
   }
 
-  private shoot(group: THREE.Group): HTMLCanvasElement {
+  private async shoot(group: THREE.Group): Promise<Float32Array> {
     this.scene.add(group);
     group.updateMatrixWorld(true);
     const sphere = new THREE.Box3().setFromObject(group).getBoundingSphere(new THREE.Sphere());
@@ -75,10 +102,12 @@ export class IconForge {
     renderer.clear();
     renderer.render(this.scene, this.camera);
     const pixels = new Float32Array(SIZE * SIZE * 4);
-    renderer.readRenderTargetPixels(this.target, 0, 0, SIZE, SIZE, pixels);
+    // The copy is queued now, so the next picture can already use the same target.
+    const copied = renderer.readRenderTargetPixelsAsync(this.target, 0, 0, SIZE, SIZE, pixels);
     renderer.setRenderTarget(null);
     this.scene.remove(group);
-    return this.develop(pixels);
+    await copied;
+    return pixels;
   }
 
   private develop(pixels: Float32Array): HTMLCanvasElement {

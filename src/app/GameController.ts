@@ -313,7 +313,7 @@ export class GameController implements GameContext {
   frame(elapsed: number): void {
     const dt = Math.min(0.1, elapsed);
     // While loading, the sculpting of the characters slows everything down.
-    if (!(this.screen instanceof LoadingScreen)) this.graphics.frame(elapsed);
+    if (!(this.screen instanceof LoadingScreen) && !this.view.changingQuality) this.graphics.frame(elapsed);
     this.board.refresh();
     this.handleKeys(dt);
     this.reportNight();
@@ -469,7 +469,8 @@ export class GameController implements GameContext {
     ui.begin();
     // What lies under a window is only looked at: in small ones the window covers the buttons, and a click would press both.
     ui.inert = this.screen?.modal === true;
-    if (this.playing) this.hud.draw(ui, this, dt);
+    // Under the loading screen as well, unseen: the first time, the browser needs a good fifth of a second to draw it.
+    if (this.playing || this.screen instanceof LoadingScreen) this.hud.draw(ui, this, dt);
     if (this.build.active) this.buildPanel.draw(ui, this, dt);
     ui.inert = false;
     this.screen?.draw(ui, this, dt);

@@ -76,19 +76,23 @@ class Crowd {
   }
 }
 
-/** One group per model, created with the first individual. */
+/** One group per model, created with the first individual or by `prepare`. */
 export class FigureCrowd {
   private readonly crowds = new Map<string, Crowd>();
   constructor(private readonly parent: THREE.Object3D) {}
 
   begin(): void { this.crowds.forEach((crowd) => crowd.begin()); }
-  push(model: FigureModel, skeleton: Skeleton, look: Look): void {
+  push(model: FigureModel, skeleton: Skeleton, look: Look): void { this.crowdOf(model).push(skeleton, look); }
+  /** Makes room for a model before its first individual shows up. */
+  prepare(model: FigureModel): void { this.crowdOf(model); }
+  end(): void { this.crowds.forEach((crowd) => crowd.end()); }
+
+  private crowdOf(model: FigureModel): Crowd {
     let crowd = this.crowds.get(model.id);
     if (!crowd) {
       crowd = new Crowd(this.parent, model);
       this.crowds.set(model.id, crowd);
     }
-    crowd.push(skeleton, look);
+    return crowd;
   }
-  end(): void { this.crowds.forEach((crowd) => crowd.end()); }
 }

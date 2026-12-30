@@ -94,6 +94,7 @@ Three levels, `low`, `medium` and `high`, in `config/graphics.ts`: pixels drawn,
 
 - it begins at `high` and drops a level when the game stays below 45 frames per second for a few seconds (`app/AutoQuality.ts`);
 - it never climbs back, so as not to swing, except when lowering turned out to be useless: a battery saver, for example, holds the browser at 30 frames whatever the level;
+- the change does not stop the game: another number of lamps or shadows means other shaders, so `Stage.buildShaders` has them built in the background and `GameView` switches once they are ready. Until then nothing is measured;
 - it remembers the level it found. Going round to automatic again measures the computer afresh.
 
 ## CrazyGames
@@ -118,6 +119,18 @@ node tools/covers/covers.mjs && node tools/covers/video.mjs    # covers and vide
 
 Every push on `main` runs `npm run check` and, if it passes, publishes the normal build, without the CrazyGames SDK, at https://davvoz.github.io/lamiera/ (`.github/workflows/pages.yml`). It needs one setting in the repository, only once: Settings > Pages > Source > GitHub Actions.
 
+## No stutter
+
+Whatever is prepared the first time it is needed stops the game at that very moment. So everything is made ready behind the loading screen, which waits for it (`GameView.loaded`):
+
+- **icons**: `view/catalogueIcons.ts` lists them, `IconForge` takes the pictures a few per frame and reads them back without waiting for the graphics card. Only assembled tools, which are too many combinations, get theirs when they show up;
+- **shaders and bodies**: `GameView.rehearse` draws one frame, never seen, with everything that is hidden as well: rain, build grid, areas, every zombie. An object added to the scene from the start is included by itself; one created later is not;
+- **interface**: the panels of the game are already drawn under the loading screen, because the browser too is slow the first time.
+
+Paths of the zombies (`FlowField`, `TileHeap`) are worked out several times a second during a chase: no temporary objects in there. `node tools/playtest.mjs scatti` checks that nothing new is prepared once the game has started.
+
+With `npm run dev`, every pause longer than 40 ms ends up in `stalls.log`, with what the game was doing (`src/dev/stallLog.ts`). It is not in the published game.
+
 ## Architecture
 
 Dependencies only point toward the domain. ESLint blocks imports in the opposite direction.
@@ -138,6 +151,7 @@ src/i18n/      texts, one file per language
 src/infra/     saves and settings behind their interfaces, player's language
   platform/    where the game runs: on its own or on CrazyGames
 src/app/       Input, build mode, GameController that connects everything
+src/dev/       tools for whoever develops, left out of the builds
 ```
 
 ## How to extend it

@@ -187,7 +187,8 @@ async function fortress(browser) {
   const areaShown = () => read(page, () => window.lamiera.view.areas.mesh.visible);
   check('indicando il banco si vede a terra fin dove arriva', await areaShown());
   await page.keyboard.press('KeyR', { delay: 40 });
-  await wait(page, 100);
+  // Another scenario changing the graphics level holds up this page too: the result is waited for, not a fixed time.
+  await page.waitForFunction(() => window.lamiera.game.world.body.get(46, 58).rot === 1, null, { timeout: 3000 }).catch(() => undefined);
   check('R gira il banco già posato (banco regalato)', await benchRot() === 1, `(${await benchRot()})`);
   await clickAt(page, 46.5, 58.5);
   await click(page, 't:Ruota');
@@ -202,7 +203,7 @@ async function fortress(browser) {
     const init = { clientX: x, clientY: y, button: 0, bubbles: true };
     ['mousemove', 'mousedown', 'mouseup'].forEach((type) => window.dispatchEvent(new MouseEvent(type, init)));
   });
-  await wait(page, 150);
+  await page.waitForFunction(() => window.lamiera.game.world.body.get(46, 58).rot === 0, null, { timeout: 3000 }).catch(() => undefined);
   check('un clic fulmineo su Ruota vale lo stesso e il menu resta aperto', await benchRot() === 0 && await read(page, () => window.lamiera.game.build.chosen !== null), `(${await benchRot()})`);
   await click(page, '×');
   await moveThings(page);
@@ -956,7 +957,7 @@ async function stowing(browser) {
   await page.keyboard.press('KeyQ');
   await read(page, () => window.lamiera.game.save());
   await page.reload();
-  await page.waitForFunction(() => window.lamiera, null, { timeout: 30000 });
+  await sculpted(page);
   await watchUi(page);
   await click(page, 'slot:1');
   const loaded = await state();
@@ -1326,6 +1327,9 @@ async function missions(browser) {
   await page.context().close();
 }
 
+/** A new graphics level takes over only when its shaders are built. */
+const graphicsReady = (page) => page.waitForFunction(() => !window.lamiera.view.changingQuality, null, { timeout: 15000 });
+
 /** The graphics button, on the title and in the pause; the automatic choice is fed slow frames, as on a weak computer. */
 async function graphics(browser) {
   const page = await openGame(browser, 'grafica');
@@ -1335,20 +1339,37 @@ async function graphics(browser) {
   await page.keyboard.press('KeyP');
   await watchUi(page);
   await wait(page, 300);
+  // Shaders not built in advance would be born together with the change, stopping the game.
+  await read(page, () => {
+    const { game, view } = window.lamiera;
+    const { programs } = view.stage.renderer.info;
+    window.change = { waited: 0, late: 0 };
+    const frame = game.frame;
+    let known = 0;
+    game.frame = (dt) => {
+      if (view.changingQuality) { window.change.waited += 1; known = programs.length; }
+      frame.call(game, dt);
+      if (known > 0 && !view.changingQuality) window.change.late = Math.max(window.change.late, programs.length - known);
+    };
+  });
   await click(page, 'Grafica: alta');
+  await graphicsReady(page);
   await wait(page, 500);
+  const change = await read(page, () => window.change);
+  check('mentre si prepara il nuovo livello il gioco continua, e al cambio è tutto pronto', change.waited > 0 && change.late === 0, JSON.stringify(change));
   const medium = await state();
   check('dalla pausa si passa alla grafica media', medium.level === 'medium' && medium.shadow && medium.lamps === 6, JSON.stringify(medium));
   await click(page, 'Grafica: media');
-  await wait(page, 500);
+  await graphicsReady(page);
   const low = await state();
   check('poi alla bassa: meno pixel e niente ombre', low.level === 'low' && low.ratio === 0.75 && !low.shadow && low.lamps === 4, JSON.stringify(low));
   check('la scelta è salvata', (await stored()).graphics === 'low');
   await click(page, 'Grafica: bassa');
   await wait(page, 500);
   check('infine torna automatica, partendo dalla più alta', (await state()).mode === 'auto' && (await stored()).graphics === null, JSON.stringify(await state()));
-  await read(page, () => { const { graphics: choice } = window.lamiera.game; for (let i = 0; i < 200; i++) choice.frame(0.05); });
+  await read(page, () => { const { graphics: choice } = window.lamiera.game; for (let i = 0; i < 200 && choice.level === 'high'; i++) choice.frame(0.05); });
   check('se il computer rallenta, l\'automatica si abbassa e se lo ricorda', (await state()).level !== 'high' && (await stored()).autoGraphics === (await state()).level, JSON.stringify(await state()));
+  await graphicsReady(page);
   await wait(page, 500);
   await page.screenshot({ path: 'shots/play-graphics.png' });
   await page.reload();
@@ -1359,7 +1380,41 @@ async function graphics(browser) {
   await page.context().close();
 }
 
-const SCENARIOS = { giorno: firstDay, costruzione: fortress, svago: leisure, mouse: touching, ordini: ordering, comandi: handling, portatile: touchpad, tutorial: guided, vigilia: eve, mattino: morning, mappa: mapping, fabbrica: inventing, cassa: stowing, tutto: anything, partite: slots, lingua: languages, scavo: digging, missioni: missions, grafica: graphics };
+/** Nothing is prepared in the middle of a game: shaders, bodies and icons are all ready when the loading ends. It counts them, because times depend on how busy the computer is. */
+async function smoothness(browser) {
+  const page = await openGame(browser, 'scatti');
+  for (const level of ['high', 'low']) {
+    await read(page, (wantedLevel) => { const { game } = window.lamiera; for (let i = 0; i < 4 && game.graphics.mode !== wantedLevel; i++) game.switchGraphics(); }, level);
+    await graphicsReady(page);
+    await stage(page, { day: 2, hour: 9, base: true, at: [44.5, 64.5] });
+    await wait(page, 800);
+    const count = () => read(page, () => { const { view } = window.lamiera; return { programs: view.stage.renderer.info.programs.length, crowds: view.characters.crowd.crowds.size }; });
+    const before = await count();
+    await read(page, () => { const { world, build } = window.lamiera.game; world.weather.state = 'rain'; world.weather.until = 999; world.player.torch = true; build.active = true; });
+    await wait(page, 800);
+    await read(page, async () => {
+      const { Zombie } = await import('/src/domain/model/Zombie.ts');
+      const { ZOMBIES } = await import('/src/config/zombies.ts');
+      const { world, build } = window.lamiera.game;
+      build.exit();
+      world.clock.hours = 45;
+      Object.keys(ZOMBIES).forEach((kind, i) => [0.1, 0.4, 0.7, 0.95].forEach((look, j) => world.zombies.push(new Zombie(world.nextId(), kind, 38 + i * 1.5, 66 + j, false, look))));
+      world.combat.slay(world.zombies[0], 0);
+    });
+    await wait(page, 800);
+    const after = await count();
+    check(`grafica ${level}: pioggia, torcia, costruzione e zombie non preparano niente di nuovo`, after.programs <= before.programs && after.crowds === before.crowds, JSON.stringify({ before, after }));
+  }
+  const missing = await read(page, async () => {
+    const { catalogueIcons } = await import('/src/view/catalogueIcons.ts');
+    return catalogueIcons().filter((id) => !window.lamiera.view.icons.ready.has(id));
+  });
+  check('tutte le icone sono pronte prima di aprire un menu', missing.length === 0, missing.join(' '));
+  check('nessun errore di pagina (scatti)', page.problems.length === 0);
+  await page.context().close();
+}
+
+const SCENARIOS = { giorno: firstDay, costruzione: fortress, svago: leisure, mouse: touching, ordini: ordering, comandi: handling, portatile: touchpad, tutorial: guided, vigilia: eve, mattino: morning, mappa: mapping, fabbrica: inventing, cassa: stowing, tutto: anything, partite: slots, lingua: languages, scavo: digging, missioni: missions, grafica: graphics, scatti: smoothness };
 const wanted = process.argv.slice(2);
 const chosen = (name) => wanted.length === 0 || wanted.includes(name);
 await Promise.all(Object.entries(SCENARIOS).filter(([name]) => chosen(name)).map(([name, run]) => guard(name, run)));

@@ -1,8 +1,9 @@
-import { GRAPHICS, type QualityId } from '../config/graphics';
+import { GRAPHICS, type QualityDef, type QualityId } from '../config/graphics';
 import type { ResourceNode } from '../domain/model/ResourceNode';
 import type { Structure } from '../domain/model/Structure';
 import type { World } from '../domain/World';
 import { ModelLibrary } from './assets/ModelLibrary';
+import { catalogueIcons } from './catalogueIcons';
 import { CameraRig } from './core/CameraRig';
 import { Stage } from './core/Stage';
 import { shared } from './core/uniforms';
@@ -52,6 +53,12 @@ export class GameView {
   private ground: GroundView | null = null;
   private time = 0;
   private world!: World;
+  /** Everything has been drawn once. */
+  private rehearsed = false;
+  private quality: QualityDef | null = null;
+  /** The level about to take over, as soon as its shaders are built. */
+  private next: { quality: QualityDef; ready: () => boolean } | null = null;
+  private readonly planned: number;
 
   constructor(canvas: HTMLCanvasElement) {
     this.stage = new Stage(canvas);
@@ -72,16 +79,38 @@ export class GameView {
     this.areas = new AreaView(scene, AREA_COLORS.own, 0.11);
     this.picker = new ScenePicker(this.stage, this.rig, this.models);
     this.icons = new IconForge(this.stage.renderer, this.models, scene.environment);
+    this.icons.plan(catalogueIcons());
+    this.planned = this.icons.pending;
   }
 
-  /** How much of the characters is ready, from 0 to 1. */
-  get loaded(): number { return this.characters.loaded; }
+  /** How much is ready of what would otherwise make the game stutter, from 0 to 1. */
+  get loaded(): number {
+    if (this.rehearsed) return 1;
+    return Math.min(0.99, (this.characters.loaded + Math.max(0, 1 - this.icons.pending / this.planned)) / 2);
+  }
 
+  /** The level asked for is not the one being drawn yet. */
+  get changingQuality(): boolean { return this.next !== null; }
+
+  /** Another number of lights means other shaders: they are built while the game goes on at the current level. */
   setQuality(id: QualityId): void {
     const quality = GRAPHICS[id];
+    if (!this.quality) { this.applyQuality(quality); return; }
+    this.applyLights(quality);
+    this.next = { quality, ready: this.stage.buildShaders() };
+    this.applyLights(this.quality);
+  }
+
+  private applyQuality(quality: QualityDef): void {
+    this.quality = quality;
+    this.next = null;
     this.stage.setQuality(quality);
-    this.atmosphere.setShadow(quality.sunShadow);
-    this.lights.setQuality(quality.lamps, quality.torchShadow);
+    this.applyLights(quality);
+  }
+
+  private applyLights({ sunShadow, lamps, torchShadow }: QualityDef): void {
+    this.atmosphere.setShadow(sunShadow);
+    this.lights.setQuality(lamps, torchShadow);
   }
 
   /** Attaches a new or loaded world. */
@@ -100,6 +129,7 @@ export class GameView {
   }
 
   update(dt: number, state: ViewState): void {
+    if (this.next?.ready()) this.applyQuality(this.next.quality);
     const { world, rig, stage } = this;
     this.time += dt;
     shared.uTime.value = this.time;
@@ -123,7 +153,21 @@ export class GameView {
     this.icons.update();
   }
 
-  render(): void { this.stage.render(); }
+  render(): void {
+    if (!this.rehearsed && this.characters.loaded >= 1 && this.icons.pending === 0) this.rehearse();
+    this.stage.render();
+  }
+
+  /** One frame, never seen, with everything that may appear later. */
+  private rehearse(): void {
+    this.rehearsed = true;
+    const { player } = this.world;
+    const wasBuilding = this.ghost.visible;
+    this.characters.prepare();
+    if (!wasBuilding) this.ghost.show('woodwall', [{ x: Math.floor(player.x), y: Math.floor(player.y), ok: true }], 0, player, null);
+    this.stage.rehearse();
+    if (!wasBuilding) this.ghost.hide();
+  }
 
   private visible<T extends Structure | ResourceNode>(all: Iterable<T>): T[] {
     const { focus } = this.rig;

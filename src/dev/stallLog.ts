@@ -1,0 +1,61 @@
+import type { GameController } from '../app/GameController';
+import type { World } from '../domain/World';
+import type { GameView } from '../view/GameView';
+
+/** Milliseconds between two frames from which a stutter is felt: at 60 Hz, two frames lost. */
+const STALL = 40;
+type Method = (...args: unknown[]) => unknown;
+
+/** Only while developing: writes every stutter to `stalls.log`, with what the game was doing. The file is written by the plugin in `vite.config.ts`. */
+export function logStalls(game: GameController, view: GameView): void {
+  // Automatic checks overload the computer: their stutters say nothing.
+  if (navigator.webdriver) return;
+  let parts: Record<string, number> = {};
+  let events: string[] = [];
+  let world: World | null = null;
+  let start = 0;
+  let work = 0;
+  let skip = true;
+
+  const time = (owner: object, name: string): void => {
+    const methods = owner as Record<string, Method>;
+    const original = methods[name];
+    if (typeof original !== 'function') throw new Error(`stallLog: ${name} is no longer there`);
+    methods[name] = function timed(this: unknown, ...args): unknown {
+      const from = performance.now();
+      try { return original.apply(this, args); } finally { parts[name] = Math.round((parts[name] ?? 0) + performance.now() - from); }
+    };
+  };
+  const hear = (): void => {
+    if (world === game.world) return;
+    world = game.world;
+    const { events: bus } = world;
+    const emit = bus.emit.bind(bus);
+    bus.emit = (type, payload) => { events.push(type); emit(type, payload); };
+  };
+  const report = (gap: number): void => {
+    import.meta.hot?.send('lamiera:stall', {
+      at: new Date().toISOString(), ms: Math.round(gap),
+      /** What the game took; the rest is the browser, the graphics card or the computer. */
+      work: Math.round(work), parts, events: [...new Set(events)],
+      screen: game.world.player.alive ? screenOf(game) : 'dead', graphics: `${game.graphics.mode}/${game.graphics.level}`, changing: view.changingQuality,
+      day: game.world.clock.day, hour: Math.round(game.world.clock.hour * 10) / 10, weather: game.world.weather.state, zombies: game.world.zombies.length, icons: view.icons.pending,
+    });
+  };
+
+  document.addEventListener('visibilitychange', () => { skip = true; });
+  ['steer', 'simulate', 'updateBuild', 'drawUi', 'suspend', 'save'].forEach((name) => time(game, name));
+  ['update', 'render'].forEach((name) => time(view, name));
+  const frame = game.frame.bind(game);
+  game.frame = (elapsed) => {
+    const now = performance.now();
+    const gap = now - start;
+    if (!skip && view.loaded >= 1 && gap > STALL) report(gap);
+    [start, skip, parts, events] = [now, view.loaded < 1, {}, []];
+    hear();
+    frame(elapsed);
+    work = performance.now() - now;
+  };
+}
+
+const screenOf = (game: GameController): string => (game as unknown as { screen: object | null }).screen?.constructor.name ?? 'play';

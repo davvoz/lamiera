@@ -60,4 +60,26 @@ export class Stage {
   }
 
   render(): void { this.composer.render(); }
+
+  /** Starts building the shaders that the lights now in the scene call for, without waiting. True, from the function returned, once they can be used. */
+  buildShaders(): () => boolean {
+    const { info } = this.renderer;
+    const known = new Set(info.programs);
+    // Shaders also depend on where they draw.
+    const before = this.renderer.getRenderTarget();
+    this.renderer.setRenderTarget(this.composer.readBuffer);
+    this.renderer.compile(this.scene, this.camera);
+    this.renderer.setRenderTarget(before);
+    const fresh = (info.programs ?? []).filter((program) => !known.has(program)) as unknown as { isReady(): boolean }[];
+    return () => fresh.every((program) => program.isReady());
+  }
+
+  /** Draws the hidden things as well: their shaders and geometries get ready now, not in the middle of a fight. To be followed by `render`. */
+  rehearse(): void {
+    const hidden: THREE.Object3D[] = [];
+    this.scene.traverse((object) => { if (!object.visible) hidden.push(object); });
+    hidden.forEach((object) => { object.visible = true; });
+    this.render();
+    hidden.forEach((object) => { object.visible = false; });
+  }
 }

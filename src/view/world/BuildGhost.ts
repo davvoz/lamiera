@@ -33,6 +33,7 @@ export class BuildGhost {
     this.hide();
   }
 
+  get visible(): boolean { return this.grid.visible; }
   hide(): void { this.group.visible = false; this.grid.visible = false; this.mark.visible = false; }
 
   /** `origin`: the structure being moved, marked where it stands until it is placed. */

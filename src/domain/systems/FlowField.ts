@@ -21,7 +21,7 @@ export class FlowField {
 
   compute(world: World, targets: readonly Point[]): void {
     const { size, cost, enter } = this;
-    for (let i = 0; i < enter.length; i++) enter[i] = this.enterCost(world, i % size, Math.floor(i / size));
+    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) enter[y * size + x] = this.enterCost(world, x, y);
     cost.fill(WALL);
     const heap = new TileHeap();
     targets.forEach((target) => {
@@ -30,7 +30,8 @@ export class FlowField {
       heap.push(0, start);
     });
     while (!heap.empty) {
-      const [key, tile] = heap.pop();
+      const key = heap.lowest;
+      const tile = heap.pop();
       if (key <= cost[tile]) this.relax(heap, tile, key);
     }
   }
@@ -54,15 +55,20 @@ export class FlowField {
 
   private at(x: number, y: number): number { return x < 0 || y < 0 || x >= this.size || y >= this.size ? WALL : this.cost[y * this.size + x]; }
 
+  /** The hottest loop of the game: plain indices, nothing created along the way. */
   private relax(heap: TileHeap, tile: number, key: number): void {
-    const x = tile % this.size;
-    const y = Math.floor(tile / this.size);
-    for (const [dx, dy, step] of NEIGHBOURS) {
-      if (this.at(x + dx, y + dy) <= key || !this.inside(x + dx, y + dy) || !this.walkable(x, y, dx, dy)) continue;
-      const next = (y + dy) * this.size + x + dx;
-      const total = key + step * this.enter[next];
-      if (total < this.cost[next]) {
-        this.cost[next] = total;
+    const { size, cost, enter } = this;
+    const x = tile % size;
+    const y = (tile - x) / size;
+    for (let i = 0; i < NEIGHBOURS.length; i++) {
+      const step = NEIGHBOURS[i];
+      const toX = x + step[0];
+      const toY = y + step[1];
+      if (!this.inside(toX, toY)) continue;
+      const next = toY * size + toX;
+      const total = key + step[2] * enter[next];
+      if (total < cost[next] && this.walkable(x, y, step[0], step[1])) {
+        cost[next] = total;
         heap.push(total, next);
       }
     }
@@ -80,6 +86,6 @@ export class FlowField {
     const structure = world.body.get(x, y);
     if (structure?.def.solid) return 2 + structure.hp / ZOMBIE_AI.structureCost;
     // Trenches cost the time they take: the horde looks for a bridge or a gap, but never stops in front of one.
-    return 1 / (world.pitAt(x, y)?.drag ?? 1);
+    return structure ? 1 / (world.pitAt(x, y)?.drag ?? 1) : 1;
   }
 }

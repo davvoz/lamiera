@@ -48,7 +48,8 @@ function search(world: World, start: number, goal: Rect, near: number): { end: n
   costs[start] = 0;
   heap.push(left(start), start);
   while (!heap.empty) {
-    const [key, tile] = heap.pop();
+    const key = heap.lowest;
+    const tile = heap.pop();
     if (key > costs[tile] + left(tile)) continue;
     if (left(tile) < left(end)) end = tile;
     if (left(end) === 0) return { end, arrives: true, parents };

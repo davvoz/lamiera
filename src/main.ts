@@ -42,7 +42,11 @@ async function boot(platform: Platform): Promise<void> {
     platform.flush();
   });
   resize();
-  if (import.meta.env.DEV) Object.assign(globalThis, { lamiera: { game, view } });
+  if (import.meta.env.DEV) {
+    Object.assign(globalThis, { lamiera: { game, view } });
+    const { logStalls } = await import('./dev/stallLog');
+    logStalls(game, view);
+  }
 
   let last = performance.now();
   const tick = (now: number): void => {

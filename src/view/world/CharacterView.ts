@@ -42,6 +42,9 @@ export class CharacterView {
     this.gear = new BatchSet(scene, new RustMaterial(), models.get);
   }
 
+  /** Has every sculpted body ready to be drawn, before the first of its kind shows up. */
+  prepare(): void { for (const model of this.figures.models) this.crowd.prepare(model); }
+
   bind(world: World): void {
     this.world = world;
     this.corpses = [];

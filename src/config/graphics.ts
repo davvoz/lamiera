@@ -24,8 +24,8 @@ export const GRAPHICS: Readonly<Record<QualityId, QualityDef>> = {
 
 /** When the automatic choice gives up some quality. Times in seconds. */
 export const AUTO_QUALITY = {
-  /** Ignored after a change and after a pause: materials are being prepared. */
-  settle: 2.5,
+  /** Ignored after a change and after a pause: the first frames are not like the others. Short, because on a weak computer every second here is played badly. */
+  settle: 0.8,
   window: 2,
   /** Below this the game is not smooth: `patience` windows in a row and the level drops. */
   smooth: 45,
