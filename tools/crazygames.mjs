@@ -48,6 +48,8 @@ async function newcomer(browser, url) {
   check('la lingua viene dall\'SDK, non dal browser', await language(page) === 'it');
   await page.screenshot({ path: 'shots/cg-newcomer.png' });
   await page.mouse.click(5, 300);
+  // On a random map there may be a tree right there: wood gathered meanwhile would spoil the counts below.
+  await page.evaluate(() => window.lamiera.game.world.orders.cancel());
   check('il silenzio del sito vince sul volume', await page.evaluate(() => { const { audio } = window.lamiera.game; return audio.volume > 0 && audio.loudness === 0; }));
   await page.evaluate(() => window.changeSettings({ muteAudio: false }));
   check('e quando il sito lo toglie il suono torna', await page.evaluate(() => { const { audio } = window.lamiera.game; return audio.loudness === audio.volume; }));

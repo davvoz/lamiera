@@ -80,6 +80,10 @@ export const SAVE = { version: 1, slots: 3, suspendEvery: 10 } as const;
 
 export const HORDES = {
   firstNight: 2, every: 2, hour: 22,
+  /** A handful on the very first night, before the real ones: whoever is new must not wait a quarter of an hour for the heart of the game. `told`: the hour it is announced. */
+  opening: { day: 1, size: 4, told: 12 },
+  /** The first zombie, alone, comes looking for whoever has reached this objective without having fought yet. `distance`: out of view, but not for long. */
+  visitor: { after: 'campfire', kind: 'walker', distance: [12, 16] },
   strays: 4, strayGrowth: 1,
   /** Width of the front in radians and distance at which they appear. */
   front: 0.45, distance: [24, 32],

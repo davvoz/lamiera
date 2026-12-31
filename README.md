@@ -15,10 +15,11 @@ npm run build:crazygames   # the folder to upload to CrazyGames, dist-crazygames
 
 ## How to play
 
-A day lasts 10 minutes. From the second night on, every two days at 22:00 a horde arrives, larger each time. At dawn you already know which side it will come from and what kind it is; a working radio also reveals who is coming. When five or fewer are left, the panel points at the nearest one; whoever gets stuck far away comes back from another side, so that a horde always ends.
+A day lasts 10 minutes. On the first night, less than six minutes into the game, a **vanguard** of four walkers comes, announced at noon (`HORDES.opening`). From the second night on, every two days at 22:00 a horde arrives, larger each time. At dawn you already know which side it will come from and what kind it is; a working radio also reveals who is coming. When five or fewer are left, the panel points at the nearest one; whoever gets stuck far away comes back from another side, so that a horde always ends.
 
 | Horde | From night | What changes |
 | --- | --- | --- |
+| Vanguard | 1 only | few and slow, to learn how it works |
 | Normal | 2 | a bit of everything |
 | Runner pack | 4 | fewer, but all fast |
 | In the fog | 4 | turrets see only 60% as far |
@@ -72,17 +73,17 @@ A closed crate never tells what is inside. The contents are drawn from `CRATES` 
 
 While playing, every step forward shows up under the missions plate (`ui/screens/MissionFeed.ts`), with a sound and sparks when something is won. `ui/screens/MissionsScreen.ts` holds the rank, the crate being opened, the path of the seven crates and the medals.
 
-The rules are in `domain/missions/`. `MissionBoard` listens to the events of the current world and knows nothing about where it is stored or what time it is: both come from outside (`infra/MissionRepository.ts`, key `lamiera.missions`). The draw depends on the date and on how far the objectives have got, so nobody is asked for turrets before having power; moving to a younger game changes the missions not started yet. A crate is opened inside a game: whoever dies before dawn goes back to a checkpoint without its contents, and finds the crate to open again (`World.deliveries`).
+The rules are in `domain/missions/`. `MissionBoard` listens to the events of the current world and knows nothing about where it is stored or what time it is: both come from outside (`infra/MissionRepository.ts`, key `lamiera.missions`). The draw depends on the date and on how far the objectives have got, so nobody is asked for turrets before having power; moving to a younger game changes the missions not started yet. A crate is opened inside a game: whoever dies before the next save goes back to a checkpoint without its contents, and finds the crate to open again (`World.deliveries`).
 
 ## Tutorial
 
-New players learn while playing: an animated mouse shows which button to press, on the real thing to click, first in the world and then in the menus. Four lessons (wood, scrap, hammer, campfire), plus how to strike the first zombie; one button skips it, and once completed or skipped it never comes back.
+New players learn while playing: an animated mouse shows which button to press, on the real thing to click, first in the world and then in the menus. Four lessons (wood, scrap, hammer, campfire), then how to strike: once the campfire is lit a lone walker comes looking for whoever has not fought yet (`HORDES.visitor`), and the guide ends when it falls; one button skips it, and once completed or skipped it never comes back.
 
-The lessons are in `config/tutorial.ts`, one per objective. `app/Tutorial.ts` keeps no script: every frame it works out the next click from the state of the game, so it also works for whoever does things their own way. It points only at what a click would really take. Controls get a name with `ui.mark`, and `ui/screens/Coach.ts` draws the hint. `node tools/playtest.mjs tutorial` plays by clicking only where the guide points.
+The lessons are in `config/tutorial.ts`, one per objective; the fight has none, and lasts as long as `HordeDirector.visitor`. `app/Tutorial.ts` keeps no script: every frame it works out the next click from the state of the game, so it also works for whoever does things their own way. It points only at what a click would really take. Controls get a name with `ui.mark`, and `ui/screens/Coach.ts` draws the hint. `node tools/playtest.mjs tutorial` plays by clicking only where the guide points.
 
 ## Saves
 
-Three games, one per slot, chosen from the title. Whoever has none goes straight into the game, in the first slot. The game saves itself **at dawn**, and at the start of a new game; if the horde is still going on at dawn, it saves as soon as it is beaten back. Dying or going back to the title returns you to that point. Closing or reloading the page does not: the game is set aside every few seconds (`SAVE.suspendEvery`) and when the page is hidden, and resumes from where it was. `domain/systems/Checkpoint.ts` decides the moment, the slots are `SAVE.slots` in `config/balance.ts`.
+Three games, one per slot, chosen from the title. Whoever has none goes straight into the game, in the first slot. The game saves itself **at dawn**, at the start of a new game and at **dusk on the first day**, whose dawn is already past; if the horde is still going on at dawn, it saves as soon as it is beaten back, and with the dead at your heels at dusk, as soon as they are gone. Dying or going back to the title returns you to that point: the death screen says which day and hour it is, what killed you and how to do better (`text.death`, from the `by` of `playerDied`). Closing or reloading the page does not: the game is set aside every few seconds (`SAVE.suspendEvery`) and when the page is hidden, and resumes from where it was. `domain/systems/Checkpoint.ts` decides the moment, the slots are `SAVE.slots` in `config/balance.ts`.
 
 ## Language
 

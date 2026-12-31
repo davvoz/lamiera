@@ -3,6 +3,8 @@ export type Lesson =
   | { readonly teach: 'gather'; readonly item: string }
   | { readonly teach: 'assemble'; readonly blueprint: string; readonly parts: readonly string[] }
   | { readonly teach: 'build'; readonly structure: string };
+/** The last lesson has no objective of its own: it lasts as long as the first zombie. */
+export type Teaching = Lesson['teach'] | 'strike';
 
 /** One lesson per objective, in their order: only what is needed to play. From there on the objectives are enough. */
 export const LESSONS: Readonly<Record<string, Lesson>> = {

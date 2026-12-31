@@ -30,6 +30,21 @@ describe('menu di ciò che è già costruito', () => {
     expect(build.chosen).toBeNull();
   });
 
+  it('su ciò che si è appena posato non dice «Spazio occupato», finché il mouse non si sposta', () => {
+    world.player.bag.add('wood', 30);
+    build.choose('campfire');
+    const at = (x: number, mouse = IDLE): void => { const cursor = { x, y: 48.5 }; build.update(world, { cursor, pressed: cursor, seen: null }, mouse, true); };
+    at(50.5, CLICK);
+    at(50.5, { clicked: false, released: true });
+    expect(world.body.get(50, 48)?.defId).toBe('campfire');
+    at(50.6);
+    expect([build.problem, build.spots]).toEqual([null, []]);
+    at(51.5);
+    expect([build.problem, build.spots.length]).toEqual([null, 1]);
+    at(50.5);
+    expect(build.problem).toBe('occupied');
+  });
+
   it('elenca oggetto, pavimento e tetto della casella e passa dall’uno all’altro', () => {
     const [crate, floor, roof] = ['crate', 'woodfloor', 'woodroof'].map((id) => world.addStructure(id, 50, 48, 0));
     frame(crate, CLICK);

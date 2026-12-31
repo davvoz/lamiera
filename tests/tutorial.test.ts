@@ -121,6 +121,21 @@ describe('guide for new players', () => {
     expect(tutorial.progress(world)).toBeNull();
   });
 
+  it('goes on after the campfire for as long as the first zombie stands', () => {
+    goTo('campfire');
+    world.addNode('scrapheap', 40, 40);
+    world.events.emit('placed', { id: 'campfire', structure: world.addStructure('campfire', 50, 48, 0) });
+    expect(world.objectives.current?.id).toBe('bed');
+    expect(tutorial.progress(world)).toMatchObject({ step: 4, steps: 5, teach: 'strike' });
+    expect(tutorial.finished(world, false)).toBe(false);
+    const visitor = world.horde.visitor!;
+    for (let t = 0; t < 40 && look() === null; t++) for (let i = 0; i < 30; i++) world.step(1 / 30);
+    expect(pointed(look())).toEqual({ x: visitor.x, y: visitor.y });
+    world.combat.hurtZombie(visitor, { damage: 999, angle: 0, knockback: 0, burn: 0, shock: 0 });
+    expect(tutorial.progress(world)).toBeNull();
+    expect(tutorial.finished(world, false)).toBe(true);
+  });
+
   it('can be skipped, and does not congratulate those who already know', () => {
     tutorial.skip();
     add('branches', 50, 48);

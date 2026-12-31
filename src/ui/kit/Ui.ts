@@ -6,6 +6,8 @@ import { BODY, C, DISPLAY } from './theme';
 
 export interface TextStyle { size?: number; color?: string; align?: CanvasTextAlign; font?: 'body' | 'display'; weight?: number; alpha?: number; shadow?: boolean; max?: number }
 export interface Box { x: number; y: number; w: number; h: number }
+/** Height of a line in the title of a tooltip. */
+const TIP_TITLE = 26;
 const contains = (r: Box, x: number, y: number): boolean => x >= r.x && y >= r.y && x < r.x + r.w && y < r.y + r.h;
 
 /**
@@ -213,12 +215,16 @@ export class Ui {
   tooltip(title: string, lines: string[] = []): void { this.tip = { title, lines }; }
   private drawTip(title: string, lines: string[]): void {
     const width = 330;
+    const heading: TextStyle = { size: 21, weight: 700, color: C.amber };
+    // The name of a weapon made of many parts takes two lines.
+    const titles = this.wrap(title, width - 32, heading);
     const wrapped = lines.flatMap((line) => this.wrap(line, width - 32, { size: 18 }));
-    const height = 50 + wrapped.length * 24;
+    const top = 26 + titles.length * TIP_TITLE;
+    const height = top - 2 + wrapped.length * 24;
     const x = Math.min(this.mouse.x + 22, this.w - width - 12);
     const y = Math.min(Math.max(12, this.mouse.y - height - 12), this.h - height - 12);
     this.plate({ x, y, w: width, h: height }, false);
-    this.text(title, x + 16, y + 26, { size: 21, weight: 700, color: C.amber });
-    wrapped.forEach((line, i) => this.text(line, x + 16, y + 54 + i * 24, { size: 18, color: C.cream }));
+    titles.forEach((line, i) => this.text(line, x + 16, y + 26 + i * TIP_TITLE, heading));
+    wrapped.forEach((line, i) => this.text(line, x + 16, y + top + 2 + i * 24, { size: 18, color: C.cream }));
   }
 }

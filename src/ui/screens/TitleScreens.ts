@@ -5,7 +5,7 @@ import type { Screen } from '../Screen';
 import { C } from '../kit/theme';
 import type { Box, Ui } from '../kit/Ui';
 import { rankBadge } from '../kit/insignia';
-import { dialog } from '../kit/widgets';
+import { clockTime, dialog } from '../kit/widgets';
 import { missionTitle } from './MissionsScreen';
 
 function veil(ui: Ui, width: number, color = '13,8,5'): void {
@@ -124,6 +124,8 @@ export class DeathScreen implements Screen {
   readonly pauses = true;
   readonly modal = true;
   private age = 0;
+  /** What killed the player, and whether a horde found them without a shelter: see `playerDied`. */
+  constructor(private readonly by: string, private readonly exposed: boolean) {}
   draw(ui: Ui, game: GameContext, dt: number): void {
     this.age += dt;
     const shade = Math.min(0.72, this.age * 0.4);
@@ -131,9 +133,19 @@ export class DeathScreen implements Screen {
     ui.block({ x: 0, y: 0, w: ui.w, h: ui.h });
     if (this.age < 0.9) return;
     const { clock, player } = game.world;
-    ui.text(text.ui.dead, ui.w / 2, ui.h * 0.36, { size: 88, font: 'display', align: 'center', color: C.red, shadow: true });
-    ui.text(fill(text.ui.deadStats, { day: clock.day, kills: player.kills }), ui.w / 2, ui.h * 0.36 + 80, { size: 30, align: 'center' });
-    if (ui.button({ x: ui.w / 2 - 190, y: ui.h * 0.56, w: 380, h: 70 }, text.ui.dawnRetry, { size: 29 })) game.retryFromDawn();
-    if (ui.button({ x: ui.w / 2 - 190, y: ui.h * 0.56 + 84, w: 380, h: 52 }, text.ui.toTitle, { size: 22, color: C.plateLight })) game.quitToTitle();
+    const [x, top, buttons] = [ui.w / 2, ui.h * 0.24, ui.h * 0.56];
+    const max = ui.w - 48;
+    const [cause, advice] = text.death[this.by] ?? text.death.wounds;
+    ui.text(text.ui.dead, x, top, { size: 88, font: 'display', align: 'center', color: C.red, shadow: true });
+    ui.text(cause, x, top + 78, { size: 30, weight: 700, align: 'center', max });
+    ui.text(this.exposed ? text.ui.exposed : advice, x, top + 118, { size: 24, weight: 600, align: 'center', color: C.amber, max });
+    ui.text(fill(text.ui.deadStats, { day: clock.day, kills: player.kills }), x, top + 160, { size: 22, align: 'center', color: C.muted });
+    if (ui.button({ x: x - 190, y: buttons, w: 380, h: 70 }, text.ui.retry, { size: 29 })) game.retry();
+    ui.text(this.restart(game), x, buttons + 92, { size: 20, align: 'center', color: C.muted });
+    if (ui.button({ x: x - 190, y: buttons + 118, w: 380, h: 52 }, text.ui.toTitle, { size: 22, color: C.plateLight })) game.quitToTitle();
+  }
+  /** Said before clicking: how far back one goes. */
+  private restart({ checkpoint }: GameContext): string {
+    return checkpoint ? fill(text.ui.retryFrom, { day: checkpoint.day, time: clockTime(checkpoint.hour) }) : text.ui.retryAnew;
   }
 }

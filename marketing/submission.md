@@ -5,11 +5,11 @@
 **Short description:** Build a rusty fortress by day and hold it against the undead by night.
 
 **Description:**
-The world has rusted and the dead walk at night. Gather wood and scrap, invent your own tools and weapons piece by piece, and raise a shelter wall by wall. Every second night a horde comes, and at dawn you already know from which side. Place stakes, turrets and mines, keep the lights on, then repair and start again.
+The world has rusted and the dead walk at night. Gather wood and scrap, invent your own tools and weapons piece by piece, and raise a shelter wall by wall. The first dead come on the very first night; then, every second night, a whole horde, and at dawn you already know from which side. Place stakes, turrets and mines, keep the lights on, then repair and start again.
 There is more to life than fighting: cook, grow vegetables, play the guitar, build an arcade cabinet and really play it.
 
 **Features:**
-- 65 structures to build, move, rotate and dismantle freely
+- 72 structures to build, move, rotate and dismantle freely
 - Tools and weapons assembled from separate parts
 - Five kinds of horde, from runner packs to the armored colossus
 - Saves itself at every dawn; three game slots

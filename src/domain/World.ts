@@ -1,5 +1,6 @@
-import { MORALE, WORLD } from '../config/balance';
+import { HORDES, MORALE, WORLD } from '../config/balance';
 import type { Layer } from '../config/types';
+import { ZOMBIES } from '../config/zombies';
 import { PitBehavior } from './behaviors/pit';
 import { EventBus } from './core/EventBus';
 import { Grid } from './core/Grid';
@@ -78,6 +79,7 @@ export class World {
     this.rng = new Rng(seed);
     this.events.on('dawn', () => { scatterAtDawn(this); this.horde.populate(this); this.horde.prepare(this); });
     this.events.on('dusk', () => this.horde.nightfall(this));
+    this.events.on('objective', ({ id }) => { if (id === HORDES.visitor.after) this.horde.visit(this); });
     this.events.on('hordeEnd', () => this.player.change('morale', MORALE.hordeSurvived));
     // Last of all: the world is saved once the others have already reacted to dawn.
     this.checkpoint = new Checkpoint(this);
@@ -97,6 +99,7 @@ export class World {
     this.combat.update(this, dt);
     this.ai.update(this, dt);
     this.horde.update(this, dt);
+    this.checkpoint.update();
     this.power.update(this, dt);
     this.structures.forEach((s) => s.behaviors.forEach((b) => b.tick(this, dt)));
     this.crafting.update(dt);
@@ -232,10 +235,10 @@ export class World {
   }
   threatNear(): boolean { return this.horde.active || this.zombies.some((z) => z.mode === 'chase' && dist(z, this.player) < 14); }
 
-  checkDeath(): void {
+  checkDeath(by = 'wounds'): void {
     if (this.player.vitals.health > 0 || !this.player.alive) return;
     this.player.alive = false;
     this.player.task = null;
-    this.events.emit('playerDied', {});
+    this.events.emit('playerDied', { by, exposed: this.horde.active && by in ZOMBIES && !this.night.sheltered });
   }
 }

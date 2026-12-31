@@ -30,7 +30,7 @@ export class Structure {
   get rot(): number { return this.quarter; }
   /** A wall piece rotated by hand no longer follows its neighbours. */
   get turned(): boolean { return this.byHand; }
-  /** Used only by `World.relocateStructure`: the grids must know about it too. */
+  /** For a structure already on the grid use `World.relocateStructure`: the grids must know about it too. */
   settle(x: number, y: number, rot: number, turned: boolean): void {
     this.quarter = rot;
     this.byHand = turned;

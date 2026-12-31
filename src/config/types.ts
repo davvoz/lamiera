@@ -141,12 +141,15 @@ export interface Blast { readonly radius: number; readonly zombies: number; read
 /** [zombie type, weight] */
 export type HordeMix = readonly (readonly [string, number])[];
 export interface HordeKindDef {
-  /** First night on which it can happen. */
+  /** First night on which it can happen, and the last one if there is one. */
   readonly from: number;
+  readonly until?: number;
   readonly weight: number;
   /** Multiplies the number of zombies of the night. */
   readonly size: number;
   readonly sides: 1 | 2;
+  /** Who is coming is no secret, even without a radio. */
+  readonly known?: boolean;
   /** Absent: the normal mix for that night. */
   readonly mix?: HordeMix;
   readonly boss?: string;

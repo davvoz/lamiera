@@ -32,14 +32,14 @@ export interface HordeRequest {
 }
 
 export function planHorde({ day, size, previous, open }: HordeRequest, rng: Rng): HordePlan {
-  const kinds = Object.keys(HORDE_KINDS).filter((id) => day >= HORDE_KINDS[id].from);
+  const kinds = Object.keys(HORDE_KINDS).filter((id) => day >= HORDE_KINDS[id].from && day <= (HORDE_KINDS[id].until ?? Infinity));
   const fresh = kinds.filter((id) => id !== previous);
   const kind = rng.weighted(fresh.length > 0 ? fresh : kinds, (id) => HORDE_KINDS[id].weight);
   const def = HORDE_KINDS[kind];
   const foes = enlist(def, day, size, rng);
   const waves = Array.from({ length: HORDES.pulses }, (_, wave) => foes.filter((_foe, i) => i % HORDES.pulses === wave));
   if (def.boss) waves.at(-1)?.push(def.boss);
-  return { day, kind, sides: chooseSides(def, open, rng), size: waves.flat().length, waves, known: false };
+  return { day, kind, sides: chooseSides(def, open, rng), size: waves.flat().length, waves, known: def.known === true };
 }
 
 /** At least one of each expected type: an announced novelty must be seen. */

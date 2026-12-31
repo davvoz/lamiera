@@ -145,6 +145,31 @@ describe('il checkpoint', () => {
     again.step(1 / 60);
     expect(days).toEqual([3]);
   });
+  it('il primo giorno anche al tramonto, ma con un morto alle calcagna aspetta', () => {
+    const world = new World(1);
+    const days: number[] = [];
+    world.events.on('checkpoint', ({ day }) => days.push(day));
+    const chaser = new Zombie(world.nextId(), 'walker', world.player.x + 6, world.player.y, false, 0.5);
+    Object.assign(chaser, { hunting: true, mode: 'chase' });
+    world.zombies.push(chaser);
+    world.clock.hours = TIME.dusk - 0.001;
+    for (let i = 0; i < 30; i++) world.step(1 / 60);
+    expect(days).toEqual([]);
+    world.zombies = [];
+    world.step(1 / 60);
+    expect(days).toEqual([1]);
+    world.clock.hours = 24 + TIME.dusk - 0.001;
+    for (let i = 0; i < 30; i++) world.step(1 / 60);
+    expect(days).toEqual([1]);
+  });
+  it('il posto dice da che ora si riparte', () => {
+    const world = new World(1);
+    world.clock.hours = 20.5;
+    const storage = memory();
+    const saves = new LocalSaveRepository(() => storage);
+    saves.store(0, serialize(world));
+    expect(saves.slots[0]).toMatchObject({ day: 1, hour: 20.5 });
+  });
   it('un’orda respinta prima dell’alba non salva', () => {
     const { world, heard } = beforeDawn();
     world.clock.hours -= 3;

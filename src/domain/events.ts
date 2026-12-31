@@ -56,7 +56,10 @@ export interface GameEvents {
   zombieScream: { zombie: Zombie };
   zombieAttack: { zombie: Zombie };
   playerHurt: { amount: number };
-  playerDied: Record<string, never>;
+  /** `by`: the type of zombie, the need left empty, `fire` or `blast`. `exposed`: a horde killed someone who had no shelter to speak of. */
+  playerDied: { by: string; exposed: boolean };
+  /** The first zombie is on its way. */
+  visitor: { zombie: Zombie };
   /** At dawn of a horde night: which horde it will be and from where. */
   hordeForecast: { plan: HordePlan };
   /** The radio has revealed the make-up. */

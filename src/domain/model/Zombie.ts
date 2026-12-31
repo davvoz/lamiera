@@ -31,6 +31,8 @@ export class Zombie {
   stall = 0;
   private rest: Point;
   screamed = false;
+  /** On the player's trail from any distance, like a horde, but on its own. */
+  hunting = false;
   /** Who wounded it last: `player` or the type of defense. */
   hurtBy = 'player';
   constructor(readonly id: number, readonly kind: string, public x: number, public y: number, readonly horde: boolean, readonly look: number) {

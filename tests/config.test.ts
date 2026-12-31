@@ -47,6 +47,7 @@ describe('coerenza della configurazione', () => {
     expect(Object.keys(PARTS).filter((id) => !text.part[id])).toEqual([]);
     expect(Object.keys(NODES).filter((id) => !text.node[id])).toEqual([]);
     expect(OBJECTIVES.filter((o) => !text.objective[o.id])).toEqual([]);
+    expect([...Object.keys(ZOMBIES), 'fire', 'blast', 'hunger', 'thirst', 'energy', 'wounds'].filter((by) => !text.death[by])).toEqual([]);
   });
   it('ogni orda usa zombie esistenti, e tutto ha un nome', () => {
     const kinds = Object.values(HORDE_KINDS);

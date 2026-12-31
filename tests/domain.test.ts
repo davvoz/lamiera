@@ -12,6 +12,7 @@ import { combineStats, Gear } from '../src/domain/model/Gear';
 import { Zombie } from '../src/domain/model/Zombie';
 import { Rng } from '../src/domain/core/Rng';
 import { deserialize, serialize } from '../src/domain/save';
+import { HordeDirector } from '../src/domain/systems/HordeDirector';
 import { panelTurn, wallSides } from '../src/domain/systems/orientation';
 import type { Structure } from '../src/domain/model/Structure';
 import { headcount, type HordePlan, planHorde, SIDES } from '../src/domain/systems/hordePlan';
@@ -406,8 +407,9 @@ describe('orde annunciate', () => {
 
   it('la prima è sempre normale, poi il carattere non si ripete mai', () => {
     expect(new Set(seeds.map((s) => plan(2, s).kind))).toEqual(new Set(['normal']));
-    expect(new Set(seeds.map((s) => plan(12, s).kind))).toEqual(new Set(Object.keys(HORDE_KINDS)));
-    Object.keys(HORDE_KINDS).forEach((kind) => expect(seeds.some((s) => plan(12, s, kind).kind === kind)).toBe(false));
+    const lasting = Object.keys(HORDE_KINDS).filter((kind) => !HORDE_KINDS[kind].until);
+    expect(new Set(seeds.map((s) => plan(12, s).kind))).toEqual(new Set(lasting));
+    lasting.forEach((kind) => expect(seeds.some((s) => plan(12, s, kind).kind === kind)).toBe(false));
   });
   it('ogni carattere mantiene ciò che annuncia', () => {
     const all = seeds.map((s) => plan(12, s));
@@ -417,6 +419,45 @@ describe('orde annunciate', () => {
     of('colossus').forEach((p) => expect(p.waves[2].filter((id) => id === 'colossus')).toHaveLength(1));
     of('normal').forEach((p) => expect(headcount(p).map(([id]) => id).sort(byName)).toEqual(HORDES.mix.map(([id]) => id).sort(byName)));
     all.forEach((p) => expect(p.size).toBe(p.waves.flat().length));
+  });
+  it('la prima notte arriva solo l’avanguardia: pochi vaganti, annunciati a mezzogiorno', () => {
+    const world = empty();
+    ring(world, 'concretewall');
+    const told: HordePlan[] = [];
+    world.events.on('hordeForecast', (e) => told.push(e.plan));
+    expect(world.horde.hoursLeft(world)).toBe(HORDES.hour - 8);
+    run(world, 1);
+    expect([told.length, world.horde.current(world)]).toEqual([0, null]);
+    world.clock.hours = HORDES.opening.told;
+    run(world, 1);
+    expect(told).toMatchObject([{ day: 1, kind: 'vanguard', size: HORDES.opening.size, known: true }]);
+    expect(headcount(told[0])).toEqual([['walker', HORDES.opening.size]]);
+    world.clock.hours = HORDES.hour - 0.01;
+    run(world, 40);
+    expect(world.zombies.filter((z) => z.horde)).toHaveLength(HORDES.opening.size);
+    world.zombies = [];
+    run(world, 0.1);
+    expect(world.horde.active).toBe(false);
+    expect(world.horde.hoursLeft(world)).toBeGreaterThan(20);
+    expect([1, 2, 3, 4, 5, 6].filter((day) => HordeDirector.isHordeNight(day))).toEqual([1, 2, 4, 6]);
+  });
+  it('finito il falò un vagante viene a cercare chi non ha ancora combattuto, da qualunque distanza', () => {
+    const world = empty();
+    const seen: Zombie[] = [];
+    world.events.on('visitor', ({ zombie }) => seen.push(zombie));
+    world.events.emit('objective', { id: 'hammer' });
+    expect(world.horde.visitor).toBeNull();
+    world.events.emit('objective', { id: HORDES.visitor.after });
+    const { visitor } = world.horde;
+    expect(seen).toEqual([visitor]);
+    expect(Math.hypot(visitor!.x - 48.5, visitor!.y - 48.5)).toBeGreaterThanOrEqual(HORDES.visitor.distance[0]);
+    expect([visitor!.horde, world.horde.active]).toEqual([false, false]);
+    run(world, 25);
+    expect(world.player.vitals.health).toBeLessThan(100);
+    const veteran = empty();
+    veteran.player.kills = 1;
+    veteran.events.emit('objective', { id: HORDES.visitor.after });
+    expect(veteran.zombies).toEqual([]);
   });
   it('si annuncia all’alba, e arriva da dove aveva detto', () => {
     const world = empty();
@@ -720,20 +761,36 @@ describe('vita quotidiana', () => {
   });
   it('un colpo mortale uccide anche chi è sazio e si rigenera', () => {
     const world = empty();
-    let died = false;
-    world.events.on('playerDied', () => { died = true; });
+    const deaths: unknown[] = [];
+    world.events.on('playerDied', (death) => deaths.push(death));
     world.combat.hurtPlayer(world, 999);
     run(world, 1);
-    expect(died).toBe(true);
+    expect(deaths).toEqual([{ by: 'wounds', exposed: false }]);
     expect(world.player.alive).toBe(false);
   });
   it('fame, sete e sonno a zero uccidono', () => {
     const world = empty();
-    let died = false;
-    world.events.on('playerDied', () => { died = true; });
-    Object.assign(world.player.vitals, { hunger: 0, thirst: 0, energy: 0, health: 3 });
+    const deaths: string[] = [];
+    world.events.on('playerDied', ({ by }) => deaths.push(by));
+    Object.assign(world.player.vitals, { hunger: 20, thirst: 0, energy: 0, health: 3 });
     run(world, 3);
-    expect(died).toBe(true);
+    expect(deaths).toEqual(['thirst']);
+  });
+  it('la morte dice chi è stato, e se un’orda ha trovato il giocatore senza rifugio', () => {
+    const killed = (shelter: boolean, horde: boolean): unknown => {
+      const world = empty();
+      if (shelter) for (let x = 60; x < 60 + HORDES.shelter; x++) world.addStructure('woodwall', x, 70, 0);
+      world.clock.hours = 3 * 24 + 23;
+      world.horde.active = horde;
+      world.player.vitals.health = 1;
+      Object.assign(spawn(world, 49.6, 48.5, 'runner'), { cooldown: 0 });
+      let death: unknown = null;
+      world.events.on('playerDied', (e) => { death = e; });
+      run(world, 4);
+      return death;
+    };
+    expect(killed(false, true)).toEqual({ by: 'runner', exposed: true });
+    expect(killed(true, true)).toEqual({ by: 'runner', exposed: false });
   });
 });
 

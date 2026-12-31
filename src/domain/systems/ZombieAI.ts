@@ -89,7 +89,7 @@ export class ZombieAI {
   }
 
   private perceive(world: World, z: Zombie): void {
-    if (z.horde) return;
+    if (z.horde || z.hunting) return;
     const seen = world.player.alive && dist(z, world.player) < z.def.sight * (world.weather.state === 'fog' ? WEATHER.fogSight : 1);
     if (seen) { z.mode = 'chase'; z.lost = 0; return; }
     if (z.mode === 'chase') {
@@ -185,7 +185,7 @@ export class ZombieAI {
 
   private land(world: World, z: Zombie): void {
     if (z.def.burst) { world.combat.fall(z, z.facing); return; }
-    if (dist(z, world.player) < z.def.radius + 0.95) { world.combat.hurtPlayer(world, z.def.damage); return; }
+    if (dist(z, world.player) < z.def.radius + 0.95) { world.combat.hurtPlayer(world, z.def.damage, z.kind); return; }
     if (z.prey && world.structures.has(z.prey.id)) world.damageStructure(z.prey, z.def.structureDamage);
   }
 

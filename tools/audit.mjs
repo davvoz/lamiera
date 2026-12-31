@@ -41,6 +41,16 @@ const SCENES = {
   breaker: { ...base, open: 'breaker' },
   report: { day: 7, hour: 6.2, base: true, at: [36.8, 63.5], gear: true, report: { slain: { player: 9, turret: 12, spikes: 6, bloated: 2, ballista: 1 }, absorbed: { woodwall: 1240, loophole: 310, wooddoor: 80 }, lost: { woodwall: 3, spikes: 2, barbedwire: 1 }, hurt: 34, spoils: 9 } },
   dead: { hour: 20, dead: true },
+  deadFire: { hour: 20, dead: 'fire' },
+  deadHorde: { hour: 23, zombies: 4, dead: 'walker' },
+  vanguard: { day: 1, hour: 15, map: true },
+  // The longest names a weapon can have. `hover` rests the mouse on the third one.
+  longHud: { ...base, longGear: true, hover: true },
+  longHorde: { ...base, hour: 23, zombies: 2, longGear: true },
+  longBag: { ...base, screen: 'bag', longGear: true },
+  longCrate: { ...base, open: 'crate', longGear: true, hover: true },
+  longInvent: { ...base, screen: 'invent', invent: ['scattergun', 'padded', 'drum'] },
+  longCoil: { ...base, screen: 'invent', invent: ['coilgun', 'padded', 'incendiary'] },
 };
 
 /** What `stage` does not know: maps, screens opened from an object, filled slots. */
@@ -52,6 +62,12 @@ const extras = (page, scene) => page.evaluate(async (s) => {
   if (s.open) await new Promise((done) => { setTimeout(done, 600); });
   if (s.map) { world.player.bag.add('map', 1); world.player.bag.add('marker', 4); }
   if (s.filled) { const { serialize } = await import('/src/domain/save.ts'); [0, 1, 2].forEach((slot) => { game.saves.store(slot, serialize(world)); }); game.saves.suspend(1, serialize(world)); }
+  if (s.longGear) {
+    const { Gear } = await import('/src/domain/model/Gear.ts');
+    const longest = [['coilgun', 'padded', 'drum'], ['scattergun', 'padded', 'silencer'], ['scattergun', 'padded', 'drum'], ['scattergun', 'padded', 'incendiary'], ['coilgun', 'frame', 'silencer']];
+    world.player.gears.splice(0, Infinity, ...longest.map((parts) => new Gear('ranged', parts, 5)));
+  }
+  if (s.invent) { game.screen.blueprint = 'ranged'; game.screen.choice.ranged = s.invent; }
   if (s.open === 'map') game.toggleMap();
   else if (s.open === 'crate') world.events.emit('openStorage', { structure: [...world.structures.values()].find((x) => x.defId === 'crate' && !x.wild) });
   else if (s.open) world.events.emit('openMinigame', { id: s.open, structure: [...world.structures.values()].find((x) => x.defId === (s.open === 'snake' ? 'computer' : 'arcade')) });
@@ -60,18 +76,30 @@ const extras = (page, scene) => page.evaluate(async (s) => {
 /** Notes what each frame draws. A veil over the whole screen makes what lies under it irrelevant, and so does a plate over a whole text. */
 const watch = (page) => page.evaluate(() => {
   const { ui } = window.lamiera.game;
-  const { text, block, plate, begin, end } = ui;
+  const { text, block, plate, begin, end, cell, button, icon } = ui;
   let frame;
-  ui.begin = () => { frame = { texts: [], boxes: [] }; begin.call(ui); };
+  // Whatever can hold a text, in drawing order: a text belongs to the last one drawn where it is anchored.
+  let holders = [];
+  // The part of a list that is out of view holds nothing.
+  const holding = (b) => { if (!ui.clip) holders.push({ x: b.x, y: b.y, w: b.w, h: b.h }); };
+  const clean = () => { frame = { texts: [], boxes: [], gears: [] }; holders = []; };
+  ui.cell = (b, ...rest) => { holding(b); return cell.call(ui, b, ...rest); };
+  ui.button = (b, ...rest) => { holding(b); return button.call(ui, b, ...rest); };
+  ui.icon = (id, x, y, ...rest) => { if (id.startsWith('g:')) frame.gears.push([x, y]); icon.call(ui, id, x, y, ...rest); };
+  ui.begin = () => { clean(); begin.call(ui); };
   ui.end = () => { end.call(ui); window.lastFrame = frame; };
-  ui.block = (b) => { if (b.w >= ui.w - 1 && b.h >= ui.h - 1) frame = { texts: [], boxes: [] }; else if (!ui.clip) frame.boxes.push({ ...b }); block.call(ui, b); };
-  ui.plate = (b, ...rest) => { frame.texts = frame.texts.filter((t) => t.x < b.x || t.y < b.y || t.x + t.w > b.x + b.w || t.y + t.h > b.y + b.h); plate.call(ui, b, ...rest); };
+  ui.block = (b) => { if (b.w >= ui.w - 1 && b.h >= ui.h - 1) clean(); else if (!ui.clip) frame.boxes.push({ ...b }); block.call(ui, b); };
+  // A tooltip (a plate that does not block) covers for a moment whatever it touches; any other plate must cover a text entirely or not at all.
+  const covers = (b, t, passing) => (passing ? t.x < b.x + b.w && t.x + t.w > b.x && t.y < b.y + b.h && t.y + t.h > b.y : t.x >= b.x && t.y >= b.y && t.x + t.w <= b.x + b.w && t.y + t.h <= b.y + b.h);
+  ui.plate = (b, ...rest) => { frame.texts = frame.texts.filter((t) => !covers(b, t, rest[0] === false)); holding(b); plate.call(ui, b, ...rest); };
   ui.text = (value, x, y, style = {}) => {
     const natural = text.call(ui, value, x, y, style);
     const { size = 20, align = 'left', max = Infinity, alpha = 1 } = style;
     const w = Math.min(natural, max);
     const left = x - w * { left: 0, center: 0.5, right: 1 }[align];
-    if (value.trim() && alpha > 0.05) frame.texts.push({ value, x: left, y: y - size * 0.36, w, h: size * 0.72, size, squeeze: w / natural, clipped: ui.clip !== null });
+    const anchor = { left: left + 1, center: left + w / 2, right: left + w - 1 }[align];
+    const holder = holders.findLast((b) => anchor >= b.x && anchor <= b.x + b.w && y >= b.y && y <= b.y + b.h) ?? null;
+    if (value.trim() && alpha > 0.05) frame.texts.push({ value, x: left, y: y - size * 0.36, w, h: size * 0.72, size, squeeze: w / natural, clipped: ui.clip !== null, holder });
     return natural;
   };
 });
@@ -86,6 +114,7 @@ const inspect = (page, limits) => page.evaluate(({ px, squeeze }) => {
   texts.forEach((t, i) => {
     if (t.size * ui.scale < px) found.push(`piccolo ${(t.size * ui.scale).toFixed(1)} px: ${t.value}`);
     if (t.squeeze < squeeze) found.push(`schiacciato al ${Math.round(t.squeeze * 100)}%: ${t.value}`);
+    if (!t.clipped && t.holder && !inside(t, t.holder)) found.push(`esce dal suo riquadro: ${t.value}`);
     if (!t.clipped && out(t)) found.push(`fuori dallo schermo: ${t.value}`);
     if (!t.clipped) texts.slice(i + 1).filter((o) => !o.clipped && crossing(t, o, 2)).forEach((o) => found.push(`sovrapposti: "${t.value}" e "${o.value}"`));
   });
@@ -97,6 +126,17 @@ const inspect = (page, limits) => page.evaluate(({ px, squeeze }) => {
   });
   return [...new Set(found)];
 }, limits);
+
+/** The mouse on the third tool: its name comes up in a small panel. */
+async function restOnGear(page) {
+  const at = await page.evaluate(() => {
+    const { ui } = window.lamiera.game;
+    const [x, y] = window.lastFrame.gears[2];
+    return [x * ui.scale, y * ui.scale];
+  });
+  await page.mouse.move(...at);
+  await page.evaluate(() => new Promise((done) => { requestAnimationFrame(() => requestAnimationFrame(done)); }));
+}
 
 const problems = new Map();
 async function audit(browser, name) {
@@ -114,6 +154,7 @@ async function audit(browser, name) {
       await page.setViewportSize({ width, height });
       await page.waitForFunction(([w, h]) => { const { ui } = window.lamiera.game; return Math.abs(ui.w * ui.scale - w) < 1 && Math.abs(ui.h * ui.scale - h) < 1; }, [width, height]);
       await page.evaluate(() => new Promise((done) => { requestAnimationFrame(() => requestAnimationFrame(done)); }));
+      if (scene.hover) await restOnGear(page);
       for (const what of await inspect(page, LIMITS)) { const key = `${name} ${language}: ${what}`; problems.set(key, [...(problems.get(key) ?? []), `${width}×${height}`]); }
       if (width === 800) await page.screenshot({ path: `${OUT}/${name}-${language}.png` });
     }

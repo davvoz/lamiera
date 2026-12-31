@@ -219,12 +219,13 @@ async function fortress(browser) {
   await page.keyboard.press('Delete', { delay: 40 });
   await wait(page, 100);
   check('scorciatoia: Canc smonta ciò che si indica', await read(page, () => window.lamiera.game.world.body.get(45, 53) === null));
+  await placeDoors(page);
   await click(page, 'Chiudi');
   check('il pulsante Chiudi esce dalla costruzione', await read(page, () => !window.lamiera.game.build.active));
   await read(page, () => { const { world } = window.lamiera.game; world.combat.hurtPlayer(world, 999); });
   await wait(page, 1800);
   await page.screenshot({ path: 'shots/play-death.png' });
-  await click(page, 'Riprova dall’alba');
+  await click(page, 'Riprova');
   check('dopo la morte si riparte dall\'alba', await read(page, () => { const { game } = window.lamiera; return game.world.player.alive && game.world.player.vitals.health > 50 && game.screen === null; }));
   check('nessun errore di pagina (costruzione)', page.problems.length === 0);
   await page.context().close();
@@ -241,6 +242,30 @@ async function clickAt(page, x, y) {
 }
 
 /** Moves a full crate (given) with the mouse alone, walking it over and rotating it; then cancels a second move. */
+/** Two walls one against the other, from north to south, with a gap for a door in each: the doors must stand as in the preview, along the walls. */
+async function placeDoors(page) {
+  await read(page, () => { const { world } = window.lamiera.game; [55, 56, 58, 59].forEach((y) => [48, 49].forEach((x) => { const there = world.body.get(x, y); if (there) world.removeStructure(there, false); world.addStructure('woodwall', x, y, 0); })); [48, 49].forEach((x) => { const there = world.body.get(x, 57); if (there) world.removeStructure(there, false); }); world.player.bag.add('nails', 40); Object.assign(world.player, { x: 46.5, y: 57.5 }); });
+  await wait(page, 700);
+  // Its card is further along the shelf.
+  await read(page, () => window.lamiera.game.build.choose('wooddoor'));
+  const previews = [];
+  for (const x of [48.5, 49.5]) {
+    const at = await screenOf(page, x, 57.5);
+    await page.mouse.move(at.x, at.y);
+    await wait(page, 100);
+    previews.push(await read(page, () => window.lamiera.game.build.spots[0].rot));
+    if (x === 49.5) await page.screenshot({ path: 'shots/play-doors-preview.png' });
+    await clickAt(page, x, 57.5);
+    await wait(page, 100);
+  }
+  const turns = await read(page, async () => { const { panelTurn } = await import('/src/domain/systems/orientation.ts'); const { world } = window.lamiera.game; return [48, 49].map((x) => { const door = world.body.get(x, 57); return door ? panelTurn(world, door) : null; }); });
+  await read(page, () => window.lamiera.game.build.cancel());
+  await page.mouse.move(700, 120);
+  await wait(page, 400);
+  await page.screenshot({ path: 'shots/play-doors.png' });
+  check('due porte parallele stanno nei loro muri, come nell\'anteprima', turns.join() === '1,1' && previews.join() === '1,1', JSON.stringify({ previews, turns }));
+}
+
 async function moveThings(page) {
   await read(page, () => { const { world } = window.lamiera.game; world.addStructure('crate', 49, 58, 0).behaviors[0].inventory.add('gear', 5); });
   const crate = () => read(page, () => { const { world } = window.lamiera.game; const s = [...world.structures.values()].filter((o) => o.defId === 'crate' && !o.wild).at(-1); return { x: s.rect.x, y: s.rect.y, rot: s.rot, gears: s.behaviors[0].inventory.count('gear') }; });
@@ -619,6 +644,18 @@ async function guided(browser) {
   check('finita, non torna in una partita nuova', fresh.lesson === null && !fresh.at && fresh.goal === 'wood' && fresh.kills === 0, JSON.stringify(fresh));
   await read(page, () => { window.lamiera.game.tutorial.settings.tutorialDone = false; });
   await enter(12);
+  // Whoever has not fought yet meets the first zombie right after the campfire, and the guide stays until it falls.
+  const visited = await obey(({ lesson }) => lesson?.teach === 'strike');
+  await wait(page, 400);
+  await page.screenshot({ path: 'shots/play-tutorial-visitor.png' });
+  await obey(({ busy, at }) => !busy && at);
+  await page.screenshot({ path: 'shots/play-tutorial-strike.png' });
+  const beaten = await obey(({ lesson, busy }) => lesson === null && !busy);
+  const veteran = await look();
+  check('dopo il falò arriva il primo zombie, e la guida insegna a colpirlo', visited !== null && beaten !== null && veteran.kills === 1 && veteran.goal === 'bed', JSON.stringify(veteran));
+  // In the new game: in the one just finished the guide would end again at once.
+  await enter(12);
+  await read(page, () => { window.lamiera.game.tutorial.settings.tutorialDone = false; });
   await watchUi(page);
   await wait(page, 300);
   await click(page, 'Salta il tutorial');
@@ -1048,7 +1085,7 @@ async function slots(browser) {
   await watchUi(page);
   const days = () => read(page, () => window.lamiera.game.slots.map((slot) => slot?.day ?? null).join());
   const give = (n) => read(page, (qty) => window.lamiera.game.world.player.bag.add('wood', qty), n);
-  const leave = async () => { await page.keyboard.press('KeyP'); await wait(page, 150); await click(page, 'Torna al titolo'); await click(page, 'Perdi tutto dall’ultima alba. Esci?'); };
+  const leave = async () => { await page.keyboard.press('KeyP'); await wait(page, 150); await click(page, 'Torna al titolo'); await click(page, 'Perdi tutto dall’ultimo salvataggio?'); };
   await page.screenshot({ path: 'shots/play-slots-empty.png' });
   await click(page, 'slot:2');
   check('una partita nuova occupa il posto scelto', await days() === ',1,', await days());
@@ -1072,7 +1109,7 @@ async function slots(browser) {
   await wait(page, 150);
   await click(page, 'Torna al titolo');
   await page.screenshot({ path: 'shots/play-slots-pause.png' });
-  await click(page, 'Perdi tutto dall’ultima alba. Esci?');
+  await click(page, 'Perdi tutto dall’ultimo salvataggio?');
   await click(page, 'slot:3');
   check('un\'altra partita va in un altro posto', await days() === ',3,1' && await count(page, 'wood') === start, await days());
   await leave();
@@ -1090,7 +1127,7 @@ async function slots(browser) {
   await give(5);
   await read(page, () => { const { game } = window.lamiera; game.suspend(); game.world.combat.hurtPlayer(game.world, 999); });
   await wait(page, 1500);
-  await click(page, 'Riprova dall’alba');
+  await click(page, 'Riprova');
   check('anche da morti si riparte dall\'alba dello stesso posto', await count(page, 'wood') === start + 33 && await read(page, () => window.lamiera.game.world.player.alive));
   await leave();
   await click(page, 'Cancella');
@@ -1301,7 +1338,7 @@ async function missions(browser) {
   await click(page, '×');
   await read(page, () => { const { world } = window.lamiera.game; world.combat.hurtPlayer(world, 999); });
   await wait(page, 1500);
-  await click(page, 'Riprova dall’alba');
+  await click(page, 'Riprova');
   check('chi muore prima dell’alba la ritrova', await bag() === before && (await board()).crate?.source === 'day');
   await open();
   await click(page, '×');

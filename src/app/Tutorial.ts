@@ -1,4 +1,4 @@
-import { GUIDE, type Lesson, LESSONS } from '../config/tutorial';
+import { GUIDE, type Lesson, LESSONS, type Teaching } from '../config/tutorial';
 import { STRUCTURES } from '../config/structures';
 import type { Cost } from '../config/types';
 import { dist, type Point } from '../domain/core/math';
@@ -23,7 +23,7 @@ export interface Sight {
 }
 
 /** Which lesson it is at, out of how many, and what it is about. */
-export interface Progress { readonly step: number; readonly steps: number; readonly teach: Lesson['teach'] }
+export interface Progress { readonly step: number; readonly steps: number; readonly teach: Teaching }
 
 const press = (box: Box | undefined): Hint | null => (box ? { button: 'left', twice: false, box } : null);
 
@@ -53,12 +53,15 @@ export class Tutorial {
   progress(world: World): Progress | null {
     const ids = Object.keys(LESSONS);
     const step = ids.indexOf(world.objectives.current?.id ?? '');
-    return this.settings.tutorialDone || step < 0 ? null : { step, steps: ids.length, teach: LESSONS[ids[step]].teach };
+    const steps = ids.length + 1;
+    if (this.settings.tutorialDone) return null;
+    if (step >= 0) return { step, steps, teach: LESSONS[ids[step]].teach };
+    return world.horde.visitor ? { step: ids.length, steps, teach: 'strike' } : null;
   }
 
   skip(): void { this.settings.tutorialDone = true; }
 
-  /** True at the moment it ends: after the last lesson, once the hands are free again. */
+  /** True at the moment it ends: once the first zombie has fallen and the hands are free again. */
   finished(world: World, busy: boolean): boolean {
     if (this.settings.tutorialDone) return false;
     if (this.progress(world)) { this.begun = true; return false; }

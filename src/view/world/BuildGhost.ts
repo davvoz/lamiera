@@ -5,7 +5,7 @@ import { footprint, type Structure } from '../../domain/model/Structure';
 import type { ModelLibrary } from '../assets/ModelLibrary';
 import { staticParts } from './structureParts';
 
-export interface GhostSpot { x: number; y: number; ok: boolean }
+export interface GhostSpot { x: number; y: number; ok: boolean; rot: number }
 const OK = new THREE.Color(0x8dff9a);
 const BAD = new THREE.Color(0xff4a30);
 const LIFTED = new THREE.Color(0xffb347);
@@ -37,20 +37,20 @@ export class BuildGhost {
   hide(): void { this.group.visible = false; this.grid.visible = false; this.mark.visible = false; }
 
   /** `origin`: the structure being moved, marked where it stands until it is placed. */
-  show(defId: string, spots: readonly GhostSpot[], rot: number, cursor: { x: number; y: number }, origin: Structure | null): void {
+  show(defId: string, spots: readonly GhostSpot[], cursor: { x: number; y: number }, origin: Structure | null): void {
     this.showGrid(cursor);
     this.frame(origin, LIFTED);
     this.group.visible = true;
     const parts = staticParts(defId);
     let used = 0;
     spots.forEach((spot) => parts.forEach((part) => {
-      const area = footprint(STRUCTURES[defId], spot.x, spot.y, rot);
+      const area = footprint(STRUCTURES[defId], spot.x, spot.y, spot.rot);
       const mesh = this.pool[used] ?? this.addMesh();
       used += 1;
       mesh.visible = true;
       mesh.geometry = this.models.get(part.id);
       mesh.material.color.copy(spot.ok ? OK : BAD);
-      const turn = rot * (Math.PI / 2);
+      const turn = spot.rot * (Math.PI / 2);
       mesh.position.set(area.x + area.w / 2 + Math.cos(turn) * part.x, part.y, area.y + area.h / 2 - Math.sin(turn) * part.x);
       mesh.rotation.y = turn + part.turn;
     }));

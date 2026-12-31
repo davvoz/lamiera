@@ -22,11 +22,11 @@ export class Survival {
     player.change('thirst', -VITALS.drain.thirst * dt * (asleep ? 0.45 : 1));
     if (!asleep) player.change('energy', -VITALS.drain.energy * dt);
     if (!asleep && player.task?.kind !== 'activity') player.change('morale', -this.moraleLoss(world) * dt);
-    const empty = (['hunger', 'thirst', 'energy'] as VitalId[]).filter((id) => vitals[id] <= 0).length;
-    if (empty > 0) player.change('health', -VITALS.starvingDamage * empty * dt);
+    const empty = (['hunger', 'thirst', 'energy'] as VitalId[]).filter((id) => vitals[id] <= 0);
+    if (empty.length > 0) player.change('health', -VITALS.starvingDamage * empty.length * dt);
     else if (vitals.hunger > VITALS.regenThreshold && vitals.thirst > VITALS.regenThreshold) player.change('health', VITALS.regen * dt * (asleep ? 2 : 1));
     this.recoverNovelty(world, dt);
-    world.checkDeath();
+    world.checkDeath(empty[0]);
   }
 
   private moraleLoss(world: World): number {

@@ -164,7 +164,7 @@ export class GameView {
     const { player } = this.world;
     const wasBuilding = this.ghost.visible;
     this.characters.prepare();
-    if (!wasBuilding) this.ghost.show('woodwall', [{ x: Math.floor(player.x), y: Math.floor(player.y), ok: true }], 0, player, null);
+    if (!wasBuilding) this.ghost.show('woodwall', [{ x: Math.floor(player.x), y: Math.floor(player.y), ok: true, rot: 0 }], player, null);
     this.stage.rehearse();
     if (!wasBuilding) this.ghost.hide();
   }

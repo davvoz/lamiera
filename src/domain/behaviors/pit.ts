@@ -84,7 +84,7 @@ export class PitBehavior extends Behavior<PitConfig> {
     if (!this.burning || this.cooldown > 0) return;
     this.cooldown = fire.interval;
     victims.forEach((z) => world.combat.hurtZombie(z, { damage: fire.damage, angle: z.facing + Math.PI, knockback: 0, burn: 1, shock: 0, by: this.owner.defId }));
-    if (this.holds(world.player)) world.combat.hurtPlayer(world, fire.player);
+    if (this.holds(world.player)) world.combat.hurtPlayer(world, fire.player, 'fire');
   }
 
   private holds({ x, y }: Point): boolean { return Math.floor(x) === this.owner.rect.x && Math.floor(y) === this.owner.rect.y; }

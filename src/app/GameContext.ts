@@ -27,7 +27,9 @@ export interface GameContext {
   /** Resumes that slot's game from where it was left, or from its checkpoint, or starts a new one if the slot is free. */
   playSlot(slot: number): void;
   eraseSlot(slot: number): void;
-  retryFromDawn(): void;
+  /** Where whoever dies now starts again from; null if nothing could be saved. */
+  readonly checkpoint: SlotSummary | null;
+  retry(): void;
   /** Back to the title; whatever was done after the checkpoint is lost. */
   quitToTitle(): void;
   say(message: string, tone?: 'info' | 'good' | 'warn' | 'bad'): void;

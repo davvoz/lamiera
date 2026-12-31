@@ -171,6 +171,7 @@ export class GameController implements GameContext {
     events.on('unreachable', () => this.say(text.message.unreachable, 'warn'));
     events.on('refused', ({ problem }) => this.say(text.problem[problem], 'warn'));
     events.on('zombieScream', () => this.say(text.message.screamer, 'bad'));
+    events.on('visitor', () => this.say(text.message.interrupted, 'warn'));
     events.on('hordeForecast', ({ plan }) => {
       const [name, hint] = text.hordeKind[plan.kind];
       this.say(fill(text.message.hordeForecast, { name, side: sidesLabel(plan) }), 'warn');
@@ -191,7 +192,7 @@ export class GameController implements GameContext {
     events.on('openStorage', ({ structure }) => this.open(new StorageScreen(structure)));
     events.on('openMinigame', ({ id, structure }) => this.open(new MiniGameScreen(id, structure)));
     // Whoever dies goes back to the checkpoint: reloading the page must not save them.
-    events.on('playerDied', () => { this.saves.dropSuspended(this.slot); this.open(new DeathScreen()); });
+    events.on('playerDied', ({ by, exposed }) => { this.saves.dropSuspended(this.slot); this.open(new DeathScreen(by, exposed)); });
   }
 
   // ── Requests from the screens ───────────────────────────────
@@ -222,11 +223,13 @@ export class GameController implements GameContext {
     this.slot = slot;
     this.adopt(this.worldIn(slot));
     this.startPlaying();
-    // The start is the first checkpoint: whoever dies before dawn restarts from here.
+    // The start is the first checkpoint: whoever dies before dusk restarts from here.
     if (!this.slots[slot]) this.save();
   }
   eraseSlot(slot: number): void { this.saves.erase(slot); }
-  retryFromDawn(): void { this.playSlot(this.slot); }
+  /** Whatever was set aside is dropped on dying: what is left in the slot is the checkpoint. */
+  get checkpoint(): SlotSummary | null { return this.slots[this.slot]; }
+  retry(): void { this.playSlot(this.slot); }
   quitToTitle(): void {
     this.playing = false;
     this.saves.dropSuspended(this.slot);
@@ -302,7 +305,7 @@ export class GameController implements GameContext {
     this.sinceSuspend = 0;
     if (this.playing && this.world.player.alive) this.saves.suspend(this.slot, serialize(this.world));
   }
-  /** Writes the checkpoint. Only the start and dawn ask for it. */
+  /** Writes the checkpoint. Only the start and `Checkpoint` ask for it. */
   save(): boolean {
     const done = this.saves.store(this.slot, serialize(this.world));
     if (!done) this.say(text.message.saveFailed, 'bad');
@@ -456,7 +459,7 @@ export class GameController implements GameContext {
     const cursor = view.rig.toGround(x, y, height);
     const seen = this.ui.covered || build.held ? null : view.picker.pick(world, x, y, roofs);
     build.update(world, { cursor, pressed: view.rig.toGround(pressX, pressY, height), seen }, input.mouse, !this.ui.covered);
-    if (build.held) view.ghost.show(build.held, build.spots, build.rot, cursor, build.carried);
+    if (build.held) view.ghost.show(build.held, build.spots, cursor, build.carried);
     else view.ghost.outline(build.subject, cursor, build.chosen !== null);
     const { own, supply } = build.zones(world);
     // Merely passing over something does not darken everything else.

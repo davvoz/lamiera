@@ -18,9 +18,10 @@ export class HordeDirector {
   private timer = 0;
   private warned = 0;
   private told = 0;
+  private guest: Zombie | null = null;
 
-  static isHordeNight(day: number): boolean { return day >= HORDES.firstNight && (day - HORDES.firstNight) % HORDES.every === 0; }
-  sizeOn(day: number): number { return Math.min(HORDES.max, Math.round(HORDES.base * HORDES.growth ** ((day - HORDES.firstNight) / HORDES.every))); }
+  static isHordeNight(day: number): boolean { return day === HORDES.opening.day || (day >= HORDES.firstNight && (day - HORDES.firstNight) % HORDES.every === 0); }
+  sizeOn(day: number): number { return day < HORDES.firstNight ? HORDES.opening.size : Math.min(HORDES.max, Math.round(HORDES.base * HORDES.growth ** ((day - HORDES.firstNight) / HORDES.every))); }
 
   /** Hours left until the next horde; 0 if one is on. */
   hoursLeft(world: World): number {
@@ -50,10 +51,28 @@ export class HordeDirector {
     return left.reduce<Zombie | null>((best, z) => (best && dist(best, world.player) <= dist(z, world.player) ? best : z), null);
   }
 
+  /** The first zombie, as long as it is on its way or fighting. */
+  get visitor(): Zombie | null { return this.guest?.alive ? this.guest : null; }
+
+  /** Sends the first zombie, unless one has already been met and beaten. */
+  visit(world: World): void {
+    const { kind, distance: [near, far] } = HORDES.visitor;
+    if (world.player.kills > 0) return;
+    world.ai.survey(world);
+    const place = this.findPlace(world, near, this.around(world, () => world.rng.range(0, Math.PI * 2), [near, far]));
+    if (!place) return;
+    this.guest = new Zombie(world.nextId(), kind, place.x, place.y, false, world.rng.next());
+    Object.assign(this.guest, { hunting: true, mode: 'chase' });
+    world.zombies.push(this.guest);
+    world.events.emit('visitor', { zombie: this.guest });
+  }
+
   update(world: World, dt: number): void {
+    this.regroup(world);
     if (this.active) { this.run(world, dt); return; }
     const { day, hour } = world.clock;
-    if (!HordeDirector.isHordeNight(day) || hour < TIME.dawn || hour >= HORDES.hour + GRACE) return;
+    const morning = day === HORDES.opening.day ? HORDES.opening.told : TIME.dawn;
+    if (!HordeDirector.isHordeNight(day) || hour < morning || hour >= HORDES.hour + GRACE) return;
     const plan = this.prepare(world);
     if (!plan) return;
     if (this.told !== day) {
@@ -104,16 +123,15 @@ export class HordeDirector {
       this.timer = HORDES.pulseGap;
       this.spawnWave(world, waves.shift() ?? [], this.plan?.sides ?? []);
     }
-    this.regroup(world);
     if (waves.length > 0 || world.zombies.some((z) => z.horde)) return;
     this.active = false;
     world.events.emit('hordeEnd', { size: this.plan?.size ?? 0 });
   }
 
-  /** Whoever got stuck far away starts again from elsewhere: the horde ends only when everyone has arrived. */
+  /** Whoever got stuck far away starts again from elsewhere: the horde, and the guide, end only when everyone has arrived. */
   private regroup(world: World): void {
     const { seconds, away } = HORDES.lost;
-    world.zombies.filter((z) => z.horde && z.stall > seconds && dist(z, world.player) > away).forEach((z) => {
+    world.zombies.filter((z) => (z.horde || z.hunting) && z.stall > seconds && dist(z, world.player) > away).forEach((z) => {
       const place = this.findPlace(world, 12, this.front(world, world.rng.range(0, Math.PI * 2)));
       if (place) z.relocate(place);
     });
@@ -144,11 +162,16 @@ export class HordeDirector {
   }
 
   /** Points on one side of the player. If it is blocked or off the map, the front widens until there is room. */
-  private front({ player, rng }: World, angle: number): (attempt: number) => Point {
-    const [near, far] = HORDES.distance;
-    return (attempt) => {
+  private front(world: World, angle: number): (attempt: number) => Point {
+    return this.around(world, (attempt) => {
       const spread = HORDES.front * (1 + Math.max(0, attempt - 4) * 0.4);
-      const a = angle + rng.range(-spread, spread);
+      return angle + world.rng.range(-spread, spread);
+    }, HORDES.distance);
+  }
+
+  private around({ player, rng }: World, angle: (attempt: number) => number, [near, far]: readonly [number, number]): (attempt: number) => Point {
+    return (attempt) => {
+      const a = angle(attempt);
       const d = rng.range(near, far);
       return { x: clamp(player.x + Math.cos(a) * d, EDGE, WORLD.size - EDGE), y: clamp(player.y + Math.sin(a) * d, EDGE, WORLD.size - EDGE) };
     };

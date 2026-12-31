@@ -4,13 +4,15 @@ import { clamp, type Point } from '../domain/core/math';
 import { footprint, type Structure } from '../domain/model/Structure';
 import { areaOf, supplyZones, type Zone, zoneOf } from '../domain/systems/areas';
 import type { Building, HandlingProblem } from '../domain/systems/Building';
+import { layOrientations, type Orientation, panelTurn } from '../domain/systems/orientation';
 import type { World } from '../domain/World';
 
 /** What can be done to something already built. */
 export type Handling = 'relocate' | 'rotate' | 'repair' | 'dismantle';
 /** Where the mouse points: the point in the world, the one where the click started and the structure seen there. */
 export interface Pointing { cursor: Point; pressed: Point; seen: Structure | null }
-export interface Spot { x: number; y: number; ok: boolean }
+/** A tile the piece in hand would take, and how it would stand there. */
+export interface Spot { x: number; y: number; ok: boolean; rot: number }
 const MAX_DRAG = 40;
 const LAYERS: readonly Layer[] = ['body', 'floor', 'roof'];
 
@@ -20,6 +22,8 @@ export class BuildMode {
   category: StructureCategory = 'build';
   selected: string | null = null;
   rot = 0;
+  /** The piece in hand has been rotated: a door no longer follows the wall it is brought to. */
+  private byHand = false;
   spots: Spot[] = [];
   /** Why the piece in hand cannot be placed here. */
   problem: HandlingProblem | null = null;
@@ -34,6 +38,8 @@ export class BuildMode {
   /** The lifted object: it stays where it is until it is placed elsewhere. */
   carried: Structure | null = null;
   private dragFrom: Point | null = null;
+  /** The tile just built on: until the mouse leaves it, what has gone well must not look like a mistake. */
+  private laid: Point | null = null;
   private tile: Point = { x: 0, y: 0 };
   /** Requested from the menu or by a key: lasts one frame. */
   private request: Handling | null = null;
@@ -63,7 +69,11 @@ export class BuildMode {
   /** Applies to the structure whose menu is open or, with no menu, to the one pointed at. A piece in hand can only be rotated. */
   act(action: Handling): void {
     if (!this.held) this.request = this.active ? action : null;
-    else if (action === 'rotate') this.rot = (this.rot + 1) % 4;
+    else if (action === 'rotate') {
+      // The next turn from the one on the screen, which for a door may be that of the wall.
+      this.rot = ((this.spots[0]?.rot ?? this.rot) + 1) % 4;
+      this.byHand = true;
+    }
   }
   /** Opens the menu of another layer of the same tile. */
   focus(structure: Structure): void { this.chosen = structure; }
@@ -71,7 +81,7 @@ export class BuildMode {
   /** Right click: first drops what is in hand or closes the menu, then leaves. */
   cancel(): void { if (this.held || this.chosen) this.release(); else this.exit(); }
 
-  private release(): void { Object.assign(this, { selected: null, carried: null, chosen: null, stack: [], dragFrom: null, spots: [] }); }
+  private release(): void { Object.assign(this, { selected: null, carried: null, chosen: null, stack: [], dragFrom: null, laid: null, spots: [], byHand: false }); }
 
   update(world: World, { cursor, pressed, seen }: Pointing, mouse: { clicked: boolean; released: boolean }, free: boolean): void {
     this.target = null;
@@ -93,14 +103,29 @@ export class BuildMode {
     const tileAt = (p: Point): Point => ({ x: Math.floor(p.x - (w - 1) / 2), y: Math.floor(p.y - (h - 1) / 2) });
     const tile = tileAt(cursor);
     if (mouse.clicked) this.dragFrom = tileAt(pressed);
+    if (this.restsOn(tile)) return;
     const from = this.dragFrom ?? tile;
     const tiles = def.drag && !this.carried ? this.stroke(from, tile, def.layer !== 'body') : [tile];
     this.problem = this.problemAt(world, id, tile);
-    this.spots = tiles.map((t) => ({ ...t, ok: this.problemAt(world, id, t) === null }));
+    const wanted: Orientation = { rot: this.rot, turned: this.byHand };
+    const poses = layOrientations(world, def, tiles, wanted, this.carried);
+    this.spots = tiles.map((t, i) => ({ ...t, ok: this.problemAt(world, id, t) === null, rot: poses[i].rot }));
     if (!mouse.released || !this.dragFrom) return;
     this.dragFrom = null;
-    if (!this.carried) world.building.lay(id, tiles, this.rot);
-    else if (world.building.move(this.carried, tile.x, tile.y, this.rot)) this.carried = null;
+    if (!this.carried) this.lay(world, id, tiles, tile);
+    else if (world.building.move(this.carried, tile.x, tile.y, this.rot, this.byHand)) this.carried = null;
+  }
+
+  /** Is the mouse still where the last piece went, and doing nothing? */
+  private restsOn({ x, y }: Point): boolean {
+    if (this.dragFrom || this.laid?.x !== x || this.laid.y !== y) this.laid = null;
+    return this.laid !== null;
+  }
+
+  private lay(world: World, id: string, tiles: readonly Point[], under: Point): void {
+    const allowed = this.problem === null;
+    world.building.lay(id, tiles, this.rot, this.byHand);
+    if (allowed && world.layer(STRUCTURES[id].layer).get(under.x, under.y)) this.laid = under;
   }
 
   private problemAt(world: World, id: string, { x, y }: Point): HandlingProblem | null {
@@ -147,7 +172,7 @@ export class BuildMode {
       return;
     }
     switch (action) {
-      case 'relocate': this.lift(structure); break;
+      case 'relocate': this.lift(world, structure); break;
       case 'rotate': building.turn(structure); break;
       case 'repair': building.repair(structure); break;
       case 'dismantle': building.dismantle(structure); this.chosen = null; break;
@@ -163,9 +188,9 @@ export class BuildMode {
     }
   }
 
-  private lift(structure: Structure): void {
+  private lift(world: World, structure: Structure): void {
     this.release();
     this.carried = structure;
-    this.rot = structure.rot;
+    this.rot = structure.def.panel ? panelTurn(world, structure) : structure.rot;
   }
 }

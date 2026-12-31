@@ -41,6 +41,11 @@ export function costRow(ui: Ui, cost: Cost, crafting: Crafting, x: number, y: nu
   });
 }
 
+/** An hour of the game, from 0 to 24, as the clock shows it: to the tens of minutes. */
+export function clockTime(hour: number): string {
+  return `${String(Math.floor(hour)).padStart(2, '0')}:${String(Math.floor((hour % 1) * 6) * 10).padStart(2, '0')}`;
+}
+
 /** Row of materials that are recovered. */
 export function gainRow(ui: Ui, gain: Cost, x: number, y: number, size = 40): void {
   Object.entries(gain).forEach(([id, qty], i) => {

@@ -2,6 +2,8 @@ import type { HordeKindDef } from './types';
 
 /** The character of each night. The same one never comes twice in a row. */
 export const HORDE_KINDS: Readonly<Record<string, HordeKindDef>> = {
+  /** The first night only: few and slow, to learn how a horde works. */
+  vanguard: { from: 1, until: 1, weight: 1, size: 1, sides: 1, known: true },
   normal: { from: 2, weight: 4, size: 1, sides: 1 },
   /** Fewer, but all fast. */
   swift: { from: 4, weight: 3, size: 0.7, sides: 1, mix: [['runner', 1]] },

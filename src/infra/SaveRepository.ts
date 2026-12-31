@@ -6,6 +6,8 @@ import type { KeyValueStore } from './platform/Platform';
 /** What is shown of a game without loading it. */
 export interface SlotSummary {
   day: number; kills: number; savedAt: number;
+  /** The hour of that day, from 0 to 24. */
+  hour: number;
   /** Objectives reached. */
   goals: number;
   /** It resumes from where you were, not from the checkpoint. */
@@ -90,7 +92,7 @@ export class LocalSaveRepository implements SaveRepository {
 
   private summary(slot: number): SlotSummary | null {
     const stored = this.latest(slot);
-    return stored && { day: dayOf(stored.game.hours), kills: stored.game.player.kills, goals: stored.game.objective[0], savedAt: stored.savedAt, suspended: stored.suspended };
+    return stored && { day: dayOf(stored.game.hours), hour: stored.game.hours % 24, kills: stored.game.player.kills, goals: stored.game.objective[0], savedAt: stored.savedAt, suspended: stored.suspended };
   }
 
   private write(key: string, game: SaveData): boolean {

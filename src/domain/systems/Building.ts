@@ -6,7 +6,7 @@ import { everyTile } from '../core/Grid';
 import { distToRect, type Point, type Rect } from '../core/math';
 import { footprint, type Structure } from '../model/Structure';
 import type { World } from '../World';
-import { nextOrientation } from './orientation';
+import { layOrientations, nextOrientation } from './orientation';
 
 /** What has to be in the bag to build or dig. */
 type ToolProblem = 'hammer' | 'shovel';
@@ -72,23 +72,27 @@ export class Building {
     return this.spotProblem(structure.def, footprint(structure.def, x, y, rot), structure);
   }
 
-  move(structure: Structure, x: number, y: number, rot: number): boolean {
+  /** `turned`: rotated by hand while it was being carried. */
+  move(structure: Structure, x: number, y: number, rot: number, turned = false): boolean {
     if (this.moveProblem(structure, x, y, rot)) return false;
-    this.world.relocateStructure(structure, x, y, rot);
+    const [pose] = layOrientations(this.world, structure.def, [{ x, y }], { rot, turned }, structure);
+    this.world.relocateStructure(structure, x, y, pose.rot, pose.turned);
     this.world.noise.emit(structure, 6);
     return true;
   }
 
   /** Places a whole stroke, tile by tile. Trenches are only marked: digging them takes time. */
-  lay(defId: string, tiles: readonly Point[], rot: number): void {
-    if (STRUCTURES[defId].dug) this.world.digging.trace(tiles);
-    else tiles.forEach(({ x, y }) => this.place(defId, x, y, rot));
+  lay(defId: string, tiles: readonly Point[], rot: number, turned = false): void {
+    if (STRUCTURES[defId].dug) { this.world.digging.trace(tiles); return; }
+    const poses = layOrientations(this.world, STRUCTURES[defId], tiles, { rot, turned });
+    tiles.forEach(({ x, y }, i) => this.place(defId, x, y, poses[i].rot, poses[i].turned));
   }
 
-  place(defId: string, x: number, y: number, rot: number): boolean {
+  place(defId: string, x: number, y: number, rot: number, turned = false): boolean {
     if (STRUCTURES[defId].dug) return this.world.digging.trace([{ x, y }]);
     if (this.problem(defId, x, y, rot) || !this.world.crafting.stock().spend(STRUCTURES[defId].cost)) return false;
     const structure = this.world.addStructure(defId, x, y, rot);
+    structure.settle(x, y, rot, turned);
     this.world.noise.emit(structure, 6);
     this.world.events.emit('placed', { id: defId, structure });
     return true;

@@ -12,6 +12,7 @@ import type { Glyph } from '../kit/glyphs';
 import { rankBadge } from '../kit/insignia';
 import { C, VITAL_COLORS } from '../kit/theme';
 import type { Box, Ui } from '../kit/Ui';
+import { clockTime } from '../kit/widgets';
 import { Minimap } from '../map/Minimap';
 import { gearFace } from './gearFace';
 import { HordePanel } from './HordePanel';
@@ -207,10 +208,8 @@ export class Hud {
     const { clock, horde, weather } = game.world;
     const box = { x: (ui.w - CLOCK.w) / 2, y: 18, ...CLOCK };
     ui.plate(box);
-    const hour = Math.floor(clock.hour);
-    const minute = Math.floor((clock.hour % 1) * 6) * 10;
     ui.text(fill(text.ui.day, { n: clock.day }), box.x + 30, box.y + 27, { size: 25, font: 'display' });
-    ui.text(`${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`, box.x + 190, box.y + 27, { size: 25, font: 'display', color: C.amber, align: 'center' });
+    ui.text(clockTime(clock.hour), box.x + 190, box.y + 27, { size: 25, font: 'display', color: C.amber, align: 'center' });
     ui.glyph(clock.isNight ? 'moon' : 'sun', box.x + 262, box.y + 26, 25, clock.isNight ? C.blue : C.amber);
     if (weather.state !== 'clear') ui.glyph(weather.state, box.x + 296, box.y + 26, 25, C.muted);
     const left = horde.hoursLeft(game.world);
@@ -239,12 +238,14 @@ export class Hud {
     const { objectives } = game.world;
     const goal = objectives.current;
     if (!goal) { this.drawMissions(ui, game, 18); return; }
-    const [title, hint] = text.objective[goal.id];
+    // The next objective can wait: somebody is coming.
+    const fighting = game.lesson?.teach === 'strike';
+    const [title, hint] = fighting ? text.tutorial.strike : text.objective[goal.id];
     const box = { x: 24, y: 18, w: 380, h: 84 };
     ui.plate(box);
     ui.text(title, box.x + 26, box.y + 30, { size: 22, weight: 700, color: C.amber, max: 280 });
     ui.text(hint, box.x + 26, box.y + 58, { size: 18, color: C.muted, max: 330 });
-    if (goal.count > 1) ui.text(`${Math.min(goal.count, objectives.progress)}/${goal.count}`, box.x + box.w - 26, box.y + 30, { size: 21, weight: 700, align: 'right' });
+    if (goal.count > 1 && !fighting) ui.text(`${Math.min(goal.count, objectives.progress)}/${goal.count}`, box.x + box.w - 26, box.y + 30, { size: 21, weight: 700, align: 'right' });
     // Never both in one frame: the click that skips the tutorial would also open the missions, which take its place.
     if (game.lesson) this.drawLessons(ui, game, box.y + box.h + 12);
     else this.drawMissions(ui, game, box.y + box.h + 12);
@@ -287,7 +288,9 @@ export class Hud {
     if (!lesson) return;
     const box = { x: 24, y, w: 380, h: 58 };
     ui.plate(box);
-    for (let i = 0; i < lesson.steps; i++) ui.rect({ x: box.x + 26 + i * 36, y: box.y + 25, w: 28, h: 8 }, i <= lesson.step ? C.amber : C.faint, 4, i < lesson.step ? 0.5 : 1);
+    // As many as they are, they stop short of the button.
+    const step = 152 / lesson.steps;
+    for (let i = 0; i < lesson.steps; i++) ui.rect({ x: box.x + 26 + i * step, y: box.y + 25, w: step - 7, h: 8 }, i <= lesson.step ? C.amber : C.faint, 4, i < lesson.step ? 0.5 : 1);
     if (ui.button({ x: box.x + box.w - 194, y: box.y + 11, w: 176, h: 36 }, text.tutorial.skip, { size: 18, color: C.plateLight })) game.skipTutorial();
   }
 

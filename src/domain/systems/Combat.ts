@@ -187,10 +187,11 @@ export class Combat {
       this.hurtZombie(z, { damage: blast.zombies * fade(dist(z, at)), angle: Math.atan2(z.y - at.y, z.x - at.x), knockback: 9, burn: gore ? 0 : 1, shock: 0, by });
     });
     if (blast.structures > 0) world.structuresNear(at, radius).forEach((s) => world.damageStructure(s, blast.structures * fade(distToRect(at, s.rect))));
-    if (dist(world.player, at) < radius) this.hurtPlayer(world, blast.player);
+    if (dist(world.player, at) < radius) this.hurtPlayer(world, blast.player, gore ? 'bloated' : 'blast');
   }
 
-  hurtPlayer(world: World, amount: number): void {
+  /** `by`: see `playerDied`. */
+  hurtPlayer(world: World, amount: number, by = 'wounds'): void {
     const { player } = world;
     if (!player.alive || player.dodge > 0) return;
     player.change('health', -amount);
@@ -198,6 +199,6 @@ export class Combat {
     player.hurt = 1;
     world.cancelTask();
     world.events.emit('playerHurt', { amount });
-    world.checkDeath();
+    world.checkDeath(by);
   }
 }

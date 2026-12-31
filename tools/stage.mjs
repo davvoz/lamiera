@@ -95,6 +95,7 @@ export async function stage(page, scene) {
     if (scene.screen === 'pause') { const { PauseScreen } = await import('/src/ui/screens/TitleScreens.ts'); game.open(new PauseScreen()); }
     else if (scene.screen === 'missions') { const { MissionsScreen } = await import('/src/ui/screens/MissionsScreen.ts'); const s = new MissionsScreen(game.board.career.xp); if (scene.tab) s.tab = scene.tab; game.open(s); }
     else if (scene.screen) { const { CraftScreen } = await import('/src/ui/screens/CraftScreen.ts'); const { BagScreen } = await import('/src/ui/screens/BagScreen.ts'); game.open(scene.screen === 'bag' ? new BagScreen() : new CraftScreen(scene.screen === 'invent' ? 'invent' : 'recipes')); }
-    if (scene.dead) world.combat.hurtPlayer(world, 999);
+    // `dead`: true, or what killed the player.
+    if (scene.dead) world.combat.hurtPlayer(world, 999, scene.dead === true ? undefined : scene.dead);
   }, { scene, base: BASE });
 }

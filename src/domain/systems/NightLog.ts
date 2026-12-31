@@ -61,9 +61,11 @@ export class NightLog {
     this.pending = report;
     this.running = null;
     this.fallen = [];
-    const standing = [...this.world.structures.values()].filter((s) => !s.wild && s.def.solid).length;
-    if (total(report.lost) === 0 && standing >= HORDES.shelter) this.world.events.emit('hordeFlawless', { size: report.size });
+    if (total(report.lost) === 0 && this.sheltered) this.world.events.emit('hordeFlawless', { size: report.size });
   }
+
+  /** Is there a shelter worth the name, or only a few pieces here and there? */
+  get sheltered(): boolean { return [...this.world.structures.values()].filter((s) => !s.wild && s.def.solid).length >= HORDES.shelter; }
 
   /** Those who carry good stuff always leave it; among the others, one every so many. */
   private richest(): Fallen[] {
