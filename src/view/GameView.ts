@@ -53,7 +53,7 @@ export class GameView {
   private ground: GroundView | null = null;
   private time = 0;
   private world!: World;
-  /** Everything has been drawn once. */
+  /** Everything has been drawn once at the current level. */
   private rehearsed = false;
   private quality: QualityDef | null = null;
   /** The level about to take over, as soon as its shaders are built. */
@@ -104,6 +104,7 @@ export class GameView {
   private applyQuality(quality: QualityDef): void {
     this.quality = quality;
     this.next = null;
+    this.rehearsed = false;
     this.stage.setQuality(quality);
     this.applyLights(quality);
   }

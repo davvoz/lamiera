@@ -1,8 +1,10 @@
 import { type LoopId, LOOPS, SOUNDS, type Tone } from './sounds';
 
-/** Pure synthesis: no audio files. Starts at the player's first gesture. */
+/** Pure synthesis: no audio files. Opened while loading, it stays silent until the player's first gesture. */
 export class AudioEngine {
   private context: AudioContext | null = null;
+  /** Before the first gesture time stands still: whatever is played would pile up and burst out all at once. */
+  private started = false;
   private master!: GainNode;
   private noise!: AudioBuffer;
   private readonly loops = new Map<LoopId, GainNode>();
@@ -10,8 +12,18 @@ export class AudioEngine {
   private hushed = false;
   private readonly recent = new Map<string, number>();
 
+  /** Opening the audio device stops the page, for as long as the system takes: better behind the loading screen than at the first click. */
+  prepare(): void {
+    try { this.open(); } catch (error) { console.warn('Audio not ready yet', error); }
+  }
+
   start(): void {
+    this.open();
+    this.started = true;
     if (this.context?.state === 'suspended') void this.context.resume();
+  }
+
+  private open(): void {
     if (this.context) return;
     const context = new AudioContext();
     this.context = context;
@@ -35,7 +47,7 @@ export class AudioEngine {
   get running(): boolean { return this.context?.state === 'running'; }
 
   play(id: string, gain = 1, pitch = 1): void {
-    if (!this.context || gain < 0.02) return;
+    if (!this.context || !this.started || gain < 0.02) return;
     // The same sound repeated at the same instant just becomes noise.
     const now = this.context.currentTime;
     if (now - (this.recent.get(id) ?? -1) < 0.03) return;
@@ -52,7 +64,7 @@ export class AudioEngine {
 
   setLoop(id: LoopId, amount: number): void {
     const gain = this.loops.get(id);
-    if (gain && this.context) gain.gain.setTargetAtTime(amount * LOOPS[id].gain, this.context.currentTime, 0.3);
+    if (gain && this.context && this.started) gain.gain.setTargetAtTime(amount * LOOPS[id].gain, this.context.currentTime, 0.3);
   }
 
   private source(context: AudioContext, wave: OscillatorType | 'noise', frequency: number): AudioBufferSourceNode | OscillatorNode {

@@ -1420,15 +1420,29 @@ async function graphics(browser) {
 /** Nothing is prepared in the middle of a game: shaders, bodies and icons are all ready when the loading ends. It counts them, because times depend on how busy the computer is. */
 async function smoothness(browser) {
   const page = await openGame(browser, 'scatti');
+  // The first time a shader is used its outcome is read, and the game waits for the graphics card.
+  await read(page, () => {
+    const gl = window.lamiera.view.stage.renderer.getContext();
+    const original = gl.getProgramInfoLog;
+    window.firstUses = 0;
+    gl.getProgramInfoLog = function (program) { window.firstUses += 1; return original.call(this, program); };
+  });
   for (const level of ['high', 'low']) {
     await read(page, (wantedLevel) => { const { game } = window.lamiera; for (let i = 0; i < 4 && game.graphics.mode !== wantedLevel; i++) game.switchGraphics(); }, level);
     await graphicsReady(page);
     await stage(page, { day: 2, hour: 9, base: true, at: [44.5, 64.5] });
     await wait(page, 800);
-    const count = () => read(page, () => { const { view } = window.lamiera; return { programs: view.stage.renderer.info.programs.length, crowds: view.characters.crowd.crowds.size }; });
+    const count = () => read(page, () => { const { view } = window.lamiera; return { programs: view.stage.renderer.info.programs.length, crowds: view.characters.crowd.crowds.size, firstUses: window.firstUses }; });
     const before = await count();
     await read(page, () => { const { world, build } = window.lamiera.game; world.weather.state = 'rain'; world.weather.until = 999; world.player.torch = true; build.active = true; });
-    await wait(page, 800);
+    await wait(page, 400);
+    await read(page, () => {
+      const { game, view } = window.lamiera;
+      const [a, b] = [...game.world.structures.values()];
+      game.build.chosen = a;
+      view.cables.meshes.push(view.cables.hang(a, b));
+    });
+    await wait(page, 400);
     await read(page, async () => {
       const { Zombie } = await import('/src/domain/model/Zombie.ts');
       const { ZOMBIES } = await import('/src/config/zombies.ts');
@@ -1440,7 +1454,7 @@ async function smoothness(browser) {
     });
     await wait(page, 800);
     const after = await count();
-    check(`grafica ${level}: pioggia, torcia, costruzione e zombie non preparano niente di nuovo`, after.programs <= before.programs && after.crowds === before.crowds, JSON.stringify({ before, after }));
+    check(`grafica ${level}: pioggia, torcia, costruzione, cavi e zombie non preparano niente di nuovo`, after.programs <= before.programs && after.crowds === before.crowds && after.firstUses === before.firstUses, JSON.stringify({ before, after }));
   }
   const missing = await read(page, async () => {
     const { catalogueIcons } = await import('/src/view/catalogueIcons.ts');

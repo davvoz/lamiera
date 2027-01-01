@@ -10,7 +10,12 @@ export class Cables {
   private readonly material = new THREE.MeshStandardMaterial({ color: 0x141214, roughness: 0.6 });
   private meshes: THREE.Mesh[] = [];
   private version = -1;
-  constructor(private readonly scene: THREE.Scene) {}
+  constructor(private readonly scene: THREE.Scene) {
+    // Never seen: it gets the shaders ready before the first cable is hung.
+    const sample = new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.01, 0.01), this.material);
+    Object.assign(sample, { visible: false, castShadow: true, frustumCulled: false });
+    scene.add(sample);
+  }
 
   reset(): void { this.version = -1; }
 

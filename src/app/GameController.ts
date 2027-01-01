@@ -89,6 +89,7 @@ export class GameController implements GameContext {
     this.pointer = new PointerOrders(view);
     this.ui.onPress = () => this.audio.play('click');
     input.anyGesture = () => this.audio.start();
+    this.audio.prepare();
     platform.onMute((muted) => { this.audio.muted = muted; });
     platform.onSaveFailure(() => this.say(text.message.saveFailed, 'bad'));
     this.adopt(this.titleWorld());
@@ -472,9 +473,10 @@ export class GameController implements GameContext {
     ui.begin();
     // What lies under a window is only looked at: in small ones the window covers the buttons, and a click would press both.
     ui.inert = this.screen?.modal === true;
-    // Under the loading screen as well, unseen: the first time, the browser needs a good fifth of a second to draw it.
-    if (this.playing || this.screen instanceof LoadingScreen) this.hud.draw(ui, this, dt);
-    if (this.build.active) this.buildPanel.draw(ui, this, dt);
+    // Under the loading screen as well, unseen: the first time, the browser needs a good fifth of a second to draw them.
+    const loading = this.screen instanceof LoadingScreen;
+    if (this.playing || loading) this.hud.draw(ui, this, dt);
+    if (this.build.active || loading) this.buildPanel.draw(ui, this, dt);
     ui.inert = false;
     this.screen?.draw(ui, this, dt);
     if (this.playing && !this.screen?.pauses) this.guide();

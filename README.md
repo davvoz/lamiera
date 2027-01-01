@@ -125,8 +125,9 @@ Every push on `main` runs `npm run check` and, if it passes, publishes the norma
 Whatever is prepared the first time it is needed stops the game at that very moment. So everything is made ready behind the loading screen, which waits for it (`GameView.loaded`):
 
 - **icons**: `view/catalogueIcons.ts` lists them, `IconForge` takes the pictures a few per frame and reads them back without waiting for the graphics card. Only assembled tools, which are too many combinations, get theirs when they show up;
-- **shaders and bodies**: `GameView.rehearse` draws one frame, never seen, with everything that is hidden as well: rain, build grid, areas, every zombie. An object added to the scene from the start is included by itself; one created later is not;
-- **interface**: the panels of the game are already drawn under the loading screen, because the browser too is slow the first time.
+- **shaders and bodies**: `GameView.rehearse` draws one frame, never seen, with everything that is hidden as well: rain, build grid, areas, every zombie. An object added to the scene from the start is included by itself, as long as it is in view or has `frustumCulled = false`; one created later is not, and needs a hidden sample (`Cables`). It is done again at every change of graphics level, which has shaders of its own;
+- **interface**: the panels of the game are already drawn under the loading screen, because the browser too is slow the first time. The loading screen covers them in two halves: under a single sheet the browser would skip them;
+- **audio**: opening the device stops the page for as long as the system takes, so `AudioEngine.prepare` does it while loading. The first gesture only sets it going.
 
 Paths of the zombies (`FlowField`, `TileHeap`) are worked out several times a second during a chase: no temporary objects in there. `node tools/playtest.mjs scatti` checks that nothing new is prepared once the game has started.
 

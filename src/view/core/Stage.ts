@@ -61,7 +61,10 @@ export class Stage {
 
   render(): void { this.composer.render(); }
 
-  /** Starts building the shaders that the lights now in the scene call for, without waiting. True, from the function returned, once they can be used. */
+  /**
+   * Starts building the shaders that the lights now in the scene call for, without waiting. The function returned is to be called
+   * at every frame: true once they can be used. The first thing asked of a shader waits for the graphics card, so it asks one per frame.
+   */
   buildShaders(): () => boolean {
     const { info } = this.renderer;
     const known = new Set(info.programs);
@@ -70,8 +73,12 @@ export class Stage {
     this.renderer.setRenderTarget(this.composer.readBuffer);
     this.renderer.compile(this.scene, this.camera);
     this.renderer.setRenderTarget(before);
-    const fresh = (info.programs ?? []).filter((program) => !known.has(program)) as unknown as { isReady(): boolean }[];
-    return () => fresh.every((program) => program.isReady());
+    const fresh = (info.programs ?? []).filter((program) => !known.has(program)) as unknown as { isReady(): boolean; getUniforms(): unknown }[];
+    return () => {
+      if (!fresh.every((program) => program.isReady())) return false;
+      fresh.pop()?.getUniforms();
+      return fresh.length === 0;
+    };
   }
 
   /** Draws the hidden things as well: their shaders and geometries get ready now, not in the middle of a fight. To be followed by `render`. */

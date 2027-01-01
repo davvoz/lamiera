@@ -29,6 +29,8 @@ export class BuildGhost {
     this.grid.renderOrder = 3;
     this.mark = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1)), new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, depthTest: false }));
     this.mark.renderOrder = 9;
+    // Until it marks something it lies far out of view, and the rehearsal would skip it.
+    this.mark.frustumCulled = false;
     scene.add(this.group, this.grid, this.mark);
     this.hide();
   }
