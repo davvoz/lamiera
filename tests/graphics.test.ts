@@ -30,6 +30,16 @@ describe('grafica automatica', () => {
     play(auto, 60, steady(60));
     expect(auto.level).toBe('high');
   });
+  it('un fermo isolato non è lentezza: cambiare livello ne provocherebbe un altro', () => {
+    const auto = new AutoQuality('high');
+    // Those recorded in `stalls.log` on a fast computer, where the browser was waiting for the graphics driver.
+    [[1.301, 0.054, 0.05], [1.094], [1.503], [1.778, 0.049], [1.99], [0.663]].forEach((stalls) => {
+      play(auto, 5.3, steady(60));
+      stalls.forEach((stall) => auto.frame(stall));
+    });
+    play(auto, 20, steady(60));
+    expect(auto.level).toBe('high');
+  });
   it('si ferma al primo livello fluido', () => {
     const auto = new AutoQuality('high');
     play(auto, 60, { high: 32, medium: 55, low: 60 });

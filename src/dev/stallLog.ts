@@ -1,15 +1,22 @@
 import type { GameController } from '../app/GameController';
 import type { World } from '../domain/World';
 import type { GameView } from '../view/GameView';
+import { StallWitness, type Testimony } from './StallWitness';
 
 /** Milliseconds between two frames from which a stutter is felt: at 60 Hz, two frames lost. */
 const STALL = 40;
 type Method = (...args: unknown[]) => unknown;
+/** `ms`: how long the frame was missing; `work`: how much of it the game took, the rest being the browser, the graphics card or the computer. */
+export interface Stall extends Testimony { at: string; ms: number; work: number; parts: Record<string, number>; events: string[]; screen: string; graphics: string; changing: boolean; day: number; hour: number; weather: string; zombies: number; icons: number }
 
-/** Only while developing: writes every stutter to `stalls.log`, with what the game was doing. The file is written by the plugin in `vite.config.ts`. */
-export function logStalls(game: GameController, view: GameView): void {
+/** To `stalls.log`, written by the plugin in `vite.config.ts`. */
+export const toFile = (stall: Stall): void => { import.meta.hot?.send('lamiera:stall', stall); };
+
+/** Only while developing and in the diagnostic build: reports every stutter, with what the game was doing. */
+export function logStalls(game: GameController, view: GameView, tell: (stall: Stall) => void): void {
   // Automatic checks overload the computer: their stutters say nothing.
   if (navigator.webdriver) return;
+  const witness = new StallWitness();
   let parts: Record<string, number> = {};
   let events: string[] = [];
   let world: World | null = null;
@@ -34,13 +41,13 @@ export function logStalls(game: GameController, view: GameView): void {
     bus.emit = (type, payload) => { events.push(type); emit(type, payload); };
   };
   const report = (gap: number): void => {
-    import.meta.hot?.send('lamiera:stall', {
+    const seen = {
       at: new Date().toISOString(), ms: Math.round(gap),
-      /** What the game took; the rest is the browser, the graphics card or the computer. */
       work: Math.round(work), parts, events: [...new Set(events)],
       screen: game.world.player.alive ? screenOf(game) : 'dead', graphics: `${game.graphics.mode}/${game.graphics.level}`, changing: view.changingQuality,
       day: game.world.clock.day, hour: Math.round(game.world.clock.hour * 10) / 10, weather: game.world.weather.state, zombies: game.world.zombies.length, icons: view.icons.pending,
-    });
+    };
+    void witness.ask(gap, work).then((testimony) => tell({ ...seen, ...testimony }));
   };
 
   document.addEventListener('visibilitychange', () => { skip = true; });

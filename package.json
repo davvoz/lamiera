@@ -7,6 +7,7 @@
     "dev": "vite --host --port 5180",
     "build": "tsc --noEmit && vite build",
     "build:crazygames": "tsc --noEmit && vite build --mode crazygames && node tools/checkUpload.mjs",
+    "build:diagnosis": "tsc --noEmit && vite build --mode diagnosis",
     "preview": "vite preview --host",
     "test": "vitest run",
     "shots": "node tools/shots.mjs",

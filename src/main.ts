@@ -44,8 +44,13 @@ async function boot(platform: Platform): Promise<void> {
   resize();
   if (import.meta.env.DEV) {
     Object.assign(globalThis, { lamiera: { game, view } });
-    const { logStalls } = await import('./dev/stallLog');
-    logStalls(game, view);
+    const { logStalls, toFile } = await import('./dev/stallLog');
+    logStalls(game, view, toFile);
+  }
+  // `npm run build:diagnosis`: the same game as on CrazyGames, which says on the screen what made it stutter.
+  if (import.meta.env.MODE === 'diagnosis') {
+    const [{ logStalls }, { stallPanel }] = await Promise.all([import('./dev/stallLog'), import('./dev/stallPanel')]);
+    logStalls(game, view, stallPanel());
   }
 
   let last = performance.now();
@@ -73,7 +78,7 @@ function showFailure(message: string): void {
 }
 
 try {
-  await boot(await createPlatform(import.meta.env.MODE === 'crazygames'));
+  await boot(await createPlatform(['crazygames', 'diagnosis'].includes(import.meta.env.MODE)));
 } catch (error) {
   console.error(error);
   setLanguage(pickLanguage(playerLocale()));

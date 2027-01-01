@@ -16,8 +16,11 @@ const stallLog = (): Plugin => ({
   },
 });
 
+/** Where each build goes: the diagnostic one must never end up in the folder to be sent. */
+const FOLDERS: Record<string, string> = { crazygames: 'dist-crazygames', diagnosis: 'dist-diagnosis' };
+
 export default defineConfig(({ mode }) => ({
   base: './',
-  plugins: mode === 'crazygames' ? [crazyGamesSdk()] : [stallLog()],
-  build: { chunkSizeWarningLimit: 1000, outDir: mode === 'crazygames' ? 'dist-crazygames' : 'dist' },
+  plugins: mode in FOLDERS ? [crazyGamesSdk()] : [stallLog()],
+  build: { chunkSizeWarningLimit: 1000, outDir: FOLDERS[mode] ?? 'dist' },
 }));

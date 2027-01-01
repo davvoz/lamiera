@@ -1,6 +1,7 @@
 node_modules
 dist
 dist-crazygames
+dist-diagnosis
 marketing/videos
 .eslintcache
 shots

@@ -1,5 +1,12 @@
 import { AUTO_QUALITY as AUTO, QUALITIES, type QualityId } from '../config/graphics';
 
+/** Frames per second, leaving out the longest ones: a card that is too slow is slow at every frame. */
+function usualRate(frames: readonly number[]): number {
+  const spared = Math.ceil(frames.length * AUTO.spared);
+  const usual = [...frames].sort((a, b) => a - b).slice(0, -spared);
+  return usual.length / usual.reduce((sum, frame) => sum + frame, 0);
+}
+
 /**
  * Looks for the richest level at which the game stays smooth. It only ever goes down, so as not to swing back and forth;
  * it goes back up just once, if lowering turned out to be useless: then something else limits the frames, such as a battery saver.
@@ -7,7 +14,8 @@ import { AUTO_QUALITY as AUTO, QUALITIES, type QualityId } from '../config/graph
 export class AutoQuality {
   private settling: number = AUTO.settle;
   private time = 0;
-  private frames = 0;
+  /** Seconds taken by each frame of the window. */
+  private frames: number[] = [];
   private slowWindows = 0;
   /** Frames per second before the last step down, until its effect is measured. */
   private before: number | null = null;
@@ -25,10 +33,10 @@ export class AutoQuality {
     if (elapsed > AUTO.gap) { this.restart(); return false; }
     if (this.settling > 0) { this.settling -= elapsed; return false; }
     this.time += elapsed;
-    this.frames += 1;
-    if (this.time < AUTO.window) return false;
-    const rate = this.frames / this.time;
-    [this.time, this.frames] = [0, 0];
+    this.frames.push(elapsed);
+    if (this.time < AUTO.window || this.frames.length < AUTO.enough) return false;
+    const rate = usualRate(this.frames);
+    [this.time, this.frames] = [0, []];
     return this.judge(rate);
   }
 
@@ -58,6 +66,6 @@ export class AutoQuality {
   }
 
   private restart(): void {
-    [this.settling, this.time, this.frames, this.slowWindows] = [AUTO.settle, 0, 0, 0];
+    [this.settling, this.time, this.frames, this.slowWindows] = [AUTO.settle, 0, [], 0];
   }
 }

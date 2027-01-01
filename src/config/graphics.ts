@@ -27,6 +27,10 @@ export const AUTO_QUALITY = {
   /** Ignored after a change and after a pause: the first frames are not like the others. Short, because on a weak computer every second here is played badly. */
   settle: 0.8,
   window: 2,
+  /** Share of the longest frames of a window that does not count, at least one: something else may have stopped the browser, and changing level would stop it again. */
+  spared: 0.1,
+  /** Fewer frames than this say nothing, however long they took. */
+  enough: 3,
   /** Below this the game is not smooth: `patience` windows in a row and the level drops. */
   smooth: 45,
   patience: 2,

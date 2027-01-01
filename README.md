@@ -96,6 +96,7 @@ Three levels, `low`, `medium` and `high`, in `config/graphics.ts`: pixels drawn,
 - it begins at `high` and drops a level when the game stays below 45 frames per second for a few seconds (`app/AutoQuality.ts`);
 - it never climbs back, so as not to swing, except when lowering turned out to be useless: a battery saver, for example, holds the browser at 30 frames whatever the level;
 - the change does not stop the game: another number of lamps or shadows means other shaders, so `Stage.buildShaders` has them built in the background and `GameView` switches once they are ready. Until then nothing is measured;
+- a single freeze is not slowness: the longest tenth of the frames does not count;
 - it remembers the level it found. Going round to automatic again measures the computer afresh.
 
 ## CrazyGames
@@ -131,7 +132,9 @@ Whatever is prepared the first time it is needed stops the game at that very mom
 
 Paths of the zombies (`FlowField`, `TileHeap`) are worked out several times a second during a chase: no temporary objects in there. `node tools/playtest.mjs scatti` checks that nothing new is prepared once the game has started.
 
-With `npm run dev`, every pause longer than 40 ms ends up in `stalls.log`, with what the game was doing (`src/dev/stallLog.ts`). It is not in the published game.
+With `npm run dev`, every pause longer than 40 ms ends up in `stalls.log`, with what the game was doing and who stopped it (`src/dev/stallLog.ts`, `src/dev/StallWitness.ts`): the game, something else on the page, the graphics card or the whole computer. It is not in the published game.
+
+`npm run build:diagnosis` makes `dist-diagnosis`: the game as on CrazyGames, to be tried in their QA tool and never sent, which writes every such pause on the screen (`src/dev/stallPanel.ts`) with the same details.
 
 ## Architecture
 
